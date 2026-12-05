@@ -48,7 +48,7 @@ public class AppUpdateManager {
 
     public static final int REQUEST_CODE_INSTALL_PERMISSION = 7129;
 
-    public static final String GITHUB_OWNER = "asfaraguest";
+    public static final String GITHUB_OWNER = "rc-rhmn";
     public static final String GITHUB_REPO = "shisen";
     public static final String GITHUB_RELEASES_URL = "https://github.com/" + GITHUB_OWNER + "/" + GITHUB_REPO + "/releases";
     public static final String GITHUB_API_RELEASES = "https://api.github.com/repos/" + GITHUB_OWNER + "/" + GITHUB_REPO + "/releases?per_page=10";
