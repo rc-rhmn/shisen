@@ -14,11 +14,12 @@
         android:layout_height="225dp"
         android:background="#000000">
 
-        <!-- Native Media3 PlayerView -->
+        <!-- Native Media3 PlayerView with Custom Cinema Controller -->
         <androidx.media3.ui.PlayerView
             android:id="@+id/player_view"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            app:controller_layout_id="@layout/custom_exo_control_view"
             app:use_controller="true"
             app:show_timeout="3500"
             app:show_next_button="true"
@@ -217,20 +218,6 @@
             android:letterSpacing="0.03"
             android:visibility="gone" />
 
-        <!-- Screen Lock Button (Landscape Only) -->
-        <ImageButton
-            android:id="@+id/btn_screen_lock"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_gravity="start|center_vertical"
-            android:layout_marginStart="16dp"
-            android:background="@drawable/bg_badge_frost"
-            android:src="@drawable/ic_lock_open"
-            app:tint="@color/text_frost_bright"
-            android:elevation="25dp"
-            android:visibility="gone"
-            android:contentDescription="Kunci Layar" />
-
         <!-- Floating Safety Unlock Pill (Shown when touching locked screen in Landscape) -->
         <LinearLayout
             android:id="@+id/layout_safety_unlock"
@@ -263,7 +250,7 @@
                 android:fontFamily="sans-serif-bold" />
         </LinearLayout>
 
-        <!-- Top Overlay Header Bar (Minimalist Tatap Scrim) -->
+        <!-- Integrated Top Overlay Header Bar (Landscape / Fullscreen) -->
         <LinearLayout
             android:id="@+id/layout_top_bar"
             android:layout_width="match_parent"
@@ -280,9 +267,9 @@
 
             <ImageButton
                 android:id="@+id/btn_player_back"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:padding="8dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:padding="7dp"
                 android:background="@drawable/bg_exo_icon_btn"
                 android:src="@drawable/ic_arrow_back"
                 app:tint="@color/text_frost_bright"
@@ -293,7 +280,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginStart="10dp"
-                android:layout_marginEnd="8dp"
+                android:layout_marginEnd="10dp"
                 android:orientation="vertical">
 
                 <TextView
@@ -302,7 +289,7 @@
                     android:layout_height="wrap_content"
                     android:text="@string/player_loading_video"
                     android:textColor="@color/text_frost_bright"
-                    android:textSize="15sp"
+                    android:textSize="14.5sp"
                     android:fontFamily="sans-serif-bold"
                     android:singleLine="true"
                     android:ellipsize="end" />
@@ -311,12 +298,55 @@
                     android:id="@+id/tv_sub_status"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="1.5dp"
                     android:text="@string/player_subtitle_auto"
                     android:textColor="@color/text_frost_subtle"
                     android:textSize="11sp"
-                    android:fontFamily="sans-serif" />
+                    android:fontFamily="sans-serif"
+                    android:singleLine="true"
+                    android:ellipsize="end" />
             </LinearLayout>
+
+            <!-- Quality Badge Pill -->
+            <TextView
+                android:id="@+id/tv_top_quality"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_badge_frost"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="4dp"
+                android:text="HD"
+                android:textColor="@color/accent_glacial"
+                android:textSize="10.5sp"
+                android:fontFamily="sans-serif-bold"
+                android:letterSpacing="0.04" />
+
+            <!-- Local Clock Pill -->
+            <TextView
+                android:id="@+id/tv_player_clock"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_badge_frost"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="4dp"
+                android:text="00:00"
+                android:textColor="@color/text_frost_bright"
+                android:textSize="11sp"
+                android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum" />
+
+            <!-- Integrated Screen Lock Button (Landscape Only) -->
+            <ImageButton
+                android:id="@+id/btn_screen_lock"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:padding="7dp"
+                android:background="@drawable/bg_badge_frost"
+                android:src="@drawable/ic_lock_open"
+                app:tint="@color/text_frost_bright"
+                android:contentDescription="Kunci Layar" />
 
             <!-- Legacy Action Buttons (Hidden to keep player header clean like Tatap OG) -->
             <LinearLayout
@@ -352,45 +382,73 @@
         </LinearLayout>
     </FrameLayout>
 
-    <!-- WATCH PORTRAIT VIEW BOTTOM PANEL (Professional Tatap Styling) -->
+    <!-- Accent Glow Seam Divider antara Video Stage & Portrait Panel -->
+    <View
+        android:id="@+id/view_player_seam_divider"
+        android:layout_width="match_parent"
+        android:layout_height="1.5dp"
+        android:background="@color/accent_glacial" />
+
+    <!-- WATCH PORTRAIT VIEW BOTTOM PANEL (Themed Cinema Styling) -->
     <LinearLayout
         android:id="@+id/layout_portrait_bottom"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:orientation="vertical"
-        android:background="@color/frost_void">
+        android:background="@android:color/transparent">
 
-        <!-- Title & Action Bar Card -->
+        <!-- Title, Cover Mini, Meta & Collapsible Synopsis Header Card -->
         <LinearLayout
+            android:id="@+id/layout_portrait_header_card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="16dp"
+            android:paddingHorizontal="14dp"
             android:paddingTop="12dp"
-            android:paddingBottom="12dp"
+            android:paddingBottom="10dp"
             android:background="@color/frost_surface">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:gravity="center_vertical">
+                android:gravity="top">
 
                 <ImageButton
                     android:id="@+id/btn_portrait_back"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_marginTop="2dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:src="@drawable/ic_arrow_back"
                     app:tint="@color/text_frost_bright"
                     android:contentDescription="Kembali" />
 
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/card_portrait_poster"
+                    android:layout_width="48dp"
+                    android:layout_height="68dp"
+                    android:layout_marginStart="8dp"
+                    app:cardCornerRadius="8dp"
+                    app:cardElevation="2dp"
+                    app:strokeColor="@color/frost_border"
+                    app:strokeWidth="1dp"
+                    app:cardBackgroundColor="@color/frost_elevated">
+
+                    <ImageView
+                        android:id="@+id/iv_portrait_poster"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="centerCrop"
+                        android:contentDescription="@null" />
+                </com.google.android.material.card.MaterialCardView>
+
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:layout_marginStart="8dp"
+                    android:layout_marginStart="10dp"
                     android:orientation="vertical">
 
                     <TextView
@@ -399,175 +457,258 @@
                         android:layout_height="wrap_content"
                         android:text="Judul Anime"
                         android:textColor="@color/text_frost_bright"
-                        android:textSize="16sp"
+                        android:textSize="15.5sp"
                         android:fontFamily="sans-serif-bold"
-                        android:maxLines="1"
+                        android:maxLines="2"
                         android:ellipsize="end" />
 
                     <TextView
                         android:id="@+id/tv_portrait_current_ep"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="2.5dp"
                         android:text="@string/player_now_playing_default"
                         android:textColor="@color/accent_glacial"
                         android:textSize="12sp"
-                        android:fontFamily="sans-serif-medium" />
+                        android:fontFamily="sans-serif-medium"
+                        android:maxLines="1"
+                        android:ellipsize="end" />
+
+                    <TextView
+                        android:id="@+id/tv_portrait_meta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2.5dp"
+                        android:textColor="@color/text_frost_subtle"
+                        android:textSize="11sp"
+                        android:fontFamily="sans-serif"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Quick Action Buttons Row (Evenly distributed, zero-inset capsules) -->
-            <LinearLayout
+            <!-- Collapsible Compact Synopsis -->
+            <TextView
+                android:id="@+id/tv_portrait_synopsis"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:layout_marginTop="12dp">
+                android:layout_marginTop="8dp"
+                android:textColor="@color/text_frost_subtle"
+                android:textSize="11.5sp"
+                android:lineSpacingExtra="2.5dp"
+                android:fontFamily="sans-serif"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:visibility="gone" />
 
-                <Button
-                    android:id="@+id/btn_portrait_sub"
-                    android:layout_width="0dp"
-                    android:layout_height="34dp"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="4dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:insetLeft="0dp"
-                    android:insetRight="0dp"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
-                    android:paddingLeft="0dp"
-                    android:paddingRight="0dp"
-                    android:paddingTop="0dp"
-                    android:paddingBottom="0dp"
-                    android:gravity="center"
-                    android:text="Sub"
-                    android:textSize="11sp"
-                    android:fontFamily="sans-serif-medium"
-                    android:textColor="@color/text_frost_bright"
-                    android:backgroundTint="@color/frost_elevated"
-                    android:maxLines="1"
-                    android:ellipsize="end"
-                    app:cornerRadius="17dp"
-                    app:strokeColor="@color/frost_border"
-                    app:strokeWidth="1dp" />
+            <TextView
+                android:id="@+id/tv_portrait_synopsis_toggle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:text="@string/detail_read_more"
+                android:textColor="@color/accent_glacial"
+                android:textSize="11sp"
+                android:fontFamily="sans-serif-bold"
+                android:paddingVertical="2dp"
+                android:visibility="gone" />
 
-                <Button
-                    android:id="@+id/btn_portrait_quality"
-                    android:layout_width="0dp"
-                    android:layout_height="34dp"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="4dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:insetLeft="0dp"
-                    android:insetRight="0dp"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
-                    android:paddingLeft="0dp"
-                    android:paddingRight="0dp"
-                    android:paddingTop="0dp"
-                    android:paddingBottom="0dp"
-                    android:gravity="center"
-                    android:text="HD"
-                    android:textSize="11sp"
-                    android:fontFamily="sans-serif-medium"
-                    android:textColor="@color/text_frost_bright"
-                    android:backgroundTint="@color/frost_elevated"
-                    android:maxLines="1"
-                    android:ellipsize="end"
-                    app:cornerRadius="17dp"
-                    app:strokeColor="@color/frost_border"
-                    app:strokeWidth="1dp" />
+            <!-- Horizontal Scrollable Quick Action Glass Pills (Legible & Uncrowded) -->
+            <HorizontalScrollView
+                android:id="@+id/scroll_portrait_actions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:scrollbars="none"
+                android:overScrollMode="never">
 
-                <Button
-                    android:id="@+id/btn_portrait_speed"
-                    android:layout_width="0dp"
-                    android:layout_height="34dp"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="4dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:insetLeft="0dp"
-                    android:insetRight="0dp"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
-                    android:paddingLeft="0dp"
-                    android:paddingRight="0dp"
-                    android:paddingTop="0dp"
-                    android:paddingBottom="0dp"
-                    android:gravity="center"
-                    android:text="1.0x"
-                    android:textSize="11sp"
-                    android:fontFamily="sans-serif-medium"
-                    android:textColor="@color/text_frost_bright"
-                    android:backgroundTint="@color/frost_elevated"
-                    android:maxLines="1"
-                    android:ellipsize="end"
-                    app:cornerRadius="17dp"
-                    app:strokeColor="@color/frost_border"
-                    app:strokeWidth="1dp" />
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
 
-                <Button
-                    android:id="@+id/btn_portrait_pip"
-                    android:layout_width="0dp"
-                    android:layout_height="34dp"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="4dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:insetLeft="0dp"
-                    android:insetRight="0dp"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
-                    android:paddingLeft="0dp"
-                    android:paddingRight="0dp"
-                    android:paddingTop="0dp"
-                    android:paddingBottom="0dp"
-                    android:gravity="center"
-                    android:text="PiP"
-                    android:textSize="11sp"
-                    android:fontFamily="sans-serif-medium"
-                    android:textColor="@color/text_frost_bright"
-                    android:backgroundTint="@color/frost_elevated"
-                    android:maxLines="1"
-                    android:ellipsize="end"
-                    app:icon="@drawable/ic_pip"
-                    app:iconTint="@color/accent_glacial"
-                    app:iconSize="12.5dp"
-                    app:iconPadding="3dp"
-                    app:iconGravity="textStart"
-                    app:cornerRadius="17dp"
-                    app:strokeColor="@color/frost_border"
-                    app:strokeWidth="1dp" />
+                    <Button
+                        android:id="@+id/btn_portrait_sub"
+                        android:layout_width="wrap_content"
+                        android:layout_height="34dp"
+                        android:layout_marginEnd="6dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:insetLeft="0dp"
+                        android:insetRight="0dp"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="0dp"
+                        android:gravity="center"
+                        android:text="Sub"
+                        android:textSize="11.5sp"
+                        android:fontFamily="sans-serif-medium"
+                        android:textColor="@color/text_frost_bright"
+                        android:backgroundTint="@color/frost_elevated"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        app:icon="@drawable/ic_subtitles"
+                        app:iconTint="@color/accent_glacial"
+                        app:iconSize="14dp"
+                        app:iconPadding="5dp"
+                        app:iconGravity="textStart"
+                        app:cornerRadius="17dp"
+                        app:strokeColor="@color/frost_border"
+                        app:strokeWidth="1dp" />
 
-                <Button
-                    android:id="@+id/btn_portrait_fullscreen"
-                    android:layout_width="0dp"
-                    android:layout_height="34dp"
-                    android:layout_weight="1"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:insetLeft="0dp"
-                    android:insetRight="0dp"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
-                    android:paddingLeft="0dp"
-                    android:paddingRight="0dp"
-                    android:paddingTop="0dp"
-                    android:paddingBottom="0dp"
-                    android:gravity="center"
-                    android:text="⛶ Full"
-                    android:textSize="11sp"
-                    android:fontFamily="sans-serif-medium"
-                    android:textColor="@color/accent_glacial"
-                    android:backgroundTint="#16233B"
-                    android:maxLines="1"
-                    android:ellipsize="end"
-                    app:cornerRadius="17dp"
-                    app:strokeColor="@color/accent_glacial"
-                    app:strokeWidth="1dp" />
-            </LinearLayout>
+                    <Button
+                        android:id="@+id/btn_portrait_quality"
+                        android:layout_width="wrap_content"
+                        android:layout_height="34dp"
+                        android:layout_marginEnd="6dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:insetLeft="0dp"
+                        android:insetRight="0dp"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="0dp"
+                        android:gravity="center"
+                        android:text="HD"
+                        android:textSize="11.5sp"
+                        android:fontFamily="sans-serif-medium"
+                        android:textColor="@color/text_frost_bright"
+                        android:backgroundTint="@color/frost_elevated"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        app:icon="@drawable/ic_tune"
+                        app:iconTint="@color/accent_glacial"
+                        app:iconSize="14dp"
+                        app:iconPadding="5dp"
+                        app:iconGravity="textStart"
+                        app:cornerRadius="17dp"
+                        app:strokeColor="@color/frost_border"
+                        app:strokeWidth="1dp" />
+
+                    <Button
+                        android:id="@+id/btn_portrait_speed"
+                        android:layout_width="wrap_content"
+                        android:layout_height="34dp"
+                        android:layout_marginEnd="6dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:insetLeft="0dp"
+                        android:insetRight="0dp"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="0dp"
+                        android:gravity="center"
+                        android:text="1.0x"
+                        android:textSize="11.5sp"
+                        android:fontFamily="sans-serif-medium"
+                        android:textColor="@color/text_frost_bright"
+                        android:backgroundTint="@color/frost_elevated"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        app:icon="@drawable/ic_speed"
+                        app:iconTint="@color/accent_glacial"
+                        app:iconSize="14dp"
+                        app:iconPadding="5dp"
+                        app:iconGravity="textStart"
+                        app:cornerRadius="17dp"
+                        app:strokeColor="@color/frost_border"
+                        app:strokeWidth="1dp" />
+
+                    <Button
+                        android:id="@+id/btn_portrait_server"
+                        android:layout_width="wrap_content"
+                        android:layout_height="34dp"
+                        android:layout_marginEnd="6dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:insetLeft="0dp"
+                        android:insetRight="0dp"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="0dp"
+                        android:gravity="center"
+                        android:text="@string/player_server_label"
+                        android:textSize="11.5sp"
+                        android:fontFamily="sans-serif-medium"
+                        android:textColor="@color/text_frost_bright"
+                        android:backgroundTint="@color/frost_elevated"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        app:icon="@drawable/ic_server"
+                        app:iconTint="@color/accent_glacial"
+                        app:iconSize="13.5dp"
+                        app:iconPadding="5dp"
+                        app:iconGravity="textStart"
+                        app:cornerRadius="17dp"
+                        app:strokeColor="@color/frost_border"
+                        app:strokeWidth="1dp" />
+
+                    <Button
+                        android:id="@+id/btn_portrait_pip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="34dp"
+                        android:layout_marginEnd="6dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:insetLeft="0dp"
+                        android:insetRight="0dp"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="0dp"
+                        android:gravity="center"
+                        android:text="PiP"
+                        android:textSize="11.5sp"
+                        android:fontFamily="sans-serif-medium"
+                        android:textColor="@color/text_frost_bright"
+                        android:backgroundTint="@color/frost_elevated"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        app:icon="@drawable/ic_pip"
+                        app:iconTint="@color/accent_glacial"
+                        app:iconSize="13.5dp"
+                        app:iconPadding="5dp"
+                        app:iconGravity="textStart"
+                        app:cornerRadius="17dp"
+                        app:strokeColor="@color/frost_border"
+                        app:strokeWidth="1dp" />
+
+                    <Button
+                        android:id="@+id/btn_portrait_fullscreen"
+                        android:layout_width="wrap_content"
+                        android:layout_height="34dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:insetLeft="0dp"
+                        android:insetRight="0dp"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="0dp"
+                        android:gravity="center"
+                        android:text="@string/player_fullscreen"
+                        android:textSize="11.5sp"
+                        android:fontFamily="sans-serif-bold"
+                        android:textColor="@color/accent_glacial"
+                        android:backgroundTint="#16233B"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        app:icon="@drawable/ic_fullscreen"
+                        app:iconTint="@color/accent_glacial"
+                        app:iconSize="14dp"
+                        app:iconPadding="5dp"
+                        app:iconGravity="textStart"
+                        app:cornerRadius="17dp"
+                        app:strokeColor="@color/accent_glacial"
+                        app:strokeWidth="1dp" />
+                </LinearLayout>
+            </HorizontalScrollView>
         </LinearLayout>
 
         <!-- Episode Section Header Row -->
@@ -576,9 +717,9 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:paddingHorizontal="16dp"
-            android:paddingTop="12dp"
-            android:paddingBottom="8dp">
+            android:paddingHorizontal="14dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="6dp">
 
             <TextView
                 android:id="@+id/tv_portrait_ep_count"
@@ -587,7 +728,7 @@
                 android:layout_weight="1"
                 android:text="@string/player_episodes_title"
                 android:textColor="@color/accent_glacial"
-                android:textSize="11sp"
+                android:textSize="11.5sp"
                 android:fontFamily="sans-serif-bold"
                 android:letterSpacing="0.06" />
 
@@ -612,7 +753,7 @@
                 android:textSize="10.5sp" />
         </LinearLayout>
 
-        <!-- Grid Episode 4 Kolom -->
+        <!-- Daftar Episode 1-Kolom Vertikal -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rv_portrait_episodes"
             android:layout_width="match_parent"

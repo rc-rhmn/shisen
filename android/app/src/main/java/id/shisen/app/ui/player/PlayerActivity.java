@@ -42,6 +42,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.view.Window;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
@@ -78,6 +79,7 @@ import androidx.media3.ui.DefaultTimeBar;
 import androidx.media3.ui.PlayerView;
 import androidx.media3.ui.TimeBar;
 import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.io.BufferedReader;
@@ -104,15 +106,18 @@ import id.shisen.app.data.service.NetworkConfig;
 import id.shisen.app.data.service.StreamResolver;
 import id.shisen.app.data.subtitle.AiSubtitleService;
 import id.shisen.app.data.subtitle.AnimeToshoClient;
+import id.shisen.app.data.subtitle.GtxTranslator;
 import id.shisen.app.data.subtitle.OpenSubtitlesClient;
 import id.shisen.app.data.subtitle.SubtitleCue;
 import id.shisen.app.data.subtitle.SubtitleManager;
 import id.shisen.app.data.subtitle.SubtitleMergeEngine;
 import id.shisen.app.data.subtitle.SubtitleParser;
+import id.shisen.app.ui.adapter.AnimeAdapter;
 import id.shisen.app.ui.adapter.EpisodeAdapter;
 import id.shisen.app.ui.dialog.SettingsDialog;
 import id.shisen.app.util.AppSettings;
 import id.shisen.app.util.HapticHelper;
+import id.shisen.app.util.ImageLoader;
 import id.shisen.app.util.LocaleHelper;
 import id.shisen.app.util.SystemUiHelper;
 import okhttp3.OkHttpClient;
@@ -179,6 +184,8 @@ public class PlayerActivity extends AppCompatActivity {
     private ImageButton btnPlayerBack;
     private TextView tvPlayerTitle;
     private TextView tvSubStatus;
+    private TextView tvTopQuality;
+    private TextView tvPlayerClock;
     private Button btnAspect;
     private Button btnQuality;
     private Button btnSpeed;
@@ -186,17 +193,30 @@ public class PlayerActivity extends AppCompatActivity {
 
     // Portrait Mode Bottom Panel
     private LinearLayout layoutPortraitBottom;
+    private View viewPlayerSeamDivider;
+    private View layoutPortraitHeaderCard;
+    private com.google.android.material.card.MaterialCardView cardPortraitPoster;
+    private ImageView ivPortraitPoster;
     private ImageButton btnPortraitBack;
     private TextView tvPortraitAnimeTitle;
     private TextView tvPortraitCurrentEp;
+    private TextView tvPortraitMeta;
+    private TextView tvPortraitSynopsis;
+    private TextView tvPortraitSynopsisToggle;
     private Button btnPortraitSub;
     private Button btnPortraitQuality;
     private Button btnPortraitSpeed;
+    private Button btnPortraitServer;
     private Button btnPortraitPip;
     private Button btnPortraitFullscreen;
     private TextView tvPortraitEpCount;
     private Button btnPortraitSort;
     private RecyclerView rvPortraitEpisodes;
+    private boolean isPortraitSynopsisExpanded = false;
+    private int portraitTopInset = 0;
+    private int portraitSynopsisSeq = 0;
+    private final id.shisen.app.data.download.EpisodeDownloadManager.DownloadListener portraitDownloadListener =
+            this::refreshPortraitDownloads;
 
     // PiP Remote Action Constants
     private static final String ACTION_PIP_CONTROL = "id.shisen.app.PIP_CONTROL";
@@ -405,27 +425,32 @@ public class PlayerActivity extends AppCompatActivity {
                 layoutTopBar.setZ(25f);
             }
         }
-        if (btnScreenLock != null) {
-            btnScreenLock.setElevation(25f);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                btnScreenLock.setZ(25f);
-            }
-        }
         btnPlayerBack = findViewById(R.id.btn_player_back);
         tvPlayerTitle = findViewById(R.id.tv_player_title);
         tvSubStatus = findViewById(R.id.tv_sub_status);
+        tvTopQuality = findViewById(R.id.tv_top_quality);
+        tvPlayerClock = findViewById(R.id.tv_player_clock);
+        updateTopClock();
         btnAspect = findViewById(R.id.btn_aspect);
         btnQuality = findViewById(R.id.btn_quality);
         btnSpeed = findViewById(R.id.btn_speed);
         btnSubSelector = findViewById(R.id.btn_sub_selector);
 
         layoutPortraitBottom = findViewById(R.id.layout_portrait_bottom);
+        viewPlayerSeamDivider = findViewById(R.id.view_player_seam_divider);
+        layoutPortraitHeaderCard = findViewById(R.id.layout_portrait_header_card);
+        cardPortraitPoster = findViewById(R.id.card_portrait_poster);
+        ivPortraitPoster = findViewById(R.id.iv_portrait_poster);
         btnPortraitBack = findViewById(R.id.btn_portrait_back);
         tvPortraitAnimeTitle = findViewById(R.id.tv_portrait_anime_title);
         tvPortraitCurrentEp = findViewById(R.id.tv_portrait_current_ep);
+        tvPortraitMeta = findViewById(R.id.tv_portrait_meta);
+        tvPortraitSynopsis = findViewById(R.id.tv_portrait_synopsis);
+        tvPortraitSynopsisToggle = findViewById(R.id.tv_portrait_synopsis_toggle);
         btnPortraitSub = findViewById(R.id.btn_portrait_sub);
         btnPortraitQuality = findViewById(R.id.btn_portrait_quality);
         btnPortraitSpeed = findViewById(R.id.btn_portrait_speed);
+        btnPortraitServer = findViewById(R.id.btn_portrait_server);
         btnPortraitPip = findViewById(R.id.btn_portrait_pip);
         if (btnPortraitPip != null) {
             boolean showPip = isPipSupported();
@@ -442,7 +467,73 @@ public class PlayerActivity extends AppCompatActivity {
 
         setupClickListeners();
         setupWindowInsets();
+        bindPortraitAnimeInfo();
         applyPlayerTheme();
+    }
+
+    private void bindPortraitAnimeInfo() {
+        if (anime == null) return;
+        id.shisen.app.data.cache.FeedCache.getInstance(this).hydrateAnime(anime);
+        if (ivPortraitPoster != null) {
+            String cover = (anime.poster != null && !anime.poster.isEmpty() && !"null".equalsIgnoreCase(anime.poster))
+                    ? anime.poster : anime.banner;
+            if (cover != null && !cover.isEmpty()) {
+                ImageLoader.load(cover, ivPortraitPoster, 240, 340);
+                if (cardPortraitPoster != null) cardPortraitPoster.setVisibility(View.VISIBLE);
+            } else if (cardPortraitPoster != null) {
+                cardPortraitPoster.setVisibility(View.GONE);
+            }
+        }
+        if (tvPortraitMeta != null) {
+            StringBuilder meta = new StringBuilder();
+            meta.append(anime.format != null && !anime.format.isEmpty() ? anime.format : "TV");
+            if (anime.year > 0) meta.append(" · ").append(anime.year);
+            if (anime.score > 0) meta.append(String.format(Locale.US, " · ★ %.1f", anime.score));
+            String badge = AnimeAdapter.getLocalizedBadge(this, anime);
+            if (badge != null && !badge.isEmpty()) {
+                meta.append(" · ").append(badge);
+            }
+            tvPortraitMeta.setText(meta.toString());
+            tvPortraitMeta.setVisibility(View.VISIBLE);
+        }
+        if (tvPortraitSynopsis != null) {
+            if (anime.synopsis != null && !anime.synopsis.isEmpty() && !"null".equalsIgnoreCase(anime.synopsis)) {
+                String clean = android.text.Html.fromHtml(anime.synopsis, android.text.Html.FROM_HTML_MODE_LEGACY).toString().trim();
+                tvPortraitSynopsis.setVisibility(View.VISIBLE);
+                if (tvPortraitSynopsisToggle != null) {
+                    tvPortraitSynopsisToggle.setVisibility(clean.length() > 95 ? View.VISIBLE : View.GONE);
+                }
+                String targetLang = GtxTranslator.toGtxTargetLang(LocaleHelper.getLanguage(this));
+                final int seq = ++portraitSynopsisSeq;
+                if ("en".equals(targetLang)) {
+                    tvPortraitSynopsis.setText(clean);
+                } else {
+                    String cached = GtxTranslator.getCachedText(this, clean, targetLang);
+                    if (cached != null && !cached.isEmpty()) {
+                        tvPortraitSynopsis.setText(cached);
+                    } else {
+                        tvPortraitSynopsis.setText(clean);
+                        GtxTranslator.translateTextAsync(this, clean, targetLang, new GtxTranslator.TextTranslateCallback() {
+                            @Override
+                            public void onSuccess(String translatedText) {
+                                mainHandler.post(() -> {
+                                    if (isFinishing() || isDestroyed() || seq != portraitSynopsisSeq) return;
+                                    if (tvPortraitSynopsis != null && translatedText != null && !translatedText.isEmpty()) {
+                                        tvPortraitSynopsis.setText(translatedText);
+                                    }
+                                });
+                            }
+
+                            @Override
+                            public void onError() {}
+                        });
+                    }
+                }
+            } else {
+                tvPortraitSynopsis.setVisibility(View.GONE);
+                if (tvPortraitSynopsisToggle != null) tvPortraitSynopsisToggle.setVisibility(View.GONE);
+            }
+        }
     }
 
     /** Menyelaraskan seluruh elemen Portrait Video Mode dan overlay HUD video dengan tema aktif. */
@@ -457,38 +548,75 @@ public class PlayerActivity extends AppCompatActivity {
         ColorStateList elevatedTint = ColorStateList.valueOf(elevated);
 
         boolean sao = AnimeThemeManager.isMobileSaoEnabled();
+        boolean tensura = AnimeThemeManager.isTensuraTheme(this);
+        boolean liquidGlass = AnimeThemeManager.isLiquidGlassTheme(this);
+        float d = getResources().getDisplayMetrics().density;
+
         View playerRoot = findViewById(R.id.layout_player_root);
-        if (sao && playerRoot != null) {
-            playerRoot.setBackground(AnimeThemeManager.createSaoCanvasDrawable(this));
+        if (playerRoot != null) {
+            if (sao) {
+                playerRoot.setBackground(AnimeThemeManager.createSaoCanvasDrawable(this));
+            } else if (tensura) {
+                playerRoot.setBackgroundResource(R.drawable.bg_tensura_canvas);
+            } else {
+                playerRoot.setBackgroundResource(AnimeThemeManager.getCanvasBackgroundResId(this));
+            }
+        }
+        if (viewPlayerSeamDivider != null) {
+            viewPlayerSeamDivider.setBackground(new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                    new int[]{0x00000000, AnimeThemeManager.withAlpha(accent, 0xCC), 0x00000000}));
         }
         if (layoutPortraitBottom != null) {
             if (sao) {
                 layoutPortraitBottom.setBackground(AnimeThemeManager.createSaoCanvasDrawable(this));
+            } else if (tensura || liquidGlass) {
+                layoutPortraitBottom.setBackground(new android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                        new int[]{AnimeThemeManager.withAlpha(voidColor, 0x80), AnimeThemeManager.withAlpha(voidColor, 0xE6)}));
             } else {
-                layoutPortraitBottom.setBackgroundColor(voidColor);
+                // Shisen Classic: gradasi malam dingin berdimensi tanpa menimpa rasa aplikasi
+                layoutPortraitBottom.setBackground(new android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                        new int[]{surface, voidColor}));
             }
-            if (layoutPortraitBottom.getChildCount() > 0) {
-                View header = layoutPortraitBottom.getChildAt(0);
-                if (sao) {
-                    // Transisi gradasi mulus antara header player portrait dan kanvas honeycomb
-                    AnimeThemeManager.applyBackgroundPreservingPadding(
-                            header,
-                            new android.graphics.drawable.GradientDrawable(
-                                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                                    new int[]{surface, 0x00111317}));
-                } else {
-                    header.setBackgroundColor(surface);
-                }
+        }
+        if (layoutPortraitHeaderCard != null) {
+            if (sao) {
+                AnimeThemeManager.applyBackgroundPreservingPadding(
+                        layoutPortraitHeaderCard,
+                        new android.graphics.drawable.GradientDrawable(
+                                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                                new int[]{surface, 0x00111317}));
+            } else if (tensura || liquidGlass) {
+                AnimeThemeManager.applyBackgroundPreservingPadding(
+                        layoutPortraitHeaderCard,
+                        AnimeThemeManager.createPillDrawable(
+                                this,
+                                AnimeThemeManager.withAlpha(surface, liquidGlass ? 0x8C : 0xCC),
+                                AnimeThemeManager.withAlpha(border, 0xAA),
+                                1f, 0f));
+            } else {
+                AnimeThemeManager.applyBackgroundPreservingPadding(
+                        layoutPortraitHeaderCard,
+                        new android.graphics.drawable.GradientDrawable(
+                                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                                new int[]{surface, AnimeThemeManager.withAlpha(voidColor, 0xF2)}));
             }
+        }
+        if (cardPortraitPoster != null) {
+            cardPortraitPoster.setRadius(sao ? 0f : (liquidGlass ? 10f * d : 8f * d));
+            cardPortraitPoster.setStrokeColor(AnimeThemeManager.withAlpha(accent, 0x4D));
         }
         if (tvPortraitCurrentEp != null) tvPortraitCurrentEp.setTextColor(accent);
         if (tvPortraitEpCount != null) tvPortraitEpCount.setTextColor(accent);
+        if (tvPortraitSynopsisToggle != null) tvPortraitSynopsisToggle.setTextColor(accent);
         if (btnPortraitBack != null) {
             AnimeThemeManager.applyBackgroundPreservingPadding(
                     btnPortraitBack, AnimeThemeManager.createFrostedIconButtonDrawable(this));
         }
 
-        Button[] portraitPills = {btnPortraitSub, btnPortraitQuality, btnPortraitSpeed, btnPortraitPip};
+        Button[] portraitPills = {btnPortraitSub, btnPortraitQuality, btnPortraitSpeed, btnPortraitServer, btnPortraitPip};
         for (Button pill : portraitPills) {
             if (pill instanceof com.google.android.material.button.MaterialButton) {
                 com.google.android.material.button.MaterialButton mb = (com.google.android.material.button.MaterialButton) pill;
@@ -499,14 +627,19 @@ public class PlayerActivity extends AppCompatActivity {
                     mb.setStateListAnimator(null);
                     AnimeThemeManager.applyBackgroundPreservingPadding(
                             mb, AnimeThemeManager.createFrostedGlassButtonDrawable(this, false));
+                } else if (liquidGlass || tensura) {
+                    mb.setBackgroundTintList(null);
+                    mb.setCornerRadius((int) (17f * d));
+                    mb.setStrokeWidth(0);
+                    mb.setStateListAnimator(null);
+                    AnimeThemeManager.applyBackgroundPreservingPadding(
+                            mb, AnimeThemeManager.createMobileGlassEpisodeTileDrawable(this, false, false));
                 } else {
                     mb.setBackgroundTintList(elevatedTint);
                     mb.setStrokeColor(borderTint);
                 }
+                mb.setIconTint(accentTint);
             }
-        }
-        if (btnPortraitPip instanceof com.google.android.material.button.MaterialButton) {
-            ((com.google.android.material.button.MaterialButton) btnPortraitPip).setIconTint(accentTint);
         }
         if (btnPortraitSort instanceof com.google.android.material.button.MaterialButton) {
             com.google.android.material.button.MaterialButton mb = (com.google.android.material.button.MaterialButton) btnPortraitSort;
@@ -531,10 +664,18 @@ public class PlayerActivity extends AppCompatActivity {
                 mb.setStateListAnimator(null);
                 AnimeThemeManager.applyBackgroundPreservingPadding(
                         mb, AnimeThemeManager.createFrostedGlassButtonDrawable(this, false, true));
+            } else if (liquidGlass || tensura) {
+                mb.setBackgroundTintList(null);
+                mb.setCornerRadius((int) (17f * d));
+                mb.setStrokeWidth(0);
+                mb.setStateListAnimator(null);
+                AnimeThemeManager.applyBackgroundPreservingPadding(
+                        mb, AnimeThemeManager.createMobileGlassEpisodeTileDrawable(this, true, false));
             } else {
-                mb.setBackgroundTintList(ColorStateList.valueOf(ColorUtils.blendARGB(voidColor, accent, 0.14f)));
+                mb.setBackgroundTintList(ColorStateList.valueOf(ColorUtils.blendARGB(voidColor, accent, 0.16f)));
                 mb.setStrokeColor(accentTint);
             }
+            mb.setIconTint(accentTint);
             mb.setTextColor(accent);
         }
 
@@ -598,6 +739,13 @@ public class PlayerActivity extends AppCompatActivity {
         if (btnScreenLock != null) {
             AnimeThemeManager.applyBackgroundPreservingPadding(btnScreenLock, AnimeThemeManager.createBadgeFrostDrawable(this));
         }
+        if (tvTopQuality != null) {
+            AnimeThemeManager.applyBackgroundPreservingPadding(tvTopQuality, AnimeThemeManager.createBadgeFrostDrawable(this));
+            tvTopQuality.setTextColor(accent);
+        }
+        if (tvPlayerClock != null) {
+            AnimeThemeManager.applyBackgroundPreservingPadding(tvPlayerClock, AnimeThemeManager.createBadgeFrostDrawable(this));
+        }
         if (btnPlayerBack != null) {
             AnimeThemeManager.applyBackgroundPreservingPadding(btnPlayerBack, AnimeThemeManager.createExoButtonDrawable(this, false));
         }
@@ -625,6 +773,18 @@ public class PlayerActivity extends AppCompatActivity {
                     }
                 }
             } else {
+                portraitTopInset = insets.top;
+                if (flPlayerWrapper != null) {
+                    flPlayerWrapper.setPadding(0, portraitTopInset, 0, 0);
+                    int screenWidth = getResources().getDisplayMetrics().widthPixels;
+                    int playerHeight = (int) (screenWidth * 9f / 16f);
+                    if (playerHeight <= 0) playerHeight = (int) dpToPx(220);
+                    ViewGroup.LayoutParams lp = flPlayerWrapper.getLayoutParams();
+                    if (lp != null && lp.height != playerHeight + portraitTopInset) {
+                        lp.height = playerHeight + portraitTopInset;
+                        flPlayerWrapper.setLayoutParams(lp);
+                    }
+                }
                 if (rvPortraitEpisodes != null) {
                     Insets navInsets = windowInsets.getInsets(WindowInsetsCompat.Type.navigationBars());
                     int padH = (int) dpToPx(12);
@@ -731,6 +891,27 @@ public class PlayerActivity extends AppCompatActivity {
             HapticHelper.performClick(v);
             showSubtitleSelectorDialog();
         });
+
+        if (btnPortraitServer != null) {
+            btnPortraitServer.setOnClickListener(v -> {
+                HapticHelper.performClick(v);
+                showServerSelectorDialog();
+            });
+        }
+
+        if (tvPortraitSynopsisToggle != null && tvPortraitSynopsis != null) {
+            tvPortraitSynopsisToggle.setOnClickListener(v -> {
+                HapticHelper.performClick(v);
+                isPortraitSynopsisExpanded = !isPortraitSynopsisExpanded;
+                if (isPortraitSynopsisExpanded) {
+                    tvPortraitSynopsis.setMaxLines(Integer.MAX_VALUE);
+                    tvPortraitSynopsisToggle.setText(R.string.detail_hide);
+                } else {
+                    tvPortraitSynopsis.setMaxLines(2);
+                    tvPortraitSynopsisToggle.setText(R.string.detail_read_more);
+                }
+            });
+        }
 
         btnSubSelector.setOnClickListener(v -> {
             HapticHelper.performClick(v);
@@ -972,6 +1153,9 @@ public class PlayerActivity extends AppCompatActivity {
 
             @Override
             public void onIsPlayingChanged(boolean isPlaying) {
+                if (btnExoPlayPause instanceof ImageView) {
+                    ((ImageView) btnExoPlayPause).setImageResource(isPlaying ? R.drawable.ic_pause : R.drawable.ic_play);
+                }
                 if (isPlaying) {
                     startProgressTracker();
                 } else {
@@ -1152,51 +1336,48 @@ public class PlayerActivity extends AppCompatActivity {
         showTopBar(animate, getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE);
     }
 
+    private void updateTopClock() {
+        if (tvPlayerClock == null) return;
+        String now = new java.text.SimpleDateFormat("HH:mm", Locale.getDefault()).format(new java.util.Date());
+        tvPlayerClock.setText(now);
+    }
+
     private void showTopBar(boolean animate, boolean isLandscape) {
         if (layoutTopBar == null) return;
         if (!isLandscape || isScreenLocked) {
             layoutTopBar.setVisibility(View.GONE);
-            if (btnScreenLock != null) btnScreenLock.setVisibility(View.GONE);
             return;
         }
 
         boolean isInPip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode();
         if (isInPip) {
             layoutTopBar.setVisibility(View.GONE);
-            if (btnScreenLock != null) btnScreenLock.setVisibility(View.GONE);
             return;
         }
 
+        updateTopClock();
+        if (btnScreenLock != null) {
+            btnScreenLock.setVisibility(PlayerKeys.isTv() ? View.GONE : View.VISIBLE);
+        }
+        if (tvPlayerClock != null) {
+            tvPlayerClock.setVisibility(View.VISIBLE);
+        }
         layoutTopBar.setVisibility(View.VISIBLE);
         layoutTopBar.setAlpha(1.0f);
         layoutTopBar.bringToFront();
-
-        if (btnScreenLock != null) {
-            if (PlayerKeys.isTv()) {
-                btnScreenLock.setVisibility(View.GONE);
-            } else {
-                btnScreenLock.setVisibility(View.VISIBLE);
-                btnScreenLock.setAlpha(1.0f);
-                btnScreenLock.bringToFront();
-            }
-        }
     }
 
     private void hideTopBar(boolean animate) {
         if (layoutTopBar == null) return;
         layoutTopBar.setVisibility(View.GONE);
         layoutTopBar.setAlpha(1.0f);
-        if (btnScreenLock != null) {
-            btnScreenLock.setVisibility(View.GONE);
-            btnScreenLock.setAlpha(1.0f);
-        }
     }
 
     private void bindExoControlButtons() {
         playerView.post(() -> {
             View controlsBg = playerView.findViewById(androidx.media3.ui.R.id.exo_controls_background);
             if (controlsBg != null) {
-                controlsBg.setBackgroundColor(Color.TRANSPARENT);
+                controlsBg.setBackgroundResource(R.drawable.bg_exo_controls_scrim);
             }
 
             View exoBottomBar = playerView.findViewById(androidx.media3.ui.R.id.exo_bottom_bar);
@@ -1251,9 +1432,13 @@ public class PlayerActivity extends AppCompatActivity {
             if (btnExoPlayPause != null) {
                 AnimeThemeManager.applyBackgroundPreservingPadding(
                         btnExoPlayPause, AnimeThemeManager.createExoButtonDrawable(this, true));
+                if (btnExoPlayPause instanceof ImageView) {
+                    boolean playing = player != null && player.isPlaying();
+                    ((ImageView) btnExoPlayPause).setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
+                }
             }
 
-            // 2. Rewind (-5s)
+            // 2. Rewind (-10s sinkron dengan ikon ic_replay_10 & double-tap)
             btnExoRew = playerView.findViewById(androidx.media3.ui.R.id.exo_rew);
             if (btnExoRew == null) {
                 btnExoRew = playerView.findViewById(androidx.media3.ui.R.id.exo_rew_with_amount);
@@ -1263,12 +1448,12 @@ public class PlayerActivity extends AppCompatActivity {
                         btnExoRew, AnimeThemeManager.createExoButtonDrawable(this, false));
                 btnExoRew.setOnClickListener(v -> {
                     HapticHelper.performClick(v);
-                    seekRelative(-5000);
+                    seekRelative(-10000);
                     showRippleFeedback(tvRippleLeft);
                 });
             }
 
-            // 3. Fast Forward (+5s)
+            // 3. Fast Forward (+10s sinkron dengan ikon ic_forward_10 & double-tap)
             btnExoFfwd = playerView.findViewById(androidx.media3.ui.R.id.exo_ffwd);
             if (btnExoFfwd == null) {
                 btnExoFfwd = playerView.findViewById(androidx.media3.ui.R.id.exo_ffwd_with_amount);
@@ -1278,7 +1463,7 @@ public class PlayerActivity extends AppCompatActivity {
                         btnExoFfwd, AnimeThemeManager.createExoButtonDrawable(this, false));
                 btnExoFfwd.setOnClickListener(v -> {
                     HapticHelper.performClick(v);
-                    seekRelative(5000);
+                    seekRelative(10000);
                     showRippleFeedback(tvRippleRight);
                 });
             }
@@ -1571,24 +1756,38 @@ public class PlayerActivity extends AppCompatActivity {
     private void setupPortraitRecycler() {
         episodeAdapter = new EpisodeAdapter(this);
         if (!PlayerKeys.isTv()) {
-            int spanCount = calculatePortraitEpisodeSpan(
-                    getResources().getDisplayMetrics().widthPixels,
-                    getResources().getDisplayMetrics().density
-            );
-            GridLayoutManager glm = new GridLayoutManager(this, spanCount);
-            rvPortraitEpisodes.setLayoutManager(glm);
+            episodeAdapter.setListMode(true);
+            rvPortraitEpisodes.setLayoutManager(new LinearLayoutManager(this));
             rvPortraitEpisodes.setAdapter(episodeAdapter);
         }
 
-        // Mark watched state (batch lookup)
-        java.util.Set<Integer> watchedSet = MenatapDatabase.getInstance(this).getWatchedEpisodeNumbers(anime != null ? anime.slug : "");
+        // Mark watched state, progress & download badge (batch lookup)
+        String slug = anime != null ? anime.slug : "";
+        MenatapDatabase db = MenatapDatabase.getInstance(this);
+        java.util.Set<Integer> watchedSet = db.getWatchedEpisodeNumbers(slug);
         for (Episode ep : episodeList) {
             ep.isWatched = watchedSet.contains(ep.number);
         }
+        episodeAdapter.setProgressMap(db.getEpisodeProgressMap(slug));
         episodeAdapter.setData(episodeList);
+        refreshPortraitDownloads();
         tvPortraitEpCount.setText(getString(R.string.player_episodes_title) + " (" + episodeList.size() + ")");
 
         episodeAdapter.setListener((episode, position) -> playEpisode(position));
+    }
+
+    private void refreshPortraitDownloads() {
+        if (episodeAdapter == null || anime == null || anime.slug == null) return;
+        mainHandler.post(() -> {
+            if (isFinishing() || isDestroyed() || episodeAdapter == null) return;
+            java.util.List<MenatapDatabase.DownloadRecord> records =
+                    MenatapDatabase.getInstance(this).getDownloadsByAnime(anime.slug);
+            java.util.Map<Integer, MenatapDatabase.DownloadRecord> dlMap = new java.util.HashMap<>();
+            for (MenatapDatabase.DownloadRecord r : records) {
+                dlMap.put(r.epNumber, r);
+            }
+            episodeAdapter.setDownloadMap(dlMap);
+        });
     }
 
     private void toggleEpisodeSort() {
@@ -2256,8 +2455,7 @@ public class PlayerActivity extends AppCompatActivity {
         if (player == null || currentSkipTimes == null) return;
         long posSec = player.getCurrentPosition() / 1000;
 
-        boolean autoSkip = getSharedPreferences("menatap_player_prefs", Context.MODE_PRIVATE)
-                .getBoolean("pref_auto_skip", false);
+        boolean autoSkip = AppSettings.isAutoSkipEnabled(this);
 
         if (currentSkipTimes.intro != null && posSec >= currentSkipTimes.intro.startTime && posSec < currentSkipTimes.intro.endTime) {
             if (autoSkip) {
@@ -2420,6 +2618,7 @@ public class PlayerActivity extends AppCompatActivity {
     private void setQualityButtonsText(String label) {
         if (btnQuality != null) btnQuality.setText(label);
         if (btnPortraitQuality != null) btnPortraitQuality.setText(label);
+        if (tvTopQuality != null) tvTopQuality.setText(label);
     }
 
     private int getActiveVideoHeight() {
@@ -3646,11 +3845,10 @@ public class PlayerActivity extends AppCompatActivity {
 
     private void applySubtitleStyle() {
         if (tvSubtitles == null) return;
-        SharedPreferences sp = getSharedPreferences("menatap_player_prefs", Context.MODE_PRIVATE);
         boolean isTv = PlayerKeys.isTv();
-        String pos = sp.getString("sub_pos", "low");
-        String bg = sp.getString("sub_bg", "subtle");
-        String size = sp.getString("sub_size", getDefaultSubtitleSizeKey(isTv));
+        String pos = AppSettings.getSubtitlePos(this);
+        String bg = AppSettings.getSubtitleBg(this);
+        String size = AppSettings.getSubtitleSize(this, isTv);
 
         // 1. Posisi
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) tvSubtitles.getLayoutParams();
@@ -3696,75 +3894,117 @@ public class PlayerActivity extends AppCompatActivity {
     }
 
     private void showPlayerUnifiedSettingsDialog() {
-        String subLabel = subtitleManager.isSubEnabled() ? subtitleManager.getActiveLanguage().toUpperCase() : getString(R.string.player_status_disabled);
-        boolean autoSkip = getSharedPreferences("menatap_player_prefs", Context.MODE_PRIVATE)
-                .getBoolean("pref_auto_skip", false);
+        String subLabel = subtitleManager.isSubEnabled()
+                ? subtitleManager.getActiveLanguage().toUpperCase(Locale.US)
+                : getString(R.string.player_status_disabled);
+        long curOff = subtitleManager.getSubtitleOffsetMs();
+        String offsetLabel = curOff == 0L ? "0.0s" : String.format(Locale.US, "%+.2fs", curOff / 1000.0);
+        String qualityLabel = btnQuality != null && btnQuality.getText() != null ? btnQuality.getText().toString() : "Auto";
+        String serverLabel = "hianimes_se".equalsIgnoreCase(preferredServer) ? "HIANIMES.SE" : preferredServer.toUpperCase(Locale.US);
+        String speedLabel = btnSpeed != null && btnSpeed.getText() != null ? btnSpeed.getText().toString() : "1.0x";
+        String aspectLabel = btnAspect != null && btnAspect.getText() != null ? btnAspect.getText().toString() : "Fit";
 
-        String serverDisplay = "hianimes_se".equalsIgnoreCase(preferredServer) ? "HIANIMES.SE" : preferredServer.toUpperCase();
-        boolean hasMultiEpisode = episodeList.size() > 1;
-        String[] menu = PlayerKeys.isTv() ? (hasMultiEpisode ? new String[]{
-                getString(R.string.player_settings_item_sub, subLabel),
-                getString(R.string.player_settings_item_style),
-                getString(R.string.player_settings_item_offset),
-                getString(R.string.player_settings_item_quality, btnQuality.getText()),
-                getString(R.string.player_settings_item_server, serverDisplay),
-                getString(R.string.player_settings_item_autoskip, (autoSkip ? getString(R.string.label_enabled) : getString(R.string.label_disabled))),
-                getString(R.string.player_settings_item_speed, btnSpeed.getText()),
-                getString(R.string.player_settings_item_aspect, btnAspect.getText()),
-                "Pilih Episode (" + (currentIndex + 1) + "/" + episodeList.size() + ")"
-        } : new String[]{
-                getString(R.string.player_settings_item_sub, subLabel),
-                getString(R.string.player_settings_item_style),
-                getString(R.string.player_settings_item_offset),
-                getString(R.string.player_settings_item_quality, btnQuality.getText()),
-                getString(R.string.player_settings_item_server, serverDisplay),
-                getString(R.string.player_settings_item_autoskip, (autoSkip ? getString(R.string.label_enabled) : getString(R.string.label_disabled))),
-                getString(R.string.player_settings_item_speed, btnSpeed.getText()),
-                getString(R.string.player_settings_item_aspect, btnAspect.getText())
-        }) : new String[]{
-                getString(R.string.player_settings_item_sub, subLabel),
-                getString(R.string.player_settings_item_style),
-                getString(R.string.player_settings_item_offset),
-                getString(R.string.player_settings_item_quality, btnQuality.getText()),
-                getString(R.string.player_settings_item_server, serverDisplay),
-                getString(R.string.player_settings_item_autoskip, (autoSkip ? getString(R.string.label_enabled) : getString(R.string.label_disabled))),
-                getString(R.string.player_settings_item_speed, btnSpeed.getText()),
-                getString(R.string.player_settings_item_aspect, btnAspect.getText()),
-                getString(R.string.player_settings_item_lock, (isScreenLocked ? getString(R.string.player_status_locked) : getString(R.string.player_status_unlocked))),
-                getString(R.string.player_settings_item_pip)
-        };
+        boolean isTv = PlayerKeys.isTv();
+        boolean isLandscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE || isTv;
 
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(R.string.player_dialog_main_title)
-                .setItems(menu, (d, which) -> {
-                    switch (which) {
-                        case 0: showSubtitleSelectorDialog(); break;
-                        case 1: showSubtitleStyleDialog(); break;
-                        case 2: showSubtitleOffsetPicker(); break;
-                        case 3: showQualityDialog(); break;
-                        case 4: showServerSelectorDialog(); break;
-                        case 5:
-                            boolean newAuto = !autoSkip;
-                            getSharedPreferences("menatap_player_prefs", Context.MODE_PRIVATE)
-                                    .edit().putBoolean("pref_auto_skip", newAuto).apply();
-                            Toast.makeText(this, getString(R.string.player_toast_auto_skip, (newAuto ? getString(R.string.label_enabled) : getString(R.string.label_disabled))), Toast.LENGTH_SHORT).show();
-                            break;
-                        case 6: showSpeedDialog(); break;
-                        case 7: cycleAspectRatio(); break;
-                        case 8:
-                            if (PlayerKeys.isTv()) {
-                                showTvEpisodeSelectorDialog();
-                            } else {
-                                toggleScreenLock();
-                            }
-                            break;
-                        case 9: enterPipMode(); break;
-                    }
-                })
-                .setNegativeButton(R.string.dialog_close, null)
-                .create();
-        SystemUiHelper.setupDialogBounds(dialog, this);
+        View sheetView = LayoutInflater.from(this).inflate(R.layout.dialog_player_quick_settings, null);
+        Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(sheetView);
+        trackDialog(dialog);
+
+        AnimeThemeManager.applyCustomDialogTheme(sheetView, this);
+        View handle = sheetView.findViewById(R.id.view_qs_handle);
+        if (handle != null) {
+            handle.setVisibility(isLandscape ? View.GONE : View.VISIBLE);
+        }
+        ImageView headerIcon = sheetView.findViewById(R.id.iv_qs_header_icon);
+        int accent = AnimeThemeManager.getPrimaryAccentColor(this);
+        if (headerIcon != null) headerIcon.setImageTintList(ColorStateList.valueOf(accent));
+
+        View btnClose = sheetView.findViewById(R.id.btn_qs_close);
+        if (btnClose != null) {
+            btnClose.setOnClickListener(v -> {
+                HapticHelper.performClick(v);
+                dialog.dismiss();
+            });
+        }
+
+        LinearLayout container = sheetView.findViewById(R.id.layout_qs_items);
+        if (container != null) {
+            addQuickSettingRow(container, dialog, R.drawable.ic_subtitles, getString(R.string.player_qs_sub_track), subLabel, this::showSubtitleSelectorDialog);
+            addQuickSettingRow(container, dialog, R.drawable.ic_speed, getString(R.string.player_qs_sub_offset), offsetLabel, this::showSubtitleOffsetPicker);
+            addQuickSettingRow(container, dialog, R.drawable.ic_tune, getString(R.string.player_qs_quality), qualityLabel, this::showQualityDialog);
+            addQuickSettingRow(container, dialog, R.drawable.ic_server, getString(R.string.player_qs_server), serverLabel, this::showServerSelectorDialog);
+            addQuickSettingRow(container, dialog, R.drawable.ic_speed, getString(R.string.player_qs_speed), speedLabel, this::showSpeedDialog);
+            addQuickSettingRow(container, dialog, R.drawable.ic_fullscreen, getString(R.string.player_qs_aspect), aspectLabel, this::cycleAspectRatio);
+            if (isTv && episodeList.size() > 1) {
+                addQuickSettingRow(container, dialog, R.drawable.ic_menu, getString(R.string.player_qs_episodes),
+                        (currentIndex + 1) + "/" + episodeList.size(), this::showTvEpisodeSelectorDialog);
+            } else if (!isTv && isPipSupported()) {
+                addQuickSettingRow(container, dialog, R.drawable.ic_pip, getString(R.string.player_qs_pip), "PiP", this::enterPipMode);
+            }
+        }
+
+        Window win = dialog.getWindow();
+        if (win != null) {
+            win.setBackgroundDrawableResource(android.R.color.transparent);
+            win.setDimAmount(0.48f);
+            WindowManager.LayoutParams lp = win.getAttributes();
+            if (isLandscape) {
+                lp.gravity = android.view.Gravity.END;
+                lp.width = (int) dpToPx(340);
+                lp.height = WindowManager.LayoutParams.MATCH_PARENT;
+            } else {
+                lp.gravity = android.view.Gravity.BOTTOM;
+                int screenW = getResources().getDisplayMetrics().widthPixels;
+                lp.width = Math.min(screenW, (int) dpToPx(520));
+                lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
+            }
+            win.setAttributes(lp);
+        }
+
         dialog.show();
+        if (isTv && container != null && container.getChildCount() > 0) {
+            View first = container.getChildAt(0);
+            if (first != null) first.post(first::requestFocus);
+        }
+    }
+
+    private void addQuickSettingRow(LinearLayout container,
+                                    Dialog parentDialog,
+                                    int iconRes,
+                                    String label,
+                                    String value,
+                                    Runnable action) {
+        View row = LayoutInflater.from(this).inflate(R.layout.item_player_quick_setting, container, false);
+        AnimeThemeManager.applyBackgroundPreservingPadding(row, AnimeThemeManager.createDialogItemSelectorDrawable(this));
+        int accent = AnimeThemeManager.getPrimaryAccentColor(this);
+
+        ImageView iv = row.findViewById(R.id.iv_qs_row_icon);
+        TextView tvLabel = row.findViewById(R.id.tv_qs_row_label);
+        TextView tvValue = row.findViewById(R.id.tv_qs_row_value);
+
+        if (iv != null) {
+            iv.setImageResource(iconRes);
+            iv.setImageTintList(ColorStateList.valueOf(accent));
+        }
+        if (tvLabel != null) tvLabel.setText(label);
+        if (tvValue != null) {
+            tvValue.setText(value);
+            tvValue.setTextColor(accent);
+            AnimeThemeManager.applyBackgroundPreservingPadding(
+                    tvValue, AnimeThemeManager.createBadgeFrostDrawable(this));
+        }
+        if (PlayerKeys.isTv()) {
+            id.shisen.app.util.TvFocusHelper.attachFocusScale(row, 1.03f);
+        }
+        row.setOnClickListener(v -> {
+            HapticHelper.performSelection(v);
+            parentDialog.dismiss();
+            if (action != null) action.run();
+        });
+        container.addView(row);
     }
 
     private void showSafetyUnlockPill() {
@@ -3953,6 +4193,7 @@ public class PlayerActivity extends AppCompatActivity {
 
         if (useLandscapeLayout) {
             layoutPortraitBottom.setVisibility(View.GONE);
+            if (viewPlayerSeamDivider != null) viewPlayerSeamDivider.setVisibility(View.GONE);
             boolean isInPip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode();
             if (!isScreenLocked && !isInPip) {
                 if (playerView != null) playerView.showController();
@@ -3962,6 +4203,7 @@ public class PlayerActivity extends AppCompatActivity {
             }
             btnPortraitFullscreen.setText(R.string.player_minimize);
 
+            flPlayerWrapper.setPadding(0, 0, 0, 0);
             flPlayerWrapper.setLayoutParams(new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT
@@ -3979,6 +4221,7 @@ public class PlayerActivity extends AppCompatActivity {
             if (layoutSafetyUnlock != null) {
                 layoutSafetyUnlock.setVisibility(View.GONE);
             }
+            if (viewPlayerSeamDivider != null) viewPlayerSeamDivider.setVisibility(View.VISIBLE);
             layoutPortraitBottom.setVisibility(View.VISIBLE);
             hideTopBar(false);
             btnPortraitFullscreen.setText(R.string.player_fullscreen);
@@ -3987,9 +4230,10 @@ public class PlayerActivity extends AppCompatActivity {
             int playerHeight = (int) (screenWidth * 9f / 16f);
             if (playerHeight <= 0) playerHeight = (int) (220 * getResources().getDisplayMetrics().density);
 
+            flPlayerWrapper.setPadding(0, portraitTopInset, 0, 0);
             flPlayerWrapper.setLayoutParams(new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
-                    playerHeight
+                    playerHeight + portraitTopInset
             ));
 
             WindowCompat.setDecorFitsSystemWindows(getWindow(), true);
@@ -4053,6 +4297,27 @@ public class PlayerActivity extends AppCompatActivity {
             return;
         }
         isActivityRunning = true;
+        applySubtitleStyle();
+        updateTopClock();
+        if (!timeTickReceiverRegistered) {
+            if (timeTickReceiver == null) {
+                timeTickReceiver = new BroadcastReceiver() {
+                    @Override
+                    public void onReceive(Context context, Intent intent) {
+                        updateTopClock();
+                    }
+                };
+            }
+            try {
+                registerReceiver(timeTickReceiver, new IntentFilter(Intent.ACTION_TIME_TICK));
+                timeTickReceiverRegistered = true;
+            } catch (Throwable ignored) {}
+        }
+        id.shisen.app.data.download.EpisodeDownloadManager.getInstance(this).addListener(portraitDownloadListener);
+        refreshPortraitDownloads();
+        if (episodeAdapter != null && anime != null && anime.slug != null) {
+            episodeAdapter.setProgressMap(MenatapDatabase.getInstance(this).getEpisodeProgressMap(anime.slug));
+        }
         subtitleHandler.removeCallbacks(subtitleSyncRunnable);
         subtitleHandler.post(subtitleSyncRunnable);
     }
@@ -4064,6 +4329,13 @@ public class PlayerActivity extends AppCompatActivity {
             return;
         }
         isActivityRunning = false;
+        if (timeTickReceiverRegistered && timeTickReceiver != null) {
+            try {
+                unregisterReceiver(timeTickReceiver);
+            } catch (IllegalArgumentException ignored) {}
+            timeTickReceiverRegistered = false;
+        }
+        id.shisen.app.data.download.EpisodeDownloadManager.getInstance(this).removeListener(portraitDownloadListener);
         subtitleHandler.removeCallbacks(subtitleSyncRunnable);
         if (player != null) {
             player.pause();
@@ -4173,6 +4445,7 @@ public class PlayerActivity extends AppCompatActivity {
             timeTickReceiver = null;
         }
         isActivityRunning = false;
+        id.shisen.app.data.download.EpisodeDownloadManager.getInstance(this).removeListener(portraitDownloadListener);
         subtitleHandler.removeCallbacks(subtitleSyncRunnable);
         stopProgressTracker();
         if (player != null) {

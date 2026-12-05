@@ -1810,9 +1810,10 @@ public class AnimeThemeManager {
 
         GradientDrawable normal = new GradientDrawable();
         normal.setShape(shape);
-        if (isCenterPlay && !sao) {
-            normal.setColor(withAlpha(voidColor, 0xB3));
-            normal.setStroke(Math.max(1, (int) d), withAlpha(accent, 0x40));
+        if (!sao) {
+            normal.setColor(withAlpha(voidColor, isCenterPlay ? 0xB8 : 0x52));
+            normal.setStroke(Math.max(1, (int) d),
+                    isCenterPlay ? withAlpha(accent, 0x55) : withAlpha(Color.WHITE, 0x24));
         } else {
             normal.setColor(Color.TRANSPARENT);
         }

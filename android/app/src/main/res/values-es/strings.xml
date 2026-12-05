@@ -213,7 +213,8 @@
     <string name="player_sub_off_short">Subtítulos: OFF</string>
     <string name="player_provider">Proveedor: Gemini / Groq / NVIDIA NIM / OpenRouter / OpenAI</string>
     <string name="player_minimize">Minimizar</string>
-    <string name="player_fullscreen">⛶ Pantalla completa</string>
+    <string name="player_fullscreen">Pantalla completa</string>
+    <string name="player_server_label">Servidor</string>
     <string name="main_genre_select">Seleccionar Género...</string>
 
     <!-- Genre Selector Dialog -->
@@ -524,4 +525,16 @@
     <string name="storage_migrate_success">Almacenamiento cambiado a %1$s</string>
     <string name="storage_migrate_failed">Error al mover: %1$s</string>
     <string name="settings_manage_downloads">Gestionar Descargas Offline</string>
+    <string name="settings_autoskip_title">Auto-Saltar OP/ED (AniSkip v2)</string>
+    <string name="settings_autoskip_desc">Saltar automáticamente apertura y cierre</string>
+    <string name="settings_sub_style_title">Apariencia de Subtítulos</string>
+    <string name="player_quick_settings_title">Controles de Reproducción</string>
+    <string name="player_qs_sub_track">Subtítulos y Traducción</string>
+    <string name="player_qs_sub_offset">Ajuste de Sincronización</string>
+    <string name="player_qs_quality">Calidad de Video</string>
+    <string name="player_qs_server">Servidor de Streaming</string>
+    <string name="player_qs_speed">Velocidad de Reproducción</string>
+    <string name="player_qs_aspect">Relación de Aspecto</string>
+    <string name="player_qs_episodes">Seleccionar Episodio</string>
+    <string name="player_qs_pip">Picture-in-Picture</string>
 </resources>

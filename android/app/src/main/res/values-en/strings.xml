@@ -213,7 +213,8 @@
     <string name="player_sub_off_short">Sub: OFF</string>
     <string name="player_provider">Provider: Gemini / Groq / NVIDIA NIM / OpenRouter / OpenAI</string>
     <string name="player_minimize">Minimize</string>
-    <string name="player_fullscreen">⛶ Full</string>
+    <string name="player_fullscreen">Fullscreen</string>
+    <string name="player_server_label">Server</string>
     <string name="main_genre_select">Select Genre...</string>
 
     <!-- Genre Selector Dialog -->
@@ -524,4 +525,16 @@
     <string name="storage_migrate_success">Storage switched to %1$s</string>
     <string name="storage_migrate_failed">Migration failed: %1$s</string>
     <string name="settings_manage_downloads">Manage Offline Downloads</string>
+    <string name="settings_autoskip_title">Auto-Skip OP/ED (AniSkip v2)</string>
+    <string name="settings_autoskip_desc">Automatically skip opening and ending themes</string>
+    <string name="settings_sub_style_title">Subtitle Appearance</string>
+    <string name="player_quick_settings_title">Playback Controls</string>
+    <string name="player_qs_sub_track">Subtitle &amp; Translation</string>
+    <string name="player_qs_sub_offset">Sync Offset</string>
+    <string name="player_qs_quality">Video Quality</string>
+    <string name="player_qs_server">Streaming Server</string>
+    <string name="player_qs_speed">Playback Speed</string>
+    <string name="player_qs_aspect">Aspect Ratio</string>
+    <string name="player_qs_episodes">Select Episode</string>
+    <string name="player_qs_pip">Picture-in-Picture</string>
 </resources>

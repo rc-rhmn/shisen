@@ -213,7 +213,8 @@
     <string name="player_sub_off_short">字幕: OFF</string>
     <string name="player_provider">プロバイダー: Gemini / Groq / NVIDIA NIM / OpenRouter / OpenAI</string>
     <string name="player_minimize">最小化</string>
-    <string name="player_fullscreen">⛶ 全画面</string>
+    <string name="player_fullscreen">全画面</string>
+    <string name="player_server_label">サーバー</string>
     <string name="main_genre_select">ジャンルを選択...</string>
 
     <!-- Genre Selector Dialog -->
@@ -524,4 +525,16 @@
     <string name="storage_migrate_success">保存先を %1$s に変更しました</string>
     <string name="storage_migrate_failed">移動に失敗しました: %1$s</string>
     <string name="settings_manage_downloads">オフラインダウンロード管理</string>
+    <string name="settings_autoskip_title">OP/ED 自動スキップ (AniSkip v2)</string>
+    <string name="settings_autoskip_desc">オープニングとエンディングを自動でスキップします</string>
+    <string name="settings_sub_style_title">字幕の表示スタイル</string>
+    <string name="player_quick_settings_title">再生コントロール</string>
+    <string name="player_qs_sub_track">字幕と翻訳</string>
+    <string name="player_qs_sub_offset">字幕タイミング調整</string>
+    <string name="player_qs_quality">画質設定</string>
+    <string name="player_qs_server">配信サーバー</string>
+    <string name="player_qs_speed">再生速度</string>
+    <string name="player_qs_aspect">画面比率</string>
+    <string name="player_qs_episodes">エピソード選択</string>
+    <string name="player_qs_pip">ピクチャー・イン・ピクチャー</string>
 </resources>

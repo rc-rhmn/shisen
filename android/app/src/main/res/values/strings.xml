@@ -213,7 +213,8 @@
     <string name="player_sub_off_short">Sub: OFF</string>
     <string name="player_provider">Provider: Gemini / Groq / NVIDIA NIM / OpenRouter / OpenAI</string>
     <string name="player_minimize">Kecilkan</string>
-    <string name="player_fullscreen">⛶ Full</string>
+    <string name="player_fullscreen">Layar Penuh</string>
+    <string name="player_server_label">Server</string>
     <string name="main_genre_select">Pilih Genre...</string>
 
     <!-- Genre Selector Dialog -->
@@ -524,4 +525,16 @@
     <string name="storage_migrate_success">Penyimpanan dialihkan ke %1$s</string>
     <string name="storage_migrate_failed">Gagal memindahkan: %1$s</string>
     <string name="settings_manage_downloads">Kelola Unduhan Offline</string>
+    <string name="settings_autoskip_title">Auto-Skip OP/ED (AniSkip v2)</string>
+    <string name="settings_autoskip_desc">Lewati intro pembuka dan penutup secara otomatis</string>
+    <string name="settings_sub_style_title">Tampilan Subtitle</string>
+    <string name="player_quick_settings_title">Kontrol Pemutaran</string>
+    <string name="player_qs_sub_track">Subtitle &amp; Terjemahan</string>
+    <string name="player_qs_sub_offset">Sinkronisasi Offset</string>
+    <string name="player_qs_quality">Kualitas Video</string>
+    <string name="player_qs_server">Server Streaming</string>
+    <string name="player_qs_speed">Kecepatan Putar</string>
+    <string name="player_qs_aspect">Rasio Layar</string>
+    <string name="player_qs_episodes">Pilih Episode</string>
+    <string name="player_qs_pip">Picture-in-Picture</string>
 </resources>
