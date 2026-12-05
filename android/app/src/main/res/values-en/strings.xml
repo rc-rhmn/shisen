@@ -126,6 +126,12 @@
     <string name="settings_title">SETTINGS</string>
     <string name="settings_subtitle">Configure Theme, Language, Safe Mode, Haptics, &amp; AI</string>
     <string name="settings_section_theme">DISPLAY &amp; THEME</string>
+    <string name="settings_group_appearance">DISPLAY &amp; LANGUAGE</string>
+    <string name="settings_group_playback_sub">PLAYBACK &amp; SUBTITLE</string>
+    <string name="settings_group_storage">DOWNLOADS &amp; STORAGE</string>
+    <string name="settings_group_safety_app">SAFETY &amp; APPLICATION</string>
+    <string name="settings_ai_toggle_desc">Configure personal AI translator (BYOK)</string>
+    <string name="settings_system_info_toggle">ℹ️ Device &amp; System Info</string>
     <string name="settings_theme_option_title">Display Theme</string>
     <string name="settings_theme_option_desc">Choose visual accent and anime interface theme</string>
     <string name="settings_theme_picker_title">Select Display Theme</string>

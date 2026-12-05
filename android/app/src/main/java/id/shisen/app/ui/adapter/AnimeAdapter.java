@@ -168,7 +168,10 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
                 divider.setVisibility(View.GONE);
             } else {
                 divider.setVisibility(View.VISIBLE);
-                divider.setBackgroundColor(border);
+                divider.setBackground(new android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                        new int[]{id.shisen.app.util.AnimeThemeManager.withAlpha(accent, 0x80),
+                                id.shisen.app.util.AnimeThemeManager.withAlpha(border, 0x66), 0x00000000}));
             }
         }
         if ("CUR".equalsIgnoreCase(header.headerType)) {
@@ -266,20 +269,8 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
                 && id.shisen.app.util.AnimeThemeManager.isClassicTheme(context);
         float d = context.getResources().getDisplayMetrics().density;
         if (holder.cardHero instanceof com.google.android.material.card.MaterialCardView) {
-            com.google.android.material.card.MaterialCardView card =
-                    (com.google.android.material.card.MaterialCardView) holder.cardHero;
-            if (sao) {
-                id.shisen.app.util.AnimeThemeManager.applySaoCardAccentFrame(card, context, surface, border, accent, true);
-            } else if (tensura) {
-                id.shisen.app.util.AnimeThemeManager.applyTensuraCardFrame(card, context, true);
-            } else if (liquidGlass) {
-                id.shisen.app.util.AnimeThemeManager.applyLiquidGlassCardFrame(card, context, true);
-            } else if (classic) {
-                id.shisen.app.util.AnimeThemeManager.applyClassicCardFrame(card, context, true);
-            } else {
-                card.setCardBackgroundColor(surface);
-                card.setStrokeColor(border);
-            }
+            id.shisen.app.util.AnimeThemeManager.applyThemedCardFrame(
+                    (com.google.android.material.card.MaterialCardView) holder.cardHero, context, true);
         }
         if (holder.ivHeroSlimeAccent != null) {
             holder.ivHeroSlimeAccent.setVisibility(tensura ? View.VISIBLE : View.GONE);
@@ -320,37 +311,32 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             holder.tvHeroGenres.setTextColor(tensura ? 0xFF7DD3FC : accent);
         }
         if (holder.btnHeroPlay != null) {
+            if (holder.btnHeroPlay instanceof com.google.android.material.button.MaterialButton) {
+                com.google.android.material.button.MaterialButton playMb =
+                        (com.google.android.material.button.MaterialButton) holder.btnHeroPlay;
+                playMb.setIconResource(R.drawable.ic_play);
+                playMb.setIconSize(Math.round(15.5f * d));
+                playMb.setIconPadding(Math.round(6f * d));
+                playMb.setIconGravity(com.google.android.material.button.MaterialButton.ICON_GRAVITY_TEXT_START);
+                if (sao || tensura || liquidGlass) {
+                    int iconTint = liquidGlass ? 0xFFF0FAFF : 0xFF051224;
+                    playMb.setIconTint(android.content.res.ColorStateList.valueOf(iconTint));
+                    playMb.setCornerRadius((tensura || liquidGlass) ? Math.round(22f * d) : 0);
+                    playMb.setStrokeWidth(0);
+                } else {
+                    playMb.setIconTint(android.content.res.ColorStateList.valueOf(0xFF090D16));
+                    playMb.setCornerRadius(Math.round(21f * d));
+                    playMb.setStrokeWidth(0);
+                }
+            }
             if (sao || tensura || liquidGlass) {
                 holder.btnHeroPlay.setBackgroundTintList(null);
                 holder.btnHeroPlay.setStateListAnimator(null);
-                if (holder.btnHeroPlay instanceof com.google.android.material.button.MaterialButton) {
-                    com.google.android.material.button.MaterialButton playMb =
-                            (com.google.android.material.button.MaterialButton) holder.btnHeroPlay;
-                    playMb.setCornerRadius((tensura || liquidGlass) ? Math.round(22f * d) : 0);
-                    playMb.setStrokeWidth(0);
-                    if (tensura || liquidGlass) {
-                        playMb.setIconResource(R.drawable.ic_play);
-                        playMb.setIconSize(Math.round(16f * d));
-                        playMb.setIconPadding(Math.round(6f * d));
-                        playMb.setIconGravity(com.google.android.material.button.MaterialButton.ICON_GRAVITY_TEXT_START);
-                        playMb.setIconTint(android.content.res.ColorStateList.valueOf(liquidGlass ? 0xFFF0FAFF : 0xFF051224));
-                    } else {
-                        playMb.setIcon(null);
-                        playMb.setIconTint(android.content.res.ColorStateList.valueOf(0xFF051224));
-                    }
-                }
                 id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
                         holder.btnHeroPlay,
                         id.shisen.app.util.AnimeThemeManager.createFrostedGlassButtonDrawable(context, true));
                 holder.btnHeroPlay.setTextColor(liquidGlass ? 0xFFF0FAFF : 0xFF051224);
             } else {
-                if (holder.btnHeroPlay instanceof com.google.android.material.button.MaterialButton) {
-                    com.google.android.material.button.MaterialButton playMb =
-                            (com.google.android.material.button.MaterialButton) holder.btnHeroPlay;
-                    playMb.setIcon(null);
-                    playMb.setCornerRadius(Math.round(21f * d));
-                    playMb.setStrokeWidth(0);
-                }
                 holder.btnHeroPlay.setBackground(null);
                 holder.btnHeroPlay.setBackgroundTintList(android.content.res.ColorStateList.valueOf(accent));
                 holder.btnHeroPlay.setTextColor(0xFF090D16);
@@ -359,25 +345,22 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         if (holder.btnHeroInfo instanceof com.google.android.material.button.MaterialButton) {
             com.google.android.material.button.MaterialButton infoBtn =
                     (com.google.android.material.button.MaterialButton) holder.btnHeroInfo;
+            infoBtn.setIconResource(R.drawable.ic_info);
+            infoBtn.setIconSize(Math.round(14.5f * d));
+            infoBtn.setIconPadding(Math.round(6f * d));
+            infoBtn.setIconGravity(com.google.android.material.button.MaterialButton.ICON_GRAVITY_TEXT_START);
+            infoBtn.setIconTint(android.content.res.ColorStateList.valueOf(
+                    (sao || tensura || liquidGlass) ? 0xFFE8F4FF
+                    : androidx.core.content.ContextCompat.getColor(context, R.color.text_frost_bright)));
             if (sao || tensura || liquidGlass) {
                 infoBtn.setBackgroundTintList(null);
                 infoBtn.setCornerRadius((tensura || liquidGlass) ? Math.round(22f * d) : 0);
                 infoBtn.setStrokeWidth(0);
                 infoBtn.setStateListAnimator(null);
-                if (tensura || liquidGlass) {
-                    infoBtn.setIconResource(R.drawable.ic_info);
-                    infoBtn.setIconSize(Math.round(15f * d));
-                    infoBtn.setIconPadding(Math.round(6f * d));
-                    infoBtn.setIconGravity(com.google.android.material.button.MaterialButton.ICON_GRAVITY_TEXT_START);
-                    infoBtn.setIconTint(android.content.res.ColorStateList.valueOf(0xFFE8F4FF));
-                } else {
-                    infoBtn.setIcon(null);
-                }
                 id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
                         infoBtn,
                         id.shisen.app.util.AnimeThemeManager.createFrostedGlassButtonDrawable(context, false));
             } else {
-                infoBtn.setIcon(null);
                 infoBtn.setCornerRadius(Math.round(21f * d));
                 infoBtn.setBackground(null);
                 infoBtn.setBackgroundTintList(android.content.res.ColorStateList.valueOf(surface));
@@ -468,92 +451,56 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         holder.btnHeroInfo.setOnClickListener(openDetailAction);
     }
 
+    private String buildSeasonYearMeta(Anime anime, boolean hasFormatBadge, String fallbackFormat) {
+        String seasonStr = (anime.season != null && !anime.season.isEmpty() && !"null".equalsIgnoreCase(anime.season))
+                ? getLocalizedSeasonName(context, anime.season)
+                : "";
+        String suffix = hasFormatBadge ? "" : (" · " + fallbackFormat);
+        if (!seasonStr.isEmpty() && anime.year > 0) {
+            return seasonStr + " " + anime.year + suffix;
+        }
+        if (anime.year > 0) {
+            return anime.year + suffix;
+        }
+        return !seasonStr.isEmpty() ? (seasonStr + suffix) : fallbackFormat;
+    }
+
     private void bindCard(AnimeViewHolder holder, Anime anime) {
         boolean sao = id.shisen.app.util.AnimeThemeManager.isMobileSaoEnabled();
         boolean tensura = !id.shisen.app.ui.player.PlayerKeys.isTv()
                 && id.shisen.app.util.AnimeThemeManager.isTensuraTheme(context);
         boolean liquidGlass = !id.shisen.app.ui.player.PlayerKeys.isTv()
                 && id.shisen.app.util.AnimeThemeManager.isLiquidGlassTheme(context);
-        boolean classic = !id.shisen.app.ui.player.PlayerKeys.isTv()
-                && id.shisen.app.util.AnimeThemeManager.isClassicTheme(context);
-        float d = context.getResources().getDisplayMetrics().density;
         if (holder.cardAnime instanceof com.google.android.material.card.MaterialCardView) {
-            com.google.android.material.card.MaterialCardView card =
-                    (com.google.android.material.card.MaterialCardView) holder.cardAnime;
-            int surface = id.shisen.app.util.AnimeThemeManager.getSurfaceColor(context);
-            int border = id.shisen.app.util.AnimeThemeManager.getBorderColor(context);
-            if (sao) {
-                int accent = id.shisen.app.util.AnimeThemeManager.getPrimaryAccentColor(context);
-                id.shisen.app.util.AnimeThemeManager.applySaoCardAccentFrame(card, context, surface, border, accent, false);
-            } else if (tensura) {
-                id.shisen.app.util.AnimeThemeManager.applyTensuraCardFrame(card, context, false);
-            } else if (liquidGlass) {
-                id.shisen.app.util.AnimeThemeManager.applyLiquidGlassCardFrame(card, context, false);
-            } else if (classic) {
-                id.shisen.app.util.AnimeThemeManager.applyClassicCardFrame(card, context, false);
-            } else {
-                card.setCardBackgroundColor(surface);
-                if (!card.isFocused()) {
-                    card.setStrokeColor(border);
-                }
-            }
+            id.shisen.app.util.AnimeThemeManager.applyThemedCardFrame(
+                    (com.google.android.material.card.MaterialCardView) holder.cardAnime, context, false);
         }
-        if (holder.ivPoster instanceof id.shisen.app.ui.widget.FadingPosterImageView) {
-            ((id.shisen.app.ui.widget.FadingPosterImageView) holder.ivPoster)
-                    .setBottomFadeEnabled(tensura || liquidGlass, 0.45f);
-        }
-        if (holder.viewPosterScrim != null) {
-            if (tensura || liquidGlass) {
-                holder.viewPosterScrim.setVisibility(View.GONE);
-            } else {
-                holder.viewPosterScrim.setVisibility(View.VISIBLE);
-                if (sao) {
-                    holder.viewPosterScrim.setBackground(id.shisen.app.util.AnimeThemeManager.createSaoPosterScrimDrawable());
-                } else {
-                    holder.viewPosterScrim.setBackgroundResource(R.drawable.bg_poster_frost_scrim);
-                }
-            }
-        }
+        id.shisen.app.util.AnimeThemeManager.applyThemedPosterVisuals(
+                holder.ivPoster, holder.viewPosterScrim, context, 0.45f);
         bindTitles(holder.tvTitle, holder.tvAltTitle, anime, "Anime");
 
-        // Format meta string
+        // Format meta string tanpa mengulang format (TV/ONA) bila badge format sudah tampil di poster
+        boolean hasFormatBadge = anime.format != null && !anime.format.isEmpty();
+        String fallbackFormat = hasFormatBadge ? anime.format : "Anime";
         String metaText;
         if (anime.lastPlayedEp > 0) {
             metaText = context.getString(R.string.card_last_played, anime.lastPlayedEp);
         } else if (anime.airingDay != null && !anime.airingDay.isEmpty()) {
-            metaText = anime.airingDay + (anime.format != null ? " · " + anime.format : "");
+            metaText = hasFormatBadge ? anime.airingDay : (anime.airingDay + " · " + fallbackFormat);
         } else if (anime.airingAt > 0L) {
             String schedule = formatAiringSchedule(context, anime.airingAt);
             if (!schedule.isEmpty()) {
-                metaText = schedule + (anime.format != null ? " · " + anime.format : "");
+                metaText = hasFormatBadge ? schedule : (schedule + " · " + fallbackFormat);
             } else {
-                String seasonStr = (anime.season != null && !anime.season.isEmpty() && !"null".equalsIgnoreCase(anime.season))
-                        ? getLocalizedSeasonName(context, anime.season)
-                        : "";
-                if (!seasonStr.isEmpty() && anime.year > 0) {
-                    metaText = seasonStr + " " + anime.year + " · " + (anime.format != null ? anime.format : "TV");
-                } else if (anime.year > 0) {
-                    metaText = anime.year + " · " + (anime.format != null ? anime.format : "TV");
-                } else {
-                    metaText = (anime.format != null && !anime.format.isEmpty()) ? anime.format : "Anime";
-                }
+                metaText = buildSeasonYearMeta(anime, hasFormatBadge, fallbackFormat);
             }
         } else {
-            String seasonStr = (anime.season != null && !anime.season.isEmpty() && !"null".equalsIgnoreCase(anime.season))
-                    ? getLocalizedSeasonName(context, anime.season)
-                    : "";
-            if (!seasonStr.isEmpty() && anime.year > 0) {
-                metaText = seasonStr + " " + anime.year + " · " + (anime.format != null ? anime.format : "TV");
-            } else if (anime.year > 0) {
-                metaText = anime.year + " · " + (anime.format != null ? anime.format : "TV");
-            } else {
-                metaText = (anime.format != null && !anime.format.isEmpty()) ? anime.format : "Anime";
-            }
+            metaText = buildSeasonYearMeta(anime, hasFormatBadge, fallbackFormat);
         }
         holder.tvMeta.setText(metaText);
 
         // Format format badge
-        if (anime.format != null && !anime.format.isEmpty()) {
+        if (hasFormatBadge) {
             holder.tvBadgeType.setVisibility(View.VISIBLE);
             holder.tvBadgeType.setText(anime.format.toUpperCase(Locale.US));
             id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
@@ -562,14 +509,12 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             holder.tvBadgeType.setVisibility(View.GONE);
         }
 
-        // Score badge
+        // Score badge (seragam di seluruh 5 tema)
         if (anime.score > 0) {
             holder.tvBadgeScore.setVisibility(View.VISIBLE);
             holder.tvBadgeScore.setText(String.format(Locale.US, "%.1f", anime.score));
-            if (sao || tensura || liquidGlass) {
-                id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
-                        holder.tvBadgeScore, id.shisen.app.util.AnimeThemeManager.createBadgeFrostDrawable(context));
-            }
+            id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
+                    holder.tvBadgeScore, id.shisen.app.util.AnimeThemeManager.createBadgeFrostDrawable(context));
         } else {
             holder.tvBadgeScore.setVisibility(View.GONE);
         }

@@ -126,6 +126,12 @@
     <string name="settings_title">Ajustes</string>
     <string name="settings_subtitle">Tema, idioma, modo seguro, tactil, ajustes IA</string>
     <string name="settings_section_theme">Ajustes de Tema</string>
+    <string name="settings_group_appearance">PANTALLA E IDIOMA</string>
+    <string name="settings_group_playback_sub">REPRODUCCIÓN Y SUBTÍTULOS</string>
+    <string name="settings_group_storage">DESCARGAS Y ALMACENAMIENTO</string>
+    <string name="settings_group_safety_app">SEGURIDAD Y APLICACIÓN</string>
+    <string name="settings_ai_toggle_desc">Configurar traductor IA propio (BYOK)</string>
+    <string name="settings_system_info_toggle">ℹ️ Info de Dispositivo y Sistema</string>
     <string name="settings_theme_option_title">Tema Visual</string>
     <string name="settings_theme_option_desc">Elige el color y estilo de la interfaz anime</string>
     <string name="settings_theme_picker_title">Seleccionar Tema</string>

@@ -126,6 +126,12 @@
     <string name="settings_title">設定</string>
     <string name="settings_subtitle">テーマ、言語、セーフモード、触覚、AI設定</string>
     <string name="settings_section_theme">テーマ設定</string>
+    <string name="settings_group_appearance">表示・言語</string>
+    <string name="settings_group_playback_sub">再生・字幕</string>
+    <string name="settings_group_storage">ダウンロード・保存先</string>
+    <string name="settings_group_safety_app">セーフモード・アプリ</string>
+    <string name="settings_ai_toggle_desc">個人用 AI 翻訳設定 (BYOK)</string>
+    <string name="settings_system_info_toggle">ℹ️ 端末・システム情報</string>
     <string name="settings_theme_option_title">表示テーマ</string>
     <string name="settings_theme_option_desc">アニメインターフェースのテーマ色を選択</string>
     <string name="settings_theme_picker_title">テーマを選択</string>

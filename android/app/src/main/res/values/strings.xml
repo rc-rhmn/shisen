@@ -126,6 +126,12 @@
     <string name="settings_title">PENGATURAN</string>
     <string name="settings_subtitle">Konfigurasi Tema, Bahasa, Safe Mode, Haptic, &amp; AI</string>
     <string name="settings_section_theme">TAMPILAN &amp; TEMA ANIME</string>
+    <string name="settings_group_appearance">TAMPILAN &amp; BAHASA</string>
+    <string name="settings_group_playback_sub">PEMUTARAN &amp; SUBTITLE</string>
+    <string name="settings_group_storage">UNDUHAN &amp; PENYIMPANAN</string>
+    <string name="settings_group_safety_app">KEAMANAN &amp; APLIKASI</string>
+    <string name="settings_ai_toggle_desc">Konfigurasi penerjemah AI pribadi (BYOK)</string>
+    <string name="settings_system_info_toggle">ℹ️ Info Perangkat &amp; Sistem</string>
     <string name="settings_theme_option_title">Tema Tampilan</string>
     <string name="settings_theme_option_desc">Pilih tema warna dan gaya antarmuka anime</string>
     <string name="settings_theme_picker_title">Pilih Tema Tampilan</string>

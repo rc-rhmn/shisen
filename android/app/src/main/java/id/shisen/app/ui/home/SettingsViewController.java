@@ -65,6 +65,9 @@ public class SettingsViewController {
     private SwitchMaterial switchHaptic;
 
     // Section 4: AI Subtitle (BYOK)
+    private View rowAiToggle;
+    private TextView tvToggleAiIcon;
+    private View containerSectionAi;
     private TextView tvAiStatus;
     private LinearLayout layoutAiChips;
     private EditText etAiKey;
@@ -84,6 +87,8 @@ public class SettingsViewController {
     private View btnTrakteer;
     private TextView btnCheckUpdate;
     private TextView btnClearCache;
+    private View rowSystemToggle;
+    private TextView tvToggleSystemIcon;
     private TextView tvSystemInfo;
     private TextView tvAppVersion;
 
@@ -118,6 +123,9 @@ public class SettingsViewController {
         switchHaptic = root.findViewById(R.id.switch_haptic);
 
         // AI
+        rowAiToggle = root.findViewById(R.id.row_settings_ai_toggle);
+        tvToggleAiIcon = root.findViewById(R.id.tv_toggle_ai_icon);
+        containerSectionAi = root.findViewById(R.id.container_section_ai);
         tvAiStatus = root.findViewById(R.id.tv_settings_ai_status);
         layoutAiChips = root.findViewById(R.id.layout_settings_ai_chips);
         etAiKey = root.findViewById(R.id.et_settings_ai_key);
@@ -137,6 +145,8 @@ public class SettingsViewController {
         btnTrakteer = root.findViewById(R.id.btn_settings_trakteer);
         btnCheckUpdate = root.findViewById(R.id.btn_settings_check_update);
         btnClearCache = root.findViewById(R.id.btn_settings_clear_cache);
+        rowSystemToggle = root.findViewById(R.id.row_settings_system_toggle);
+        tvToggleSystemIcon = root.findViewById(R.id.tv_toggle_system_icon);
         tvSystemInfo = root.findViewById(R.id.tv_settings_system_info);
         tvAppVersion = root.findViewById(R.id.tv_settings_app_version);
 
@@ -570,10 +580,13 @@ public class SettingsViewController {
         }
 
         if (containerHaptic != null) {
+            View dividerHaptic = root.findViewById(R.id.divider_setting_haptic);
             if (PlayerKeys.isTv()) {
                 containerHaptic.setVisibility(View.GONE);
+                if (dividerHaptic != null) dividerHaptic.setVisibility(View.GONE);
             } else {
                 containerHaptic.setVisibility(View.VISIBLE);
+                if (dividerHaptic != null) dividerHaptic.setVisibility(View.VISIBLE);
                 if (switchHaptic != null) {
                     switchHaptic.setChecked(AppSettings.isHapticEnabled(host));
                     switchHaptic.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -594,6 +607,7 @@ public class SettingsViewController {
     // 4. AI SUBTITLE (BYOK)
     // ==========================================
     private void setupAiSubtitle() {
+        bindExpandToggle(rowAiToggle, containerSectionAi, tvToggleAiIcon);
         if (etAiKey == null || etAiModel == null || etAiPrompt == null) return;
 
         String currentKey = AiSubtitleService.getKey(host);
@@ -767,6 +781,19 @@ public class SettingsViewController {
             String ver = BuildConfig.APP_VERSION_NAME;
             tvAppVersion.setText(host.getString(R.string.settings_app_version) + " v" + ver + " (Pure Java Native)");
         }
+        bindExpandToggle(rowSystemToggle, tvSystemInfo, tvToggleSystemIcon);
+    }
+
+    private void bindExpandToggle(View header, View target, TextView iconView) {
+        if (header == null || target == null) return;
+        header.setOnClickListener(v -> {
+            HapticHelper.performSelection(v);
+            boolean expand = target.getVisibility() != View.VISIBLE;
+            target.setVisibility(expand ? View.VISIBLE : View.GONE);
+            if (iconView != null) {
+                iconView.setText(expand ? "▲" : "▼");
+            }
+        });
     }
 
     // ==========================================
@@ -779,13 +806,17 @@ public class SettingsViewController {
                 btnTrakteer,
                 cardSettingTheme,
                 btnLangId, btnLangEn, btnLangJa, btnLangEs,
+                switchAutoSkip,
                 cardSettingDefaultSub,
-                switchSafeMode,
+                cardSettingSubStyle,
+                rowAiToggle,
                 etAiKey, etAiModel,
                 btnTogglePromptBox, etAiPrompt, btnResetPrompt,
                 btnAiClear, btnAiSave,
-                cardSettingStorage, btnManageDownloads,
-                btnCheckUpdate, btnClearCache
+                cardSettingStorage, btnManageDownloads, btnClearCache,
+                switchSafeMode,
+                btnCheckUpdate,
+                rowSystemToggle
         };
 
         for (View item : focusables) {
@@ -813,12 +844,16 @@ public class SettingsViewController {
                 btnTrakteer,
                 cardSettingTheme,
                 btnLangId,
+                switchAutoSkip,
                 cardSettingDefaultSub,
-                switchSafeMode,
+                cardSettingSubStyle,
+                rowAiToggle,
                 etAiKey, etAiModel,
                 btnTogglePromptBox, etAiPrompt, btnResetPrompt,
-                cardSettingStorage, btnManageDownloads,
-                btnCheckUpdate, btnClearCache
+                cardSettingStorage, btnManageDownloads, btnClearCache,
+                switchSafeMode,
+                btnCheckUpdate,
+                rowSystemToggle
         };
 
         for (View item : leftEdgeItems) {
@@ -901,16 +936,70 @@ public class SettingsViewController {
         if (host == null || root == null) return;
 
         int accent = AnimeThemeManager.getPrimaryAccentColor(host);
-        int border = AnimeThemeManager.getBorderColor(host);
+        int dividerColor = AnimeThemeManager.withAlpha(AnimeThemeManager.getBorderColor(host), 0x70);
         android.content.res.ColorStateList accentTint = android.content.res.ColorStateList.valueOf(accent);
+
+        int[] settingsGroupIds = {
+                R.id.btn_settings_trakteer,
+                R.id.card_group_appearance,
+                R.id.card_group_playback_sub,
+                R.id.card_group_storage,
+                R.id.card_group_safety_app
+        };
+        for (int cardId : settingsGroupIds) {
+            View card = root.findViewById(cardId);
+            if (card != null) {
+                AnimeThemeManager.applySettingsCardSurface(card, host);
+            }
+        }
+
+        int[] groupBarIds = {
+                R.id.view_group_appearance_bar,
+                R.id.view_group_playback_sub_bar,
+                R.id.view_group_storage_bar,
+                R.id.view_group_safety_app_bar
+        };
+        for (int barId : groupBarIds) {
+            View bar = root.findViewById(barId);
+            if (bar != null) bar.setBackgroundColor(accent);
+        }
+
+        int[] groupLabelIds = {
+                R.id.tv_settings_group_appearance,
+                R.id.tv_settings_group_playback_sub,
+                R.id.tv_settings_group_storage,
+                R.id.tv_settings_group_safety_app
+        };
+        for (int labelId : groupLabelIds) {
+            TextView tv = root.findViewById(labelId);
+            if (tv != null) tv.setTextColor(accent);
+        }
+
+        applyDividerColorRecursive(root.findViewById(R.id.layout_settings_content), dividerColor);
 
         if (switchSafeMode != null) switchSafeMode.setThumbTintList(accentTint);
         if (switchHaptic != null) switchHaptic.setThumbTintList(accentTint);
         if (switchAutoSkip != null) switchAutoSkip.setThumbTintList(accentTint);
         if (etAiModel != null) etAiModel.setTextColor(accent);
+        if (tvToggleAiIcon != null) tvToggleAiIcon.setTextColor(accent);
         if (tvTogglePromptIcon != null) tvTogglePromptIcon.setTextColor(accent);
+        if (tvToggleSystemIcon != null) tvToggleSystemIcon.setTextColor(accent);
         if (btnResetPrompt != null) btnResetPrompt.setTextColor(accent);
         if (btnAiSave != null) btnAiSave.setTextColor(Color.parseColor("#080C14"));
+    }
+
+    private void applyDividerColorRecursive(View view, int dividerColor) {
+        if (view == null) return;
+        if ("settings_divider".equals(view.getTag())) {
+            view.setBackgroundColor(dividerColor);
+            return;
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup vg = (android.view.ViewGroup) view;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                applyDividerColorRecursive(vg.getChildAt(i), dividerColor);
+            }
+        }
     }
 
     public void focusFirstItem() {

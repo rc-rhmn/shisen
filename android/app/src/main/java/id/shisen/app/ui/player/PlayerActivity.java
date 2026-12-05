@@ -196,6 +196,7 @@ public class PlayerActivity extends AppCompatActivity {
     private View viewPlayerSeamDivider;
     private View layoutPortraitHeaderCard;
     private com.google.android.material.card.MaterialCardView cardPortraitPoster;
+    private com.google.android.material.card.MaterialCardView cardPortraitSynopsis;
     private ImageView ivPortraitPoster;
     private ImageButton btnPortraitBack;
     private TextView tvPortraitAnimeTitle;
@@ -440,6 +441,7 @@ public class PlayerActivity extends AppCompatActivity {
         viewPlayerSeamDivider = findViewById(R.id.view_player_seam_divider);
         layoutPortraitHeaderCard = findViewById(R.id.layout_portrait_header_card);
         cardPortraitPoster = findViewById(R.id.card_portrait_poster);
+        cardPortraitSynopsis = findViewById(R.id.card_portrait_synopsis);
         ivPortraitPoster = findViewById(R.id.iv_portrait_poster);
         btnPortraitBack = findViewById(R.id.btn_portrait_back);
         tvPortraitAnimeTitle = findViewById(R.id.tv_portrait_anime_title);
@@ -499,6 +501,7 @@ public class PlayerActivity extends AppCompatActivity {
         if (tvPortraitSynopsis != null) {
             if (anime.synopsis != null && !anime.synopsis.isEmpty() && !"null".equalsIgnoreCase(anime.synopsis)) {
                 String clean = android.text.Html.fromHtml(anime.synopsis, android.text.Html.FROM_HTML_MODE_LEGACY).toString().trim();
+                if (cardPortraitSynopsis != null) cardPortraitSynopsis.setVisibility(View.VISIBLE);
                 tvPortraitSynopsis.setVisibility(View.VISIBLE);
                 if (tvPortraitSynopsisToggle != null) {
                     tvPortraitSynopsisToggle.setVisibility(clean.length() > 95 ? View.VISIBLE : View.GONE);
@@ -530,6 +533,7 @@ public class PlayerActivity extends AppCompatActivity {
                     }
                 }
             } else {
+                if (cardPortraitSynopsis != null) cardPortraitSynopsis.setVisibility(View.GONE);
                 tvPortraitSynopsis.setVisibility(View.GONE);
                 if (tvPortraitSynopsisToggle != null) tvPortraitSynopsisToggle.setVisibility(View.GONE);
             }
@@ -607,6 +611,9 @@ public class PlayerActivity extends AppCompatActivity {
         if (cardPortraitPoster != null) {
             cardPortraitPoster.setRadius(sao ? 0f : (liquidGlass ? 10f * d : 8f * d));
             cardPortraitPoster.setStrokeColor(AnimeThemeManager.withAlpha(accent, 0x4D));
+        }
+        if (cardPortraitSynopsis != null) {
+            AnimeThemeManager.applyThemedCardFrame(cardPortraitSynopsis, this, false);
         }
         if (tvPortraitCurrentEp != null) tvPortraitCurrentEp.setTextColor(accent);
         if (tvPortraitEpCount != null) tvPortraitEpCount.setTextColor(accent);
@@ -899,8 +906,11 @@ public class PlayerActivity extends AppCompatActivity {
             });
         }
 
-        if (tvPortraitSynopsisToggle != null && tvPortraitSynopsis != null) {
-            tvPortraitSynopsisToggle.setOnClickListener(v -> {
+        if (tvPortraitSynopsis != null) {
+            View.OnClickListener toggleSynopsisListener = v -> {
+                if (tvPortraitSynopsisToggle == null || tvPortraitSynopsisToggle.getVisibility() != View.VISIBLE) {
+                    return;
+                }
                 HapticHelper.performClick(v);
                 isPortraitSynopsisExpanded = !isPortraitSynopsisExpanded;
                 if (isPortraitSynopsisExpanded) {
@@ -910,7 +920,13 @@ public class PlayerActivity extends AppCompatActivity {
                     tvPortraitSynopsis.setMaxLines(2);
                     tvPortraitSynopsisToggle.setText(R.string.detail_read_more);
                 }
-            });
+            };
+            if (tvPortraitSynopsisToggle != null) {
+                tvPortraitSynopsisToggle.setOnClickListener(toggleSynopsisListener);
+            }
+            if (cardPortraitSynopsis != null) {
+                cardPortraitSynopsis.setOnClickListener(toggleSynopsisListener);
+            }
         }
 
         btnSubSelector.setOnClickListener(v -> {

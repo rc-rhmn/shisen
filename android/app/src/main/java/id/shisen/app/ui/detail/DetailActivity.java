@@ -71,6 +71,8 @@ public class DetailActivity extends AppCompatActivity {
     private TextView tvMeta;
     private TextView tvSchedule;
     private TextView tvGenres;
+    private com.google.android.material.chip.ChipGroup chipGroupMeta;
+    private com.google.android.material.chip.ChipGroup chipGroupGenres;
     private TextView tvSynopsis;
     private TextView tvSynopsisToggle;
     private Button btnPlayPrimary;
@@ -196,6 +198,8 @@ public class DetailActivity extends AppCompatActivity {
         tvMeta = findViewById(R.id.tv_detail_meta);
         tvSchedule = findViewById(R.id.tv_detail_schedule);
         tvGenres = findViewById(R.id.tv_detail_genres);
+        chipGroupMeta = findViewById(R.id.chipgroup_detail_meta);
+        chipGroupGenres = findViewById(R.id.chipgroup_detail_genres);
         tvSynopsis = findViewById(R.id.tv_detail_synopsis);
         tvSynopsisToggle = findViewById(R.id.tv_synopsis_toggle);
         btnPlayPrimary = findViewById(R.id.btn_play_primary);
@@ -352,6 +356,7 @@ public class DetailActivity extends AppCompatActivity {
         }
         if (btnPlayPrimary != null) {
             btnPlayPrimary.setBackgroundTintList(null);
+            int playFg = (sao || tensura) ? 0xFF051224 : Color.WHITE;
             if (sao || tensura || liquidGlass) {
                 btnPlayPrimary.setStateListAnimator(null);
                 if (btnPlayPrimary instanceof com.google.android.material.button.MaterialButton) {
@@ -359,14 +364,17 @@ public class DetailActivity extends AppCompatActivity {
                             (com.google.android.material.button.MaterialButton) btnPlayPrimary;
                     playMb.setCornerRadius((tensura || liquidGlass || classic) ? Math.round(22f * d) : 0);
                     playMb.setStrokeWidth(0);
-                    playMb.setIconTint(android.content.res.ColorStateList.valueOf(liquidGlass ? 0xFFF0FAFF : 0xFF051224));
                 }
             } else if (classic && btnPlayPrimary instanceof com.google.android.material.button.MaterialButton) {
                 ((com.google.android.material.button.MaterialButton) btnPlayPrimary).setCornerRadius(Math.round(22f * d));
             }
+            if (btnPlayPrimary instanceof com.google.android.material.button.MaterialButton) {
+                ((com.google.android.material.button.MaterialButton) btnPlayPrimary)
+                        .setIconTint(android.content.res.ColorStateList.valueOf(playFg));
+            }
             AnimeThemeManager.applyBackgroundPreservingPadding(
                     btnPlayPrimary, AnimeThemeManager.createFrostedGlassButtonDrawable(this, true, true));
-            btnPlayPrimary.setTextColor((sao || tensura) ? 0xFF051224 : Color.WHITE);
+            btnPlayPrimary.setTextColor(playFg);
         }
         if (btnBookmark != null) {
             if (anime != null) {
@@ -411,17 +419,7 @@ public class DetailActivity extends AppCompatActivity {
         }
         com.google.android.material.card.MaterialCardView cardSynopsis = findViewById(R.id.card_detail_synopsis);
         if (cardSynopsis != null) {
-            cardSynopsis.setCardBackgroundColor(surface);
-            cardSynopsis.setStrokeColor(sao ? AnimeThemeManager.withAlpha(border, 0x66) : border);
-            if (sao) {
-                cardSynopsis.setRadius(0f);
-                cardSynopsis.setCardElevation(0f);
-                cardSynopsis.setStrokeWidth(Math.max(1, Math.round(d)));
-            } else if (tensura || liquidGlass || classic) {
-                cardSynopsis.setRadius((liquidGlass ? 16f : 12f) * d);
-                cardSynopsis.setCardElevation(0f);
-                cardSynopsis.setStrokeWidth(Math.max(1, Math.round(d)));
-            }
+            AnimeThemeManager.applyThemedCardFrame(cardSynopsis, this, false);
         }
 
         if (tvMeta != null) tvMeta.setTextColor(accent);
@@ -435,6 +433,30 @@ public class DetailActivity extends AppCompatActivity {
         for (int id : headerIds) {
             TextView tvHeader = findViewById(id);
             if (tvHeader != null) tvHeader.setTextColor(accent);
+        }
+        int[] barIds = {
+                R.id.view_synopsis_bar,
+                R.id.view_related_seasons_bar,
+                R.id.view_related_movies_bar,
+                R.id.view_episode_bar
+        };
+        for (int id : barIds) {
+            View bar = findViewById(id);
+            if (bar != null) bar.setBackgroundColor(accent);
+        }
+        int dividerColor = AnimeThemeManager.withAlpha(border, 0x80);
+        int[] dividerIds = {
+                R.id.view_synopsis_divider,
+                R.id.view_related_seasons_divider,
+                R.id.view_related_movies_divider,
+                R.id.view_episode_divider
+        };
+        for (int id : dividerIds) {
+            View div = findViewById(id);
+            if (div != null) div.setBackgroundColor(dividerColor);
+        }
+        if (anime != null) {
+            renderDetailPills();
         }
         if (pbEpisodesLoading != null) {
             pbEpisodesLoading.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(accent));
@@ -646,11 +668,12 @@ public class DetailActivity extends AppCompatActivity {
                 gb.append(anime.genres.get(i));
                 if (i < c - 1) gb.append(" • ");
             }
-            tvGenres.setText(gb.toString());
-            tvGenres.setVisibility(View.VISIBLE);
-        } else {
-            tvGenres.setVisibility(View.GONE);
+            if (tvGenres != null) tvGenres.setText(gb.toString());
+        } else if (tvGenres != null) {
+            tvGenres.setText("");
         }
+
+        renderDetailPills();
 
         if (anime.synopsis != null && !anime.synopsis.isEmpty() && !"null".equalsIgnoreCase(anime.synopsis)) {
             String clean = Html.fromHtml(anime.synopsis, Html.FROM_HTML_MODE_LEGACY).toString().trim();
@@ -701,9 +724,123 @@ public class DetailActivity extends AppCompatActivity {
         });
     }
 
+    private void renderDetailPills() {
+        if (anime == null) return;
+        boolean compact = findViewById(R.id.fl_detail_left_cover) != null;
+        boolean sao = AnimeThemeManager.isMobileSaoEnabled();
+        int accent = AnimeThemeManager.getPrimaryAccentColor(this);
+        int surface = AnimeThemeManager.getSurfaceColor(this);
+        int border = AnimeThemeManager.getBorderColor(this);
+        int brightText = ContextCompat.getColor(this, R.color.text_frost_bright);
+        int subtleText = ContextCompat.getColor(this, R.color.text_frost_subtle);
+        int gold = ContextCompat.getColor(this, R.color.star_gold);
+        float radiusDp = sao ? 0f : 12f;
+
+        if (chipGroupMeta != null) {
+            chipGroupMeta.removeAllViews();
+            StringBuilder seasonBuilder = new StringBuilder();
+            if (anime.season != null && !anime.season.isEmpty() && !"null".equalsIgnoreCase(anime.season)) {
+                seasonBuilder.append(AnimeAdapter.getLocalizedSeasonName(this, anime.season));
+            }
+            if (anime.year > 0) {
+                if (seasonBuilder.length() > 0) seasonBuilder.append(" ");
+                seasonBuilder.append(anime.year);
+            }
+            if (seasonBuilder.length() > 0) {
+                addDetailPill(chipGroupMeta, seasonBuilder.toString(),
+                        brightText, AnimeThemeManager.withAlpha(surface, 0xD9),
+                        AnimeThemeManager.withAlpha(border, 0xC0), radiusDp, false, compact);
+            }
+
+            String formatLabel = (anime.format != null && !anime.format.isEmpty()) ? anime.format : "TV";
+            addDetailPill(chipGroupMeta, formatLabel,
+                    accent, AnimeThemeManager.withAlpha(accent, 0x1F),
+                    AnimeThemeManager.withAlpha(accent, 0x7A), radiusDp, true, compact);
+
+            boolean isNotYet = "NOT_YET_RELEASED".equalsIgnoreCase(anime.status) ||
+                    (("RELEASING".equalsIgnoreCase(anime.status) || "AIRING".equalsIgnoreCase(anime.status))
+                            && anime.nextAiringEpisode == 1 && anime.airedEpisodesCount == 0);
+            String epLabel = null;
+            if (anime.airedEpisodesCount > 0) {
+                epLabel = getString(R.string.detail_aired_format, anime.airedEpisodesCount);
+                if (anime.episodesCount > 0) {
+                    epLabel += " " + getString(R.string.detail_total_format, anime.episodesCount);
+                }
+            } else if (isNotYet) {
+                epLabel = getString(R.string.detail_not_aired);
+                if (anime.episodesCount > 0) {
+                    epLabel += " " + getString(R.string.detail_planned_format, anime.episodesCount);
+                }
+            } else if (anime.episodesCount > 0) {
+                epLabel = anime.episodesCount + " " + getString(R.string.detail_episode_word);
+            } else {
+                String badge = AnimeAdapter.getLocalizedBadge(this, anime);
+                if (badge != null && !badge.isEmpty()) {
+                    epLabel = badge;
+                } else if (anime.epsCounter != null && !anime.epsCounter.isEmpty() && !"null".equalsIgnoreCase(anime.epsCounter)) {
+                    epLabel = anime.epsCounter;
+                }
+            }
+            if (epLabel != null && !epLabel.isEmpty()) {
+                addDetailPill(chipGroupMeta, epLabel,
+                        brightText, AnimeThemeManager.withAlpha(surface, 0xCC),
+                        AnimeThemeManager.withAlpha(border, 0xAA), radiusDp, false, compact);
+            }
+
+            if (anime.score > 0) {
+                addDetailPill(chipGroupMeta, String.format(Locale.US, "★ %.1f", anime.score),
+                        gold, AnimeThemeManager.withAlpha(gold, 0x22),
+                        AnimeThemeManager.withAlpha(gold, 0x80), radiusDp, true, compact);
+            }
+            chipGroupMeta.setVisibility(chipGroupMeta.getChildCount() > 0 ? View.VISIBLE : View.GONE);
+        } else if (tvMeta != null) {
+            tvMeta.setVisibility(View.VISIBLE);
+        }
+
+        if (chipGroupGenres != null) {
+            chipGroupGenres.removeAllViews();
+            if (anime.genres != null && !anime.genres.isEmpty()) {
+                int maxGenres = compact ? 4 : 5;
+                int count = Math.min(maxGenres, anime.genres.size());
+                int genreFill = AnimeThemeManager.withAlpha(surface, 0xB8);
+                int genreStroke = AnimeThemeManager.withAlpha(border, 0x88);
+                for (int i = 0; i < count; i++) {
+                    String g = anime.genres.get(i);
+                    if (g != null && !g.trim().isEmpty()) {
+                        addDetailPill(chipGroupGenres, g.trim(), subtleText, genreFill, genreStroke,
+                                radiusDp, false, compact);
+                    }
+                }
+            }
+            chipGroupGenres.setVisibility(chipGroupGenres.getChildCount() > 0 ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private void addDetailPill(ViewGroup container, String text, int textColor,
+                               int fillColor, int strokeColor, float radiusDp,
+                               boolean bold, boolean compact) {
+        if (container == null || text == null || text.isEmpty()) return;
+        float d = getResources().getDisplayMetrics().density;
+        TextView pill = new TextView(this);
+        pill.setText(text);
+        pill.setTextColor(textColor);
+        pill.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, compact ? 9.5f : 11f);
+        pill.setTypeface(null, bold ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        pill.setMaxLines(1);
+        pill.setSingleLine(true);
+        pill.setIncludeFontPadding(false);
+        int padH = Math.round((compact ? 7f : 9f) * d);
+        int padV = Math.round((compact ? 3f : 4f) * d);
+        pill.setPadding(padH, padV, padH, padV);
+        pill.setBackground(AnimeThemeManager.createPillDrawable(this, fillColor, strokeColor, 1f, radiusDp));
+        container.addView(pill);
+    }
+
     private void updateBookmarkUI() {
         if (btnBookmark == null || anime == null) return;
         boolean bookmarked = MenatapDatabase.getInstance(this).isBookmarked(anime.slug);
+        int accent = AnimeThemeManager.getPrimaryAccentColor(this);
+        int fgColor = bookmarked ? accent : ContextCompat.getColor(this, R.color.text_frost_bright);
         btnBookmark.setBackgroundTintList(null);
         if (AnimeThemeManager.isMobileSaoEnabled()) {
             btnBookmark.setStateListAnimator(null);
@@ -714,15 +851,16 @@ public class DetailActivity extends AppCompatActivity {
                 bmMb.setStrokeWidth(0);
             }
         }
+        if (btnBookmark instanceof com.google.android.material.button.MaterialButton) {
+            com.google.android.material.button.MaterialButton bmMb =
+                    (com.google.android.material.button.MaterialButton) btnBookmark;
+            bmMb.setIconResource(bookmarked ? R.drawable.ic_star_filled : R.drawable.ic_star_outline);
+            bmMb.setIconTint(android.content.res.ColorStateList.valueOf(fgColor));
+        }
         AnimeThemeManager.applyBackgroundPreservingPadding(
                 btnBookmark, AnimeThemeManager.createFrostedGlassButtonDrawable(this, false, bookmarked));
-        if (bookmarked) {
-            btnBookmark.setText(getString(R.string.detail_saved));
-            btnBookmark.setTextColor(AnimeThemeManager.getPrimaryAccentColor(this));
-        } else {
-            btnBookmark.setText(getString(R.string.detail_favorite));
-            btnBookmark.setTextColor(ContextCompat.getColor(this, R.color.text_frost_bright));
-        }
+        btnBookmark.setText(getString(bookmarked ? R.string.detail_saved : R.string.detail_favorite));
+        btnBookmark.setTextColor(fgColor);
     }
 
     public static int calculateEpisodeSpan(int widthPixels, float density) {

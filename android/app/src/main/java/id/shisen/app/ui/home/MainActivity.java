@@ -532,6 +532,12 @@ public class MainActivity extends AppCompatActivity {
             AnimeThemeManager.applyBackgroundPreservingPadding(
                     layoutAuroraTop, AnimeThemeManager.createAuroraHeaderDrawable(this, currentHeaderTopInset));
         }
+        View topbarDivider = findViewById(R.id.view_topbar_divider);
+        if (topbarDivider != null) {
+            topbarDivider.setBackground(new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                    new int[]{0x00000000, AnimeThemeManager.withAlpha(accent, isTv ? 0x4D : 0x66), 0x00000000}));
+        }
         if (!isTv && layoutContextualBar != null) {
             int ctxTop = isTensura ? 0xB3050E22 : (isLiquidGlass ? 0x73060B14 : (isClassic ? 0x800A0D18 : AnimeThemeManager.withAlpha(AnimeThemeManager.getSaoVoidColor(), 0xB3)));
             int ctxBot = isTensura ? 0x00050E22 : (isLiquidGlass ? 0x00060B14 : (isClassic ? 0x000A0D18 : 0x00111317));

@@ -488,31 +488,53 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Collapsible Compact Synopsis -->
-            <TextView
-                android:id="@+id/tv_portrait_synopsis"
+            <!-- Collapsible Compact Synopsis Card (Border & Shape Follow Active Theme) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_portrait_synopsis"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:textColor="@color/text_frost_subtle"
-                android:textSize="11.5sp"
-                android:lineSpacingExtra="2.5dp"
-                android:fontFamily="sans-serif"
-                android:maxLines="2"
-                android:ellipsize="end"
-                android:visibility="gone" />
+                android:layout_marginTop="9dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/frost_surface"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/frost_border"
+                app:strokeWidth="1dp">
 
-            <TextView
-                android:id="@+id/tv_portrait_synopsis_toggle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:text="@string/detail_read_more"
-                android:textColor="@color/accent_glacial"
-                android:textSize="11sp"
-                android:fontFamily="sans-serif-bold"
-                android:paddingVertical="2dp"
-                android:visibility="gone" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="11dp"
+                    android:paddingVertical="8dp">
+
+                    <TextView
+                        android:id="@+id/tv_portrait_synopsis"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/text_frost_subtle"
+                        android:textSize="11.5sp"
+                        android:lineSpacingExtra="2.5dp"
+                        android:fontFamily="sans-serif"
+                        android:maxLines="2"
+                        android:ellipsize="end" />
+
+                    <TextView
+                        android:id="@+id/tv_portrait_synopsis_toggle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/detail_read_more"
+                        android:textColor="@color/accent_glacial"
+                        android:textSize="11sp"
+                        android:fontFamily="sans-serif-bold"
+                        android:paddingVertical="1dp"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <!-- Horizontal Scrollable Quick Action Glass Pills (Legible & Uncrowded) -->
             <HorizontalScrollView

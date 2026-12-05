@@ -32,7 +32,7 @@
         <View
             android:id="@+id/view_hero_scrim"
             android:layout_width="match_parent"
-            android:layout_height="140dp"
+            android:layout_height="155dp"
             android:layout_gravity="bottom"
             android:background="@drawable/bg_hero_gradient_scrim" />
 
@@ -60,12 +60,12 @@
         <LinearLayout
             android:id="@+id/layout_hero_top_chip"
             android:layout_width="wrap_content"
-            android:layout_height="24dp"
+            android:layout_height="22dp"
             android:layout_gravity="top|start"
             android:layout_margin="12dp"
             android:background="@drawable/bg_badge_frost"
             android:gravity="center_vertical"
-            android:paddingHorizontal="10dp">
+            android:paddingHorizontal="9dp">
 
             <TextView
                 android:id="@+id/tv_hero_top_rank"
@@ -122,6 +122,10 @@
                 android:fontFamily="sans-serif-black"
                 android:maxLines="2"
                 android:ellipsize="end"
+                android:shadowColor="#80000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="4"
                 android:lineSpacingExtra="2dp" />
 
             <!-- English Subtitle -->

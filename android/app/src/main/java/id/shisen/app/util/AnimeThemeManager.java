@@ -1052,6 +1052,89 @@ public class AnimeThemeManager {
         }
     }
 
+    /** Menerapkan frame kartu seragam sesuai 5 tema aktif di seluruh view & adapter (Single Source of Truth). */
+    public static void applyThemedCardFrame(
+            com.google.android.material.card.MaterialCardView card,
+            Context context,
+            boolean isHero) {
+        if (card == null || context == null) return;
+        boolean isTv = id.shisen.app.ui.player.PlayerKeys.isTv();
+        int surface = getSurfaceColor(context);
+        int border = getBorderColor(context);
+        if (isMobileSaoEnabled()) {
+            applySaoCardAccentFrame(card, context, surface, border, getPrimaryAccentColor(context), isHero);
+        } else if (!isTv && isTensuraTheme(context)) {
+            applyTensuraCardFrame(card, context, isHero);
+        } else if (!isTv && isLiquidGlassTheme(context)) {
+            applyLiquidGlassCardFrame(card, context, isHero);
+        } else if (!isTv && isClassicTheme(context)) {
+            applyClassicCardFrame(card, context, isHero);
+        } else {
+            card.setCardBackgroundColor(surface);
+            if (!card.isFocused()) {
+                card.setStrokeColor(border);
+            }
+            if (card.getForeground() instanceof SaoAccentFrameForegroundDrawable) {
+                card.setForeground(null);
+            }
+        }
+    }
+
+    /** Menyatukan gradasi scrim bawah & efek pudar poster (Tensura/Liquid Glass) di semua kartu. */
+    public static void applyThemedPosterVisuals(
+            android.widget.ImageView posterView,
+            View scrimView,
+            Context context,
+            float fadeRatio) {
+        if (context == null) return;
+        boolean isTv = id.shisen.app.ui.player.PlayerKeys.isTv();
+        boolean sao = isMobileSaoEnabled();
+        boolean tensura = !isTv && isTensuraTheme(context);
+        boolean liquidGlass = !isTv && isLiquidGlassTheme(context);
+
+        if (posterView instanceof id.shisen.app.ui.widget.FadingPosterImageView) {
+            ((id.shisen.app.ui.widget.FadingPosterImageView) posterView)
+                    .setBottomFadeEnabled(tensura || liquidGlass, fadeRatio);
+        }
+        if (scrimView != null) {
+            if (tensura || liquidGlass) {
+                scrimView.setVisibility(View.GONE);
+            } else {
+                scrimView.setVisibility(View.VISIBLE);
+                if (sao) {
+                    scrimView.setBackground(createSaoPosterScrimDrawable());
+                } else {
+                    scrimView.setBackgroundResource(id.shisen.app.R.drawable.bg_poster_frost_scrim);
+                }
+            }
+        }
+    }
+
+    /** Menyelaraskan kartu opsi pada Dedicated Settings View dengan bentuk & border tema aktif. */
+    public static void applySettingsCardSurface(View card, Context context) {
+        if (card == null || context == null) return;
+        float d = density(context);
+        int surface = getSurfaceColor(context);
+        int border = getBorderColor(context);
+        if (isMobileSaoEnabled()) {
+            applyBackgroundPreservingPadding(card,
+                    createPillDrawable(context, withAlpha(surface, 0xE6), withAlpha(border, 0xC8), 1f, 0f));
+        } else if (isTensuraTheme(context)) {
+            applyBackgroundPreservingPadding(card,
+                    createPillDrawable(context, 0xB8081834, 0x664DC3FF, 1.1f, 12f));
+        } else if (isLiquidGlassTheme(context)) {
+            Drawable glass = buildGlassLayer(
+                    14f * d,
+                    new int[]{0x73121E33, 0x590B1424},
+                    Math.max(1, Math.round(1.1f * d)),
+                    0x59FFFFFF);
+            applyBackgroundPreservingPadding(card, wrapRipple(glass, withAlpha(getPrimaryAccentColor(context), 0x38), 14f * d));
+        } else {
+            applyBackgroundPreservingPadding(card,
+                    createPillDrawable(context, 0xFF10162A, 0xFF233252, 1f, 12f));
+        }
+    }
+
     /** Menerapkan aksen garis vertikal kiri & siku L-bracket ala System Menu SAO pada MaterialCardView (0dp). */
     public static void applySaoCardAccentFrame(
             com.google.android.material.card.MaterialCardView card,
