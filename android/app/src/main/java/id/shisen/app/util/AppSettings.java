@@ -29,6 +29,8 @@ public class AppSettings {
 
     public static final String PLAYER_PREFS_NAME = "menatap_player_prefs";
     public static final String KEY_AUTO_SKIP = "pref_auto_skip";
+    public static final String KEY_DOWNLOAD_QUALITY = "pref_download_quality";
+    public static final String DOWNLOAD_QUALITY_AUTO = "auto";
     public static final String KEY_SUB_POS = "sub_pos";
     public static final String KEY_SUB_BG = "sub_bg";
     public static final String KEY_SUB_SIZE = "sub_size";
@@ -191,6 +193,27 @@ public class AppSettings {
         SharedPreferences sp = getPlayerPrefs(context);
         if (sp != null) {
             sp.edit().putBoolean(KEY_AUTO_SKIP, enabled).apply();
+        }
+    }
+
+    public static String normalizeDownloadQuality(String quality) {
+        if (quality == null) return DOWNLOAD_QUALITY_AUTO;
+        String q = quality.trim().toLowerCase(Locale.US).replace("p", "");
+        if ("1080".equals(q) || "720".equals(q) || "480".equals(q) || "360".equals(q)) {
+            return q;
+        }
+        return DOWNLOAD_QUALITY_AUTO;
+    }
+
+    public static String getPreferredDownloadQuality(Context context) {
+        SharedPreferences sp = getPlayerPrefs(context);
+        return sp != null ? normalizeDownloadQuality(sp.getString(KEY_DOWNLOAD_QUALITY, DOWNLOAD_QUALITY_AUTO)) : DOWNLOAD_QUALITY_AUTO;
+    }
+
+    public static void setPreferredDownloadQuality(Context context, String quality) {
+        SharedPreferences sp = getPlayerPrefs(context);
+        if (sp != null) {
+            sp.edit().putString(KEY_DOWNLOAD_QUALITY, normalizeDownloadQuality(quality)).apply();
         }
     }
 

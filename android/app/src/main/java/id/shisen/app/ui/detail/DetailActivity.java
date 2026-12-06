@@ -77,6 +77,7 @@ public class DetailActivity extends AppCompatActivity {
     private TextView tvSynopsisToggle;
     private Button btnPlayPrimary;
     private Button btnBookmark;
+    private com.google.android.material.button.MaterialButton btnBatchDownload;
     private ProgressBar pbEpisodesLoading;
     private RecyclerView rvEpisodes;
 
@@ -204,6 +205,7 @@ public class DetailActivity extends AppCompatActivity {
         tvSynopsisToggle = findViewById(R.id.tv_synopsis_toggle);
         btnPlayPrimary = findViewById(R.id.btn_play_primary);
         btnBookmark = findViewById(R.id.btn_toggle_bookmark);
+        btnBatchDownload = findViewById(R.id.btn_batch_download);
         pbEpisodesLoading = findViewById(R.id.pb_episodes_loading);
         scrollEpisodeRanges = findViewById(R.id.scroll_episode_ranges);
         layoutEpisodeRanges = findViewById(R.id.layout_episode_ranges);
@@ -239,6 +241,38 @@ public class DetailActivity extends AppCompatActivity {
             HapticHelper.performClick(v);
             startPlaybackAtLastOrFirst();
         });
+
+        if (btnBatchDownload != null) {
+            btnBatchDownload.setVisibility(!allEpisodeList.isEmpty() ? View.VISIBLE : View.GONE);
+            btnBatchDownload.setOnClickListener(v -> {
+                HapticHelper.performClick(v);
+                id.shisen.app.ui.dialog.DownloadSelectionDialog.showBatchDialog(
+                        this, anime, allEpisodeList, episodeList, getActiveRangeLabel());
+            });
+            id.shisen.app.util.TvFocusHelper.attachFocusScale(btnBatchDownload, 1.06f);
+            if (id.shisen.app.ui.player.PlayerKeys.isTv()) {
+                btnBatchDownload.setOnKeyListener((v, keyCode, event) -> {
+                    if (event.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+                        if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_LEFT) {
+                            View leftTarget = btnBookmark != null ? btnBookmark : btnPlayPrimary;
+                            if (leftTarget != null && leftTarget.requestFocus()) return true;
+                        } else if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN) {
+                            if (scrollEpisodeRanges != null && scrollEpisodeRanges.getVisibility() == View.VISIBLE
+                                    && layoutEpisodeRanges != null && layoutEpisodeRanges.getChildCount() > 0) {
+                                View activeTab = layoutEpisodeRanges.getChildAt(selectedRangeIndex);
+                                if (activeTab == null) activeTab = layoutEpisodeRanges.getChildAt(0);
+                                if (activeTab != null && activeTab.requestFocus()) return true;
+                            }
+                            if (rvEpisodes != null && rvEpisodes.getChildCount() > 0) {
+                                View first = rvEpisodes.getChildAt(0);
+                                if (first != null && first.requestFocus()) return true;
+                            }
+                        }
+                    }
+                    return false;
+                });
+            }
+        }
 
         tvSynopsisToggle.setOnClickListener(v -> {
             HapticHelper.performClick(v);
@@ -460,6 +494,15 @@ public class DetailActivity extends AppCompatActivity {
         }
         if (pbEpisodesLoading != null) {
             pbEpisodesLoading.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(accent));
+        }
+        if (btnBatchDownload != null) {
+            btnBatchDownload.setBackgroundTintList(null);
+            btnBatchDownload.setCornerRadius(sao ? 0 : Math.round(15f * d));
+            btnBatchDownload.setStrokeWidth(0);
+            btnBatchDownload.setIconTint(android.content.res.ColorStateList.valueOf(accent));
+            btnBatchDownload.setTextColor(ContextCompat.getColor(this, R.color.text_frost_bright));
+            AnimeThemeManager.applyBackgroundPreservingPadding(
+                    btnBatchDownload, AnimeThemeManager.createFrostedGlassButtonDrawable(this, false, true));
         }
         if (layoutEpisodeRanges != null) {
             for (int i = 0; i < layoutEpisodeRanges.getChildCount(); i++) {
@@ -938,15 +981,7 @@ public class DetailActivity extends AppCompatActivity {
             actions.add(() -> id.shisen.app.data.download.EpisodeDownloadManager.getInstance(this).removeDownload(dlId));
         } else {
             labels.add(getString(R.string.download_action_download));
-            actions.add(() -> {
-                Toast.makeText(this, getString(R.string.download_toast_started, ep.number), Toast.LENGTH_SHORT).show();
-                id.shisen.app.data.download.EpisodeDownloadManager.getInstance(this)
-                        .enqueueDownload(anime, ep, (started, msg) -> {
-                            if (!started && msg != null && !isFinishing()) {
-                                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
-                            }
-                        });
-            });
+            actions.add(() -> id.shisen.app.ui.dialog.DownloadSelectionDialog.showSingleQualityPicker(this, anime, ep));
         }
 
         new androidx.appcompat.app.AlertDialog.Builder(this)
@@ -1047,6 +1082,9 @@ public class DetailActivity extends AppCompatActivity {
         if (fullList != null) {
             allEpisodeList.addAll(fullList);
         }
+        if (btnBatchDownload != null) {
+            btnBatchDownload.setVisibility(!allEpisodeList.isEmpty() ? View.VISIBLE : View.GONE);
+        }
         refreshWatchedStates();
         refreshDownloadStates();
         id.shisen.app.data.download.EpisodeDownloadManager.getInstance(this).addListener(downloadListener);
@@ -1129,6 +1167,10 @@ public class DetailActivity extends AppCompatActivity {
                 tab.setOnKeyListener((v, keyCode, event) -> {
                     if (event.getAction() == android.view.KeyEvent.ACTION_DOWN) {
                         if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_UP) {
+                            if (btnBatchDownload != null && btnBatchDownload.getVisibility() == View.VISIBLE
+                                    && btnBatchDownload.requestFocus()) {
+                                return true;
+                            }
                             return true;
                         } else if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_LEFT && rangeIdx == 0) {
                             if (btnBookmark != null && btnBookmark.requestFocus()) {
@@ -1214,6 +1256,13 @@ public class DetailActivity extends AppCompatActivity {
             }
         }
         episodeAdapter.setData(episodeList);
+    }
+
+    private String getActiveRangeLabel() {
+        if (allEpisodeList.size() <= RANGE_CHUNK_SIZE || episodeList.isEmpty()) return "";
+        int startEp = selectedRangeIndex * RANGE_CHUNK_SIZE + 1;
+        int endEp = Math.min((selectedRangeIndex + 1) * RANGE_CHUNK_SIZE, allEpisodeList.size());
+        return startEp + " - " + endEp;
     }
 
     private void loadAccurateEpisodes() {

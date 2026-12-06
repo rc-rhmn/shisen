@@ -298,7 +298,11 @@ public class EpisodeAdapter extends RecyclerView.Adapter<EpisodeAdapter.EpisodeV
                                         }
                                     }
                                 } else {
-                                    // Tahan DPAD_UP di baris paling atas saat range tabs tidak tampil
+                                    View batchBtn = ((android.app.Activity) context).findViewById(R.id.btn_batch_download);
+                                    if (batchBtn != null && batchBtn.getVisibility() == View.VISIBLE && batchBtn.requestFocus()) {
+                                        return true;
+                                    }
+                                    // Tahan DPAD_UP di baris paling atas saat range tabs dan tombol batch tidak tampil
                                     return true;
                                 }
                             }

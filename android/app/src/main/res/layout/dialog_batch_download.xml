@@ -1,0 +1,312 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_dialog_frost"
+    android:orientation="vertical"
+    android:padding="18dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_batch_dialog_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-black"
+                android:text="@string/download_batch_title"
+                android:textColor="@color/text_frost_bright"
+                android:textSize="16.5sp" />
+
+            <TextView
+                android:id="@+id/tv_batch_anime_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:textColor="@color/text_frost_dim"
+                android:textSize="11.5sp" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btn_batch_close"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/dialog_close"
+            android:focusable="true"
+            android:src="@android:drawable/ic_menu_close_clear_cancel"
+            app:tint="@color/text_frost_subtle" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginVertical="10dp"
+        android:background="@color/frost_border" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fadeScrollbars="false"
+        android:overScrollMode="never">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- Bagian Cakupan Episode (hanya tampil saat Batch Download) -->
+            <LinearLayout
+                android:id="@+id/layout_batch_scope_section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_batch_scope_header"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="4dp"
+                    android:fontFamily="sans-serif-bold"
+                    android:letterSpacing="0.04"
+                    android:text="@string/download_batch_scope_label"
+                    android:textColor="@color/accent_glacial"
+                    android:textSize="12sp" />
+
+                <RadioGroup
+                    android:id="@+id/rg_batch_scope"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <RadioButton
+                        android:id="@+id/rb_scope_next5"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="38dp"
+                        android:text="@string/download_batch_scope_next5"
+                        android:textColor="@color/text_frost_bright"
+                        android:textSize="13sp" />
+
+                    <RadioButton
+                        android:id="@+id/rb_scope_next10"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="38dp"
+                        android:text="@string/download_batch_scope_next10"
+                        android:textColor="@color/text_frost_bright"
+                        android:textSize="13sp" />
+
+                    <RadioButton
+                        android:id="@+id/rb_scope_active_range"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="38dp"
+                        android:textColor="@color/text_frost_bright"
+                        android:textSize="13sp"
+                        android:visibility="gone" />
+
+                    <RadioButton
+                        android:id="@+id/rb_scope_all"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="38dp"
+                        android:text="@string/download_batch_scope_all"
+                        android:textColor="@color/text_frost_bright"
+                        android:textSize="13sp" />
+
+                    <RadioButton
+                        android:id="@+id/rb_scope_custom"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="38dp"
+                        android:text="@string/download_batch_scope_custom"
+                        android:textColor="@color/text_frost_bright"
+                        android:textSize="13sp" />
+                </RadioGroup>
+
+                <LinearLayout
+                    android:id="@+id/layout_batch_custom_range"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="28dp"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <EditText
+                        android:id="@+id/et_batch_from"
+                        android:layout_width="0dp"
+                        android:layout_height="38dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_input_field"
+                        android:gravity="center"
+                        android:hint="@string/download_batch_from_hint"
+                        android:imeOptions="actionNext"
+                        android:inputType="number"
+                        android:maxLength="4"
+                        android:paddingHorizontal="10dp"
+                        android:textColor="@color/text_frost_bright"
+                        android:textColorHint="@color/text_frost_dim"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingHorizontal="8dp"
+                        android:text="—"
+                        android:textColor="@color/text_frost_subtle"
+                        android:textSize="14sp" />
+
+                    <EditText
+                        android:id="@+id/et_batch_to"
+                        android:layout_width="0dp"
+                        android:layout_height="38dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_input_field"
+                        android:gravity="center"
+                        android:hint="@string/download_batch_to_hint"
+                        android:imeOptions="actionDone"
+                        android:inputType="number"
+                        android:maxLength="4"
+                        android:paddingHorizontal="10dp"
+                        android:textColor="@color/text_frost_bright"
+                        android:textColorHint="@color/text_frost_dim"
+                        android:textSize="13sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Bagian Pilihan Resolusi (selalu tampil untuk Single & Batch) -->
+            <TextView
+                android:id="@+id/tv_batch_quality_header"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:fontFamily="sans-serif-bold"
+                android:letterSpacing="0.04"
+                android:text="@string/download_quality_label"
+                android:textColor="@color/accent_glacial"
+                android:textSize="12sp" />
+
+            <RadioGroup
+                android:id="@+id/rg_batch_quality"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <RadioButton
+                    android:id="@+id/rb_quality_auto"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="38dp"
+                    android:text="@string/download_quality_auto_opt"
+                    android:textColor="@color/text_frost_bright"
+                    android:textSize="13sp" />
+
+                <RadioButton
+                    android:id="@+id/rb_quality_1080"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="38dp"
+                    android:text="@string/download_quality_1080_opt"
+                    android:textColor="@color/text_frost_bright"
+                    android:textSize="13sp" />
+
+                <RadioButton
+                    android:id="@+id/rb_quality_720"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="38dp"
+                    android:text="@string/download_quality_720_opt"
+                    android:textColor="@color/text_frost_bright"
+                    android:textSize="13sp" />
+
+                <RadioButton
+                    android:id="@+id/rb_quality_480"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="38dp"
+                    android:text="@string/download_quality_480_opt"
+                    android:textColor="@color/text_frost_bright"
+                    android:textSize="13sp" />
+
+                <RadioButton
+                    android:id="@+id/rb_quality_360"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="38dp"
+                    android:text="@string/download_quality_360_opt"
+                    android:textColor="@color/text_frost_bright"
+                    android:textSize="13sp" />
+            </RadioGroup>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:lineSpacingExtra="2dp"
+                android:text="@string/download_quality_fallback_note"
+                android:textColor="@color/text_frost_dim"
+                android:textSize="11sp" />
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:gravity="end"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_batch_cancel"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="sans-serif-medium"
+            android:paddingHorizontal="16dp"
+            android:stateListAnimator="@null"
+            android:text="@string/dialog_cancel"
+            android:textColor="@color/text_frost_subtle"
+            android:textSize="12.5sp"
+            app:backgroundTint="@null"
+            app:cornerRadius="20dp"
+            app:strokeWidth="0dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_batch_confirm"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="sans-serif-bold"
+            android:paddingHorizontal="18dp"
+            android:stateListAnimator="@null"
+            android:text="@string/download_batch_button"
+            android:textColor="@color/text_frost_bright"
+            android:textSize="12.5sp"
+            app:backgroundTint="@null"
+            app:cornerRadius="20dp"
+            app:strokeWidth="0dp" />
+    </LinearLayout>
+
+</LinearLayout>
