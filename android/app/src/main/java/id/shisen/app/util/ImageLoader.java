@@ -66,6 +66,11 @@ public class ImageLoader {
         load(url, imageView, 600, 900);
     }
 
+    /** Memuat thumbnail kartu grid/horizontal berukuran ringan (320x480) agar memori & tekstur scroll jauh lebih hemat. */
+    public static void loadThumb(String url, ImageView imageView) {
+        load(url, imageView, 320, 480);
+    }
+
     public static void load(String url, ImageView imageView, int reqWidth, int reqHeight) {
         if (imageView == null) return;
         if (url == null || url.trim().isEmpty()) {

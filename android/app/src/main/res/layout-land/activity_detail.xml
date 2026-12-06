@@ -335,6 +335,32 @@
                         android:fontFamily="sans-serif-bold"
                         android:letterSpacing="0.05" />
 
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_batch_download"
+                        android:layout_width="wrap_content"
+                        android:layout_height="28dp"
+                        android:minHeight="28dp"
+                        android:minWidth="0dp"
+                        android:layout_marginEnd="6dp"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="0dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="@string/download_batch_button"
+                        android:textColor="@color/text_frost_bright"
+                        android:textSize="10.5sp"
+                        android:fontFamily="sans-serif-bold"
+                        app:icon="@drawable/ic_download"
+                        app:iconSize="12dp"
+                        app:iconPadding="4dp"
+                        app:iconGravity="textStart"
+                        app:iconTint="@color/text_frost_bright"
+                        app:backgroundTint="@null"
+                        app:cornerRadius="14dp"
+                        app:strokeWidth="0dp"
+                        android:stateListAnimator="@null"
+                        android:visibility="gone" />
+
                     <ProgressBar
                         android:id="@+id/pb_episodes_loading"
                         android:layout_width="16dp"
@@ -342,19 +368,6 @@
                         android:indeterminateTint="@color/accent_glacial"
                         android:visibility="gone" />
 
-                    <TextView
-                        android:id="@+id/btn_download_all_episodes"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:fontFamily="sans-serif-bold"
-                        android:padding="6dp"
-                        android:text="@string/download_batch_button"
-                        android:textColor="@color/accent_glacial"
-                        android:textSize="12sp" />
                 </LinearLayout>
 
                 <View

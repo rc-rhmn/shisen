@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/card_anime"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_margin="3.5dp"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
+    app:cardCornerRadius="@dimen/card_corner_radius"
+    app:cardElevation="0dp"
+    app:cardBackgroundColor="@color/frost_surface"
+    app:strokeColor="@color/frost_border"
+    app:strokeWidth="1dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="156dp"
+            android:background="@android:color/transparent">
+
+            <id.shisen.app.ui.widget.FadingPosterImageView
+                android:id="@+id/iv_poster"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:contentDescription="Poster Anime" />
+
+            <View
+                android:id="@+id/view_poster_scrim"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_gravity="bottom"
+                android:background="@drawable/bg_poster_frost_scrim" />
+
+            <TextView
+                android:id="@+id/tv_badge_score"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|end"
+                android:layout_margin="5dp"
+                android:background="@drawable/bg_badge_frost"
+                android:paddingHorizontal="5dp"
+                android:paddingVertical="1.5dp"
+                android:gravity="center_vertical"
+                app:drawableStartCompat="@drawable/ic_star_filled"
+                app:drawableTint="@color/star_gold"
+                android:drawablePadding="2dp"
+                android:text="8.5"
+                android:textColor="@color/star_gold"
+                android:textSize="9sp"
+                android:fontFamily="sans-serif-bold"
+                android:fontFeatureSettings="tnum"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tv_badge_ep"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|start"
+                android:layout_margin="5dp"
+                android:background="@drawable/bg_badge_frost"
+                android:paddingHorizontal="5dp"
+                android:paddingVertical="1.5dp"
+                android:text="12 Ep"
+                android:textColor="@color/text_frost_bright"
+                android:textSize="9sp"
+                android:fontFamily="sans-serif-bold"
+                android:fontFeatureSettings="tnum" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/tv_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:paddingHorizontal="7dp"
+            android:paddingVertical="6dp"
+            android:text="Judul Anime"
+            android:textColor="@color/text_frost_bright"
+            android:textSize="11.5sp"
+            android:fontFamily="sans-serif-bold" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

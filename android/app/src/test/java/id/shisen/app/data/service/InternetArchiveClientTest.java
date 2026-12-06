@@ -281,5 +281,13 @@ public class InternetArchiveClientTest {
         // Episode DP145 pada nama berkas [PM] 614_DP145
         assertEquals(145, InternetArchiveClient.extractEpisodeNumber(
                 "[PM]Pocket_Monsters_-_Diamond&Pearl_-_614_DP145_-_I_got_Fukamaru!![SUB_720P_H264][F4DA29DE].mp4"));
+
+        // Prioritas Audio Jepang di StreamResolver & InternetArchiveClient
+        assertTrue(StreamResolver.isJapaneseAudioTrack("ja", null));
+        assertTrue(StreamResolver.isJapaneseAudioTrack("jpn", ""));
+        assertTrue(StreamResolver.isJapaneseAudioTrack("und", "Japanese 2.0"));
+        assertFalse(StreamResolver.isJapaneseAudioTrack("eng", "English Dub"));
+        assertTrue(InternetArchiveClient.shouldPreferRawArchiveOverAggregator(dinoS2));
+        assertTrue(InternetArchiveClient.shouldPreferRawArchiveOverAggregator(zeroG));
     }
 }

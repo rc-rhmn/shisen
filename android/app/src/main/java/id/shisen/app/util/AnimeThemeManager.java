@@ -41,6 +41,12 @@ public class AnimeThemeManager {
     private static volatile boolean tensuraActiveCache = false;
     private static volatile boolean liquidGlassActiveCache = false;
     private static volatile boolean classicActiveCache = false;
+    private static volatile String cachedThemeKey = null;
+    private static volatile int themeVersion = 1;
+
+    public static int getThemeVersion() {
+        return themeVersion;
+    }
 
     /** Aktifkan estetika SAO S1 (Aincrad Night-Clean) khusus Shisen Mobile untuk tema SAO (Biru Neon & Aincrad). */
     public static boolean isMobileSaoEnabled() {
@@ -91,9 +97,12 @@ public class AnimeThemeManager {
     }
 
     public static String getTheme(Context context) {
+        String cached = cachedThemeKey;
+        if (cached != null) return cached;
         if (context == null) return THEME_NEON_BLUE;
         SharedPreferences sp = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         String theme = normalizeThemeKey(sp.getString(KEY_CURRENT_THEME, THEME_NEON_BLUE));
+        cachedThemeKey = theme;
         tensuraActiveCache = THEME_TENSURA.equals(theme);
         liquidGlassActiveCache = THEME_LIQUID_GLASS.equals(theme);
         classicActiveCache = THEME_CLASSIC.equals(theme);
@@ -103,9 +112,14 @@ public class AnimeThemeManager {
     public static void setTheme(Context context, String themeKey) {
         if (context == null) return;
         String normalized = normalizeThemeKey(themeKey);
+        boolean changed = !normalized.equals(cachedThemeKey);
+        cachedThemeKey = normalized;
         tensuraActiveCache = THEME_TENSURA.equals(normalized);
         liquidGlassActiveCache = THEME_LIQUID_GLASS.equals(normalized);
         classicActiveCache = THEME_CLASSIC.equals(normalized);
+        if (changed) {
+            themeVersion++;
+        }
         SharedPreferences sp = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         sp.edit().putString(KEY_CURRENT_THEME, normalized).apply();
     }
@@ -1381,6 +1395,66 @@ public class AnimeThemeManager {
         gd.setColor(withAlpha(surface, 0xE6));
         gd.setStroke(Math.max(2, (int) (1.5f * d)), withAlpha(accent, 0x80));
         return gd;
+    }
+
+    /** Drawable individual tombol navigasi halaman rasio 1:1 (Left / Center / Right) selaras 5 tema. */
+    public static Drawable createPerfectRatioPageDrawable(Context context, boolean isCenterIndicator) {
+        float d = density(context);
+        int accent = getPrimaryAccentColor(context);
+        int surface = getSurfaceColor(context);
+        if (isMobileSaoEnabled()) {
+            Drawable tile = createPillDrawable(
+                    context,
+                    isCenterIndicator ? getSaoVoidColor() : withAlpha(getSaoSurfaceColor(), 0xE8),
+                    isCenterIndicator ? withAlpha(accent, 0x99) : getSaoHairlineColor(),
+                    isCenterIndicator ? 1.2f : 1f,
+                    0f);
+            return isCenterIndicator ? tile : wrapRipple(tile, withAlpha(accent, 0x38), 0f);
+        }
+        if (isTensuraTheme(context)) {
+            Drawable tile = createPillDrawable(
+                    context,
+                    isCenterIndicator ? 0xE60D284D : 0xCC071630,
+                    isCenterIndicator ? accent : 0x664DC3FF,
+                    isCenterIndicator ? 1.3f : 1.1f,
+                    12f);
+            return isCenterIndicator ? tile : wrapRipple(tile, withAlpha(accent, 0x40), 12f * d);
+        }
+        if (isLiquidGlassTheme(context)) {
+            float r = 22f * d;
+            LayerDrawable glass = buildGlassLayer(
+                    r,
+                    isCenterIndicator ? new int[]{0x73182A48, 0x590F1B30} : new int[]{0x66121F34, 0x4D0A1322},
+                    Math.max(1, Math.round((isCenterIndicator ? 1.3f : 1.1f) * d)),
+                    isCenterIndicator ? 0x88FFFFFF : 0x59FFFFFF
+            );
+            return isCenterIndicator ? glass : wrapRipple(glass, 0x4DFFFFFF, r);
+        }
+        Drawable circle = createPillDrawable(
+                context,
+                withAlpha(surface, isCenterIndicator ? 0xF0 : 0xE6),
+                withAlpha(accent, isCenterIndicator ? 0xAA : 0x73),
+                isCenterIndicator ? 1.4f : 1.1f,
+                22f);
+        return isCenterIndicator ? circle : wrapRipple(circle, withAlpha(accent, 0x40), 22f * d);
+    }
+
+    /** Drawable dedicated bottom navbar non-floating yang konsisten pada seluruh 5 tema warna. */
+    public static Drawable createBottomDockDrawable(Context context) {
+        if (isMobileSaoEnabled()) {
+            return new android.graphics.drawable.ColorDrawable(withAlpha(getSaoSurfaceColor(), 0xFA));
+        }
+        if (isLiquidGlassTheme(context)) {
+            return new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{0xE8121E32, 0xF50A1220});
+        }
+        if (isTensuraTheme(context)) {
+            return new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{0xEE081834, 0xFA050E22});
+        }
+        return new android.graphics.drawable.ColorDrawable(withAlpha(getSurfaceColor(context), 0xF5));
     }
 
     public static Drawable createPageIndicatorDrawable(Context context) {

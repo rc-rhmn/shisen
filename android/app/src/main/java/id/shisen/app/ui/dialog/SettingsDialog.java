@@ -314,10 +314,18 @@ public class SettingsDialog {
             }
             Button btnStorageLoc = root.findViewById(R.id.btn_settings_storage_location);
         if (btnStorageLoc != null) {
-            btnStorageLoc.setText(formatActiveStorageSummary(activity));
+            Runnable refreshBtnStorage = () -> {
+                btnStorageLoc.setText(formatActiveStorageSummaryQuick(activity));
+                loadActiveStorageSummaryAsync(activity, summary -> {
+                    if (!activity.isFinishing() && !activity.isDestroyed() && btnStorageLoc.isAttachedToWindow()) {
+                        btnStorageLoc.setText(summary);
+                    }
+                });
+            };
+            refreshBtnStorage.run();
             btnStorageLoc.setOnClickListener(v -> {
                 HapticHelper.performClick(v);
-                showStorageLocationDialog(activity, () -> btnStorageLoc.setText(formatActiveStorageSummary(activity)));
+                showStorageLocationDialog(activity, refreshBtnStorage);
             });
         }
 
@@ -599,10 +607,18 @@ public class SettingsDialog {
 
         Button btnStorageLoc = root.findViewById(R.id.btn_settings_storage_location);
         if (btnStorageLoc != null) {
-            btnStorageLoc.setText(formatActiveStorageSummary(activity));
+            Runnable refreshBtnStorage = () -> {
+                btnStorageLoc.setText(formatActiveStorageSummaryQuick(activity));
+                loadActiveStorageSummaryAsync(activity, summary -> {
+                    if (!activity.isFinishing() && !activity.isDestroyed() && btnStorageLoc.isAttachedToWindow()) {
+                        btnStorageLoc.setText(summary);
+                    }
+                });
+            };
+            refreshBtnStorage.run();
             btnStorageLoc.setOnClickListener(v -> {
                 HapticHelper.performClick(v);
-                showStorageLocationDialog(activity, () -> btnStorageLoc.setText(formatActiveStorageSummary(activity)));
+                showStorageLocationDialog(activity, refreshBtnStorage);
             });
         }
 
@@ -654,80 +670,123 @@ public class SettingsDialog {
         }
     }
 
-    public static String formatActiveStorageSummary(Context ctx) {
-        String activeType = id.shisen.app.util.DownloadStorageHelper.getEffectiveStorageType(ctx);
-        String label = AppSettings.STORAGE_SDCARD.equals(activeType)
+    public interface StorageSummaryCallback {
+        void onSummaryReady(String summary);
+    }
+
+    public static String formatStorageSummary(Context ctx, String storageType, long freeBytes, long usedBytes) {
+        String label = AppSettings.STORAGE_SDCARD.equals(storageType)
                 ? ctx.getString(R.string.storage_sdcard)
                 : ctx.getString(R.string.storage_internal);
-        String free = id.shisen.app.util.DownloadStorageHelper.formatBytes(
-                id.shisen.app.util.DownloadStorageHelper.getAvailableFreeBytes(ctx));
-        String used = id.shisen.app.util.DownloadStorageHelper.formatBytes(
-                id.shisen.app.util.DownloadStorageHelper.getUsedDownloadBytes(ctx));
+        String free = id.shisen.app.util.DownloadStorageHelper.formatBytes(freeBytes);
+        String used = id.shisen.app.util.DownloadStorageHelper.formatBytes(usedBytes);
         return label + " · " + ctx.getString(R.string.storage_free_format, free, used);
+    }
+
+    /** Mengembalikan ringkasan storage dari cache RAM tanpa I/O atau traversal disk di UI thread. */
+    public static String formatActiveStorageSummaryQuick(Context ctx) {
+        String cachedType = id.shisen.app.util.DownloadStorageHelper.getCachedActiveTypeIfReady();
+        long cachedFree = id.shisen.app.util.DownloadStorageHelper.getCachedFreeBytes();
+        long cachedUsed = id.shisen.app.util.DownloadStorageHelper.getCachedUsedBytes();
+        if (cachedType != null && cachedFree >= 0L && cachedUsed >= 0L) {
+            return formatStorageSummary(ctx, cachedType, cachedFree, cachedUsed);
+        }
+        String prefType = AppSettings.getDownloadStorageType(ctx);
+        String label = AppSettings.STORAGE_SDCARD.equals(prefType)
+                ? ctx.getString(R.string.storage_sdcard)
+                : ctx.getString(R.string.storage_internal);
+        return label + " · …";
+    }
+
+    public static void loadActiveStorageSummaryAsync(Context ctx, StorageSummaryCallback callback) {
+        if (ctx == null || callback == null) return;
+        id.shisen.app.util.DownloadStorageHelper.loadStorageStatsAsync(ctx, (storageType, freeBytes, usedBytes) ->
+                callback.onSummaryReady(formatStorageSummary(ctx, storageType, freeBytes, usedBytes)));
+    }
+
+    public static String formatActiveStorageSummary(Context ctx) {
+        String activeType = id.shisen.app.util.DownloadStorageHelper.getEffectiveStorageType(ctx);
+        long free = id.shisen.app.util.DownloadStorageHelper.getAvailableFreeBytes(ctx);
+        long used = id.shisen.app.util.DownloadStorageHelper.getUsedDownloadBytes(ctx);
+        return formatStorageSummary(ctx, activeType, free, used);
     }
 
     public static void showStorageLocationDialog(Activity activity, Runnable onUpdated) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
 
-        java.util.List<id.shisen.app.util.DownloadStorageHelper.StorageOption> options =
-                id.shisen.app.util.DownloadStorageHelper.getAvailableStorages(activity);
-        String currentType = id.shisen.app.util.DownloadStorageHelper.getEffectiveStorageType(activity);
+        id.shisen.app.util.DownloadStorageHelper.runOnStorageIo(() -> {
+            java.util.List<id.shisen.app.util.DownloadStorageHelper.StorageOption> options =
+                    id.shisen.app.util.DownloadStorageHelper.getAvailableStorages(activity);
+            String currentType = id.shisen.app.util.DownloadStorageHelper.getEffectiveStorageType(activity);
 
-        String[] labels = new String[options.size()];
-        for (int i = 0; i < options.size(); i++) {
-            id.shisen.app.util.DownloadStorageHelper.StorageOption opt = options.get(i);
-            String baseLabel;
-            if (AppSettings.STORAGE_SDCARD.equals(opt.type)) {
-                baseLabel = opt.available
-                        ? activity.getString(R.string.storage_sdcard)
-                        : activity.getString(R.string.storage_sdcard_unavailable);
-            } else {
-                baseLabel = activity.getString(R.string.storage_internal);
-            }
-            if (opt.available) {
-                baseLabel += " (" + id.shisen.app.util.DownloadStorageHelper.formatBytes(opt.availableBytes) + " free)";
-            }
-            if (opt.type.equals(currentType)) {
-                baseLabel = "✓ " + baseLabel;
-            }
-            labels[i] = baseLabel;
-        }
-
-        new AlertDialog.Builder(activity)
-                .setTitle(R.string.storage_title)
-                .setItems(labels, (d, which) -> {
-                    id.shisen.app.util.DownloadStorageHelper.StorageOption picked = options.get(which);
-                    if (!picked.available) {
-                        Toast.makeText(activity, R.string.storage_sdcard_unavailable, Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    if (picked.type.equals(currentType)) return;
-
-                    long usedBytes = id.shisen.app.util.DownloadStorageHelper.getUsedDownloadBytes(activity);
-                    String targetLabel = AppSettings.STORAGE_SDCARD.equals(picked.type)
+            String[] labels = new String[options.size()];
+            for (int i = 0; i < options.size(); i++) {
+                id.shisen.app.util.DownloadStorageHelper.StorageOption opt = options.get(i);
+                String baseLabel;
+                if (AppSettings.STORAGE_SDCARD.equals(opt.type)) {
+                    baseLabel = opt.available
                             ? activity.getString(R.string.storage_sdcard)
-                            : activity.getString(R.string.storage_internal);
+                            : activity.getString(R.string.storage_sdcard_unavailable);
+                } else {
+                    baseLabel = activity.getString(R.string.storage_internal);
+                }
+                if (opt.available) {
+                    baseLabel += " (" + id.shisen.app.util.DownloadStorageHelper.formatBytes(opt.availableBytes) + " free)";
+                }
+                if (opt.type.equals(currentType)) {
+                    baseLabel = "✓ " + baseLabel;
+                }
+                labels[i] = baseLabel;
+            }
 
-                    if (usedBytes <= 0L) {
-                        id.shisen.app.data.download.EpisodeDownloadManager.getInstance(activity).releaseForMigration();
-                        AppSettings.setDownloadStorageType(activity, picked.type);
-                        id.shisen.app.data.download.EpisodeDownloadManager.getInstance(activity).reinitAfterMigration(picked.type);
-                        Toast.makeText(activity, activity.getString(R.string.storage_migrate_success, targetLabel), Toast.LENGTH_SHORT).show();
-                        if (onUpdated != null) onUpdated.run();
-                        return;
-                    }
+            activity.runOnUiThread(() -> {
+                if (activity.isFinishing() || activity.isDestroyed()) return;
+                new AlertDialog.Builder(activity)
+                        .setTitle(R.string.storage_title)
+                        .setItems(labels, (d, which) -> {
+                            id.shisen.app.util.DownloadStorageHelper.StorageOption picked = options.get(which);
+                            if (!picked.available) {
+                                Toast.makeText(activity, R.string.storage_sdcard_unavailable, Toast.LENGTH_SHORT).show();
+                                return;
+                            }
+                            if (picked.type.equals(currentType)) return;
 
-                    new AlertDialog.Builder(activity)
-                            .setTitle(R.string.storage_migrate_title)
-                            .setMessage(activity.getString(R.string.storage_migrate_message,
-                                    id.shisen.app.util.DownloadStorageHelper.formatBytes(usedBytes), targetLabel))
-                            .setPositiveButton(R.string.storage_migrate_now, (md, mw) ->
-                                    executeStorageMigration(activity, currentType, picked.type, targetLabel, onUpdated))
-                            .setNegativeButton(R.string.dialog_cancel, null)
-                            .show();
-                })
-                .setNegativeButton(R.string.dialog_close, null)
-                .show();
+                            String targetLabel = AppSettings.STORAGE_SDCARD.equals(picked.type)
+                                    ? activity.getString(R.string.storage_sdcard)
+                                    : activity.getString(R.string.storage_internal);
+
+                            id.shisen.app.util.DownloadStorageHelper.runOnStorageIo(() -> {
+                                long usedBytes = id.shisen.app.util.DownloadStorageHelper.getUsedDownloadBytes(activity);
+                                if (usedBytes <= 0L) {
+                                    id.shisen.app.data.download.EpisodeDownloadManager edm =
+                                            id.shisen.app.data.download.EpisodeDownloadManager.getInstance(activity);
+                                    edm.releaseForMigration();
+                                    AppSettings.setDownloadStorageType(activity, picked.type);
+                                    edm.reinitAfterMigration(picked.type);
+                                    activity.runOnUiThread(() -> {
+                                        if (activity.isFinishing() || activity.isDestroyed()) return;
+                                        Toast.makeText(activity, activity.getString(R.string.storage_migrate_success, targetLabel), Toast.LENGTH_SHORT).show();
+                                        if (onUpdated != null) onUpdated.run();
+                                    });
+                                    return;
+                                }
+                                activity.runOnUiThread(() -> {
+                                    if (activity.isFinishing() || activity.isDestroyed()) return;
+                                    new AlertDialog.Builder(activity)
+                                            .setTitle(R.string.storage_migrate_title)
+                                            .setMessage(activity.getString(R.string.storage_migrate_message,
+                                                    id.shisen.app.util.DownloadStorageHelper.formatBytes(usedBytes), targetLabel))
+                                            .setPositiveButton(R.string.storage_migrate_now, (md, mw) ->
+                                                    executeStorageMigration(activity, currentType, picked.type, targetLabel, onUpdated))
+                                            .setNegativeButton(R.string.dialog_cancel, null)
+                                            .show();
+                                });
+                            });
+                        })
+                        .setNegativeButton(R.string.dialog_close, null)
+                        .show();
+            });
+        });
     }
 
     private static void executeStorageMigration(Activity activity, String fromType, String toType,

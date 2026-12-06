@@ -2,6 +2,8 @@ package id.shisen.app.ui.dialog;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -38,6 +40,26 @@ import id.shisen.app.util.TvFocusHelper;
  */
 public class DownloadsDialog {
 
+    public static List<Episode> buildSortedOfflineEpisodes(DownloadRecord targetRec, List<DownloadRecord> records) {
+        List<Episode> eps = new ArrayList<>();
+        if (records != null) {
+            for (DownloadRecord r : records) {
+                if (r != null && r.status == DownloadRecord.STATUS_COMPLETED) {
+                    Episode e = new Episode(r.epNumber);
+                    e.title = r.epTitle;
+                    eps.add(e);
+                }
+            }
+        }
+        if (eps.isEmpty() && targetRec != null) {
+            Episode fallback = new Episode(targetRec.epNumber);
+            fallback.title = targetRec.epTitle;
+            eps.add(fallback);
+        }
+        Collections.sort(eps, (a, b) -> Integer.compare(a.number, b.number));
+        return eps;
+    }
+
     public static void show(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
 
@@ -66,20 +88,29 @@ public class DownloadsDialog {
         rv.setLayoutManager(new LinearLayoutManager(activity));
         rv.setAdapter(adapter);
 
-        Runnable refresh = () -> {
-            List<DownloadRecord> items = MenatapDatabase.getInstance(activity).getAllDownloads();
-            adapter.setData(items);
-            boolean empty = items.isEmpty();
-            tvEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
-            rv.setVisibility(empty ? View.GONE : View.VISIBLE);
+        tvStorageInfo.setText(SettingsDialog.formatActiveStorageSummaryQuick(activity));
 
-            String storageType = DownloadStorageHelper.getEffectiveStorageType(activity);
-            String storageLabel = AppSettings.STORAGE_SDCARD.equals(storageType)
-                    ? activity.getString(R.string.storage_sdcard)
-                    : activity.getString(R.string.storage_internal);
-            String free = DownloadStorageHelper.formatBytes(DownloadStorageHelper.getAvailableFreeBytes(activity));
-            String used = DownloadStorageHelper.formatBytes(DownloadStorageHelper.getUsedDownloadBytes(activity));
-            tvStorageInfo.setText(storageLabel + " · " + activity.getString(R.string.storage_free_format, free, used));
+        final int[] refreshSeq = {0};
+        final Handler uiHandler = new Handler(Looper.getMainLooper());
+        Runnable refresh = () -> {
+            final int seq = ++refreshSeq[0];
+            DownloadStorageHelper.runOnStorageIo(() -> {
+                List<DownloadRecord> items = MenatapDatabase.getInstance(activity).getAllDownloads();
+                String storageType = DownloadStorageHelper.getEffectiveStorageType(activity);
+                long freeBytes = DownloadStorageHelper.getAvailableFreeBytes(activity);
+                long usedBytes = DownloadStorageHelper.getUsedDownloadBytes(activity);
+                String summary = SettingsDialog.formatStorageSummary(activity, storageType, freeBytes, usedBytes);
+                uiHandler.post(() -> {
+                    if (seq != refreshSeq[0] || activity.isFinishing() || activity.isDestroyed() || !dialog.isShowing()) {
+                        return;
+                    }
+                    adapter.setData(items);
+                    boolean empty = items.isEmpty();
+                    tvEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
+                    rv.setVisibility(empty ? View.GONE : View.VISIBLE);
+                    tvStorageInfo.setText(summary);
+                });
+            });
         };
 
         EpisodeDownloadManager.DownloadListener listener = () -> {
@@ -91,8 +122,8 @@ public class DownloadsDialog {
         EpisodeDownloadManager.getInstance(activity).addListener(listener);
         dialog.setOnDismissListener(d -> EpisodeDownloadManager.getInstance(activity).removeListener(listener));
 
-        refresh.run();
         dialog.show();
+        refresh.run();
     }
 
     private static class DownloadAdapter extends RecyclerView.Adapter<DownloadAdapter.VH> {
@@ -183,13 +214,20 @@ public class DownloadsDialog {
             anime.title = rec.animeTitle;
             anime.poster = rec.poster;
 
-            Episode ep = new Episode(rec.epNumber);
-            ep.title = rec.epTitle;
+            List<DownloadRecord> allAnimeDownloads = MenatapDatabase.getInstance(activity).getDownloadsByAnime(rec.slug);
+            List<Episode> offlineEpisodes = DownloadsDialog.buildSortedOfflineEpisodes(rec, allAnimeDownloads);
+            int targetIdx = 0;
+            for (int i = 0; i < offlineEpisodes.size(); i++) {
+                if (offlineEpisodes.get(i).number == rec.epNumber) {
+                    targetIdx = i;
+                    break;
+                }
+            }
 
-            PlaybackDataHolder.set(anime, Collections.singletonList(ep), 0);
+            PlaybackDataHolder.set(anime, offlineEpisodes, targetIdx);
             Intent intent = new Intent(activity, PlayerActivity.class);
             intent.putExtra("slug", rec.slug);
-            intent.putExtra("selectedIndex", 0);
+            intent.putExtra("selectedIndex", targetIdx);
             activity.startActivity(intent);
             parentDialog.dismiss();
         }

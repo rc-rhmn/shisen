@@ -90,8 +90,6 @@ public class EpisodeDownloadManager {
     private final Context appContext;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ExecutorService ioExecutor = Executors.newFixedThreadPool(2);
-    private final CopyOnWriteArrayList<DownloadListener> listeners = new CopyOnWriteArrayList<>();
-    private final Map<String, Map<String, String>> hostHeadersMap = new ConcurrentHashMap<>();
 
     // Antrean persisten: payload resolve per id (SharedPreferences) supaya stream dicari tepat saat
     // giliran unduh (URL tidak keburu kedaluwarsa) dan antrean bertahan walau proses app mati.
@@ -102,10 +100,14 @@ public class EpisodeDownloadManager {
     private static final int MAX_AUTO_RETRY = 1;
     private final ExecutorService subtitleExecutor = Executors.newSingleThreadExecutor();
     private final Set<String> resolvingIds = Collections.newSetFromMap(new ConcurrentHashMap<>());
+    private final Set<String> canceledIds = Collections.newSetFromMap(new ConcurrentHashMap<>());
     private final Runnable pumpRunnable = this::pumpQueue;
     private final List<Integer> failedEpisodes = new ArrayList<>();
     private String lastFailureReason;
     private final Runnable failureToastRunnable = this::flushFailureToast;
+    private boolean queueRecovered = false;
+    private final CopyOnWriteArrayList<DownloadListener> listeners = new CopyOnWriteArrayList<>();
+    private final Map<String, Map<String, String>> hostHeadersMap = new ConcurrentHashMap<>();
 
     private DatabaseProvider databaseProvider;
     private SimpleCache downloadCache;
@@ -152,10 +154,6 @@ public class EpisodeDownloadManager {
         void onResult(boolean started, String message);
     }
 
-    public interface BatchEnqueueCallback {
-        void onFinished(int started, int skipped, int failed, String lastError);
-    }
-
     public static EpisodeDownloadManager getInstance(Context context) {
         if (instance == null) {
             synchronized (EpisodeDownloadManager.class) {
@@ -169,8 +167,24 @@ public class EpisodeDownloadManager {
 
     private EpisodeDownloadManager(Context context) {
         this.appContext = context;
-        initLocked();
-        recoverQueueOnStart();
+        ensureInitializedAsync();
+    }
+
+    /** Memastikan Media3 SimpleCache & DownloadManager diinisialisasi di background thread tanpa memblokir UI. */
+    public void ensureInitializedAsync() {
+        if (initialized) return;
+        ioExecutor.execute(() -> {
+            boolean didInit = false;
+            synchronized (this) {
+                if (!initialized) {
+                    initLocked();
+                    didInit = true;
+                }
+            }
+            if (didInit) {
+                notifyListeners();
+            }
+        });
     }
 
     private synchronized void initLocked() {
@@ -282,6 +296,12 @@ public class EpisodeDownloadManager {
         syncAllExistingFromMedia3();
         initialized = true;
         ensureProgressPolling();
+        if (!queueRecovered) {
+            queueRecovered = true;
+            recoverQueueOnStart();
+        } else {
+            schedulePump();
+        }
     }
 
     public synchronized DownloadManager getMedia3DownloadManager() {
@@ -292,6 +312,23 @@ public class EpisodeDownloadManager {
     public synchronized Cache getCache() {
         if (!initialized) initLocked();
         return downloadCache;
+    }
+
+    /** Mengambil objek Download Media3 yang sudah selesai penuh agar pemutar offline memakai streamKeys & cache key persis. */
+    public synchronized Download getCompletedMedia3Download(String slug, int epNumber) {
+        if (slug == null || slug.isEmpty()) return null;
+        if (!initialized) initLocked();
+        if (media3DownloadManager == null) return null;
+        try {
+            String id = MenatapDatabase.buildDownloadId(slug, epNumber);
+            Download d = media3DownloadManager.getDownloadIndex().getDownload(id);
+            if (d != null && d.state == Download.STATE_COMPLETED) {
+                return d;
+            }
+        } catch (Throwable e) {
+            Log.w(TAG, "Gagal membaca indeks unduhan Media3: " + e.getMessage());
+        }
+        return null;
     }
 
     /** Terapkan syarat jaringan unduhan (Wi-Fi only) ke Media3 DownloadManager. */
@@ -329,43 +366,18 @@ public class EpisodeDownloadManager {
         }
     }
 
-    /** Pilih URL unduhan sesuai preferensi kualitas; fallback ke URL utama. */
-    private String pickDownloadUrl(StreamSource source) {
-        if (source == null) return null;
-        String pref = AppSettings.getDownloadQuality(appContext);
-        if (pref == null || pref.isEmpty()
-                || AppSettings.DOWNLOAD_QUALITY_AUTO.equalsIgnoreCase(pref)
-                || source.qualityUrls == null || source.qualityUrls.isEmpty()) {
-            return source.url;
-        }
-        int target = parseHeight(pref);
-        if (target <= 0) return source.url;
-
-        String bestKey = null;
-        int bestDiff = Integer.MAX_VALUE;
-        for (Map.Entry<String, String> e : source.qualityUrls.entrySet()) {
-            if (e.getValue() == null || e.getValue().trim().isEmpty()) continue;
-            int height = parseHeight(e.getKey());
-            if (height <= 0) continue;
-            int diff = Math.abs(height - target);
-            if (diff < bestDiff) {
-                bestDiff = diff;
-                bestKey = e.getKey();
-            }
-        }
-        return bestKey != null ? source.qualityUrls.get(bestKey) : source.url;
-    }
-
-    private static int parseHeight(String value) {
-        if (value == null) return -1;
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d{3,4})").matcher(value);
-        return m.find() ? Integer.parseInt(m.group(1)) : -1;
+    /** True jika unduhan sedang tertahan syarat jaringan (mis. Wi-Fi only di jaringan berkuota). Main thread. */
+    public boolean isWaitingForNetwork() {
+        DownloadManager dm = media3DownloadManager;
+        if (initialized && dm != null) return dm.getNotMetRequirements() != 0;
+        return AppSettings.isWifiOnlyDownload(appContext) && !isOnUnmeteredNetwork();
     }
 
     public void addListener(DownloadListener listener) {
         if (listener != null && !listeners.contains(listener)) {
             listeners.add(listener);
         }
+        ensureInitializedAsync();
     }
 
     public void removeListener(DownloadListener listener) {
@@ -382,7 +394,15 @@ public class EpisodeDownloadManager {
         });
     }
 
+    public interface BatchEnqueueCallback {
+        void onBatchQueued(int queuedCount, int skippedCount);
+    }
+
     public void enqueueDownload(Anime anime, Episode episode, EnqueueCallback callback) {
+        enqueueDownload(anime, episode, AppSettings.getPreferredDownloadQuality(appContext), callback);
+    }
+
+    public void enqueueDownload(Anime anime, Episode episode, String targetQuality, EnqueueCallback callback) {
         if (anime == null || episode == null) {
             if (callback != null) mainHandler.post(() -> callback.onResult(false, "Data episode tidak valid"));
             return;
@@ -392,6 +412,7 @@ public class EpisodeDownloadManager {
                     callback.onResult(false, appContext.getString(R.string.download_wifi_required)));
             return;
         }
+        String resolvedQuality = AppSettings.normalizeDownloadQuality(targetQuality);
         String id = MenatapDatabase.buildDownloadId(anime.slug, episode.number);
         DownloadRecord existing = MenatapDatabase.getInstance(appContext).getDownloadById(id);
         if (existing != null && existing.status == DownloadRecord.STATUS_COMPLETED) {
@@ -406,91 +427,71 @@ public class EpisodeDownloadManager {
 
         // Tandai antrean awal di DB agar UI langsung merespons. Payload ikut disimpan supaya
         // unduhan bisa dilanjutkan atau diulang (resolve ulang) walau proses app sempat mati.
+        canceledIds.remove(id);
         resolvingIds.add(id);
         try {
             queuePrefs().edit()
-                    .putString(id, buildPayload(anime, episode, System.currentTimeMillis()).toString())
+                    .putString(id, buildPayload(anime, episode, resolvedQuality, System.currentTimeMillis()).toString())
                     .apply();
         } catch (Throwable t) {
             Log.w(TAG, "Payload antrean gagal disimpan: " + t.getMessage());
         }
-        MenatapDatabase.getInstance(appContext).upsertDownload(buildPendingRecord(id, anime, episode));
+        upsertPendingRecord(anime, episode, id);
         notifyListeners();
-        runResolveJob(anime, episode, id, callback);
+        runResolveJob(anime, episode, id, resolvedQuality, callback);
     }
 
     /**
-     * Masukkan beberapa episode ke antrean persisten. Stream tiap episode baru dicari saat gilirannya
-     * tiba (maks. {@link #MAX_ACTIVE_DOWNLOADS} aktif), jadi URL tidak keburu kedaluwarsa dan antrean
-     * tetap berlanjut walau app sempat ditutup.
+     * Masukkan beberapa episode ke antrean persisten dengan target resolusi pilihan pengguna.
+     * Stream tiap episode baru dicari saat gilirannya tiba (maks. {@link #MAX_ACTIVE_DOWNLOADS} aktif),
+     * jadi URL tidak keburu kedaluwarsa dan antrean tetap berlanjut walau app sempat ditutup.
      */
-    public void enqueueBatch(Anime anime, List<Episode> episodes, BatchEnqueueCallback callback) {
+    public void enqueueBatchDownloads(Anime anime, List<Episode> episodes, String targetQuality, BatchEnqueueCallback callback) {
         if (anime == null || episodes == null || episodes.isEmpty()) {
-            if (callback != null) callback.onFinished(0, 0, 0, null);
+            if (callback != null) mainHandler.post(() -> callback.onBatchQueued(0, 0));
             return;
         }
-        MenatapDatabase db = MenatapDatabase.getInstance(appContext);
-        SharedPreferences.Editor editor = queuePrefs().edit();
-        long base = System.currentTimeMillis();
-        int added = 0;
-        int skipped = 0;
-        int failed = 0;
-        for (Episode ep : episodes) {
-            if (ep == null) continue;
-            String id = MenatapDatabase.buildDownloadId(anime.slug, ep.number);
-            DownloadRecord existing = db.getDownloadById(id);
-            if (resolvingIds.contains(id) || (existing != null
-                    && (existing.status == DownloadRecord.STATUS_COMPLETED
-                    || existing.status == DownloadRecord.STATUS_QUEUED
-                    || existing.status == DownloadRecord.STATUS_DOWNLOADING
-                    || existing.status == DownloadRecord.STATUS_PAUSED))) {
-                skipped++;
-                continue;
+        final String resolvedQuality = AppSettings.normalizeDownloadQuality(targetQuality);
+        final MenatapDatabase db = MenatapDatabase.getInstance(appContext);
+        final SharedPreferences.Editor editor = queuePrefs().edit();
+        final long base = System.currentTimeMillis();
+        final int[] counts = {0, 0}; // [0]=masuk antrean, [1]=dilewati
+        db.runInTransaction(() -> {
+            for (Episode ep : episodes) {
+                if (ep == null) continue;
+                String id = MenatapDatabase.buildDownloadId(anime.slug, ep.number);
+                DownloadRecord existing = db.getDownloadById(id);
+                if (resolvingIds.contains(id) || (existing != null
+                        && (existing.status == DownloadRecord.STATUS_COMPLETED
+                        || existing.status == DownloadRecord.STATUS_QUEUED
+                        || existing.status == DownloadRecord.STATUS_DOWNLOADING
+                        || existing.status == DownloadRecord.STATUS_PAUSED))) {
+                    counts[1]++;
+                    continue;
+                }
+                try {
+                    editor.putString(id, buildPayload(anime, ep, resolvedQuality, base + counts[0]).toString());
+                } catch (Throwable t) {
+                    Log.w(TAG, "Payload antrean gagal dibuat untuk " + id + ": " + t.getMessage());
+                    continue;
+                }
+                canceledIds.remove(id);
+                upsertPendingRecord(anime, ep, id);
+                counts[0]++;
             }
-            try {
-                editor.putString(id, buildPayload(anime, ep, base + added).toString());
-            } catch (Throwable t) {
-                failed++;
-                continue;
-            }
-            db.upsertDownload(buildPendingRecord(id, anime, ep));
-            added++;
-        }
+        });
         editor.apply();
-        notifyListeners();
+        if (counts[0] > 0) notifyListeners();
         schedulePump();
         if (callback != null) {
-            final int a = added;
-            final int s = skipped;
-            final int f = failed;
-            mainHandler.post(() -> callback.onFinished(a, s, f, null));
+            final int queued = counts[0];
+            final int skipped = counts[1];
+            mainHandler.post(() -> callback.onBatchQueued(queued, skipped));
         }
-    }
-
-    /** True jika unduhan sedang tertahan syarat jaringan (mis. Wi-Fi only di jaringan berkuota). */
-    public boolean isWaitingForNetwork() {
-        DownloadManager dm = media3DownloadManager;
-        if (initialized && dm != null) return dm.getNotMetRequirements() != 0;
-        return AppSettings.isWifiOnlyDownload(appContext) && !isOnUnmeteredNetwork();
-    }
-
-    private DownloadRecord buildPendingRecord(String id, Anime anime, Episode episode) {
-        DownloadRecord pending = new DownloadRecord();
-        pending.id = id;
-        pending.slug = anime.slug;
-        pending.animeTitle = anime.title;
-        pending.poster = anime.poster;
-        pending.epNumber = episode.number;
-        pending.epTitle = episode.title != null && !episode.title.isEmpty()
-                ? episode.title : "Episode " + episode.number;
-        pending.status = DownloadRecord.STATUS_QUEUED;
-        pending.progress = 0;
-        pending.storageType = DownloadStorageHelper.getEffectiveStorageType(appContext);
-        return pending;
     }
 
     /** Resolve stream lalu serahkan ke Media3. Callback bisa datang dari thread mana pun. */
-    private void resolveAndStart(Anime anime, Episode episode, String id, EnqueueCallback callback) {
+    private void resolveAndStart(Anime anime, Episode episode, String id, String quality, EnqueueCallback callback) {
         try {
             StreamResolver.resolve(anime, episode, new StreamResolver.Callback() {
                 @Override
@@ -499,7 +500,7 @@ public class EpisodeDownloadManager {
                         callback.onResult(false, "Stream tidak ditemukan");
                         return;
                     }
-                    ioExecutor.execute(() -> startMedia3Download(anime, episode, source, id, callback));
+                    ioExecutor.execute(() -> startMedia3Download(anime, episode, source, id, quality, callback));
                 }
 
                 @Override
@@ -517,7 +518,7 @@ public class EpisodeDownloadManager {
      * Resolve + serah ke Media3 dengan watchdog: kalau resolver tidak pernah memanggil balik, item
      * dinyatakan gagal setelah {@link #RESOLVE_TIMEOUT_MS} dan antrean lanjut ke episode berikutnya.
      */
-    private void runResolveJob(Anime anime, Episode episode, String id, EnqueueCallback userCallback) {
+    private void runResolveJob(Anime anime, Episode episode, String id, String quality, EnqueueCallback userCallback) {
         resolvingIds.add(id);
         final AtomicBoolean done = new AtomicBoolean(false);
         final Runnable timeout = () -> {
@@ -526,7 +527,7 @@ public class EpisodeDownloadManager {
                     appContext.getString(R.string.download_resolve_timeout), userCallback);
         };
         mainHandler.postDelayed(timeout, RESOLVE_TIMEOUT_MS);
-        resolveAndStart(anime, episode, id, (started, message) -> mainHandler.post(() -> {
+        resolveAndStart(anime, episode, id, quality, (started, message) -> mainHandler.post(() -> {
             if (!done.compareAndSet(false, true)) return;
             mainHandler.removeCallbacks(timeout);
             finishResolveJob(id, episode.number, started, message, userCallback);
@@ -538,7 +539,8 @@ public class EpisodeDownloadManager {
         resolvingIds.remove(id);
         MenatapDatabase db = MenatapDatabase.getInstance(appContext);
         DownloadRecord rec = db.getDownloadById(id);
-        if (rec == null) {
+        boolean canceled = rec == null || canceledIds.contains(id);
+        if (canceled) {
             // Dihapus user saat stream masih dicari
             removePayload(id);
         } else {
@@ -551,15 +553,30 @@ public class EpisodeDownloadManager {
             }
         }
         notifyListeners();
-        if (userCallback != null) userCallback.onResult(started, rec != null ? message : null);
+        if (userCallback != null) userCallback.onResult(started, canceled ? null : message);
         schedulePump();
     }
 
+    private void upsertPendingRecord(Anime anime, Episode episode, String id) {
+        DownloadRecord pending = new DownloadRecord();
+        pending.id = id;
+        pending.slug = anime.slug;
+        pending.animeTitle = anime.title;
+        pending.poster = anime.poster;
+        pending.epNumber = episode.number;
+        pending.epTitle = episode.title != null && !episode.title.isEmpty()
+                ? episode.title : "Episode " + episode.number;
+        pending.status = DownloadRecord.STATUS_QUEUED;
+        pending.progress = 0;
+        pending.storageType = DownloadStorageHelper.getEffectiveStorageType(appContext);
+        MenatapDatabase.getInstance(appContext).upsertDownload(pending);
+    }
+
     private void startMedia3Download(Anime anime, Episode episode, StreamSource source,
-                                     String id, EnqueueCallback callback) {
+                                     String id, String targetQuality, EnqueueCallback callback) {
         try {
             DownloadRecord existing = MenatapDatabase.getInstance(appContext).getDownloadById(id);
-            if (existing == null || existing.status == DownloadRecord.STATUS_FAILED) {
+            if (canceledIds.contains(id) || existing == null || existing.status == DownloadRecord.STATUS_FAILED) {
                 // Dihapus user, atau sudah dinyatakan gagal (timeout) saat stream masih dicari
                 if (callback != null) mainHandler.post(() -> callback.onResult(false, null));
                 return;
@@ -568,14 +585,16 @@ public class EpisodeDownloadManager {
             boolean pausedByUser = existing.status == DownloadRecord.STATUS_PAUSED;
             int stopReason = pausedByUser ? STOP_REASON_PAUSED : Download.STOP_REASON_NONE;
 
+            boolean isHls = source.isHls || (source.url != null && source.url.contains(".m3u8"));
+            String chosenUrl = isHls ? source.url : pickUrlForTargetQuality(source, targetQuality);
+            if (chosenUrl == null || chosenUrl.isEmpty()) chosenUrl = source.url;
+
             Map<String, String> headers = new HashMap<>();
             if (source.headers != null) headers.putAll(source.headers);
-            String downloadUrl = pickDownloadUrl(source);
-            if (downloadUrl == null || downloadUrl.isEmpty()) downloadUrl = source.url;
-            Uri uri = Uri.parse(downloadUrl);
+            Uri uri = Uri.parse(chosenUrl);
             String host = uri.getHost() != null ? uri.getHost().toLowerCase(Locale.US) : "";
             if (!headers.containsKey("Referer") || headers.get("Referer") == null || headers.get("Referer").isEmpty()) {
-                headers.put("Referer", NetworkConfig.resolveAppropriateReferer(host, source.provider, downloadUrl));
+                headers.put("Referer", NetworkConfig.resolveAppropriateReferer(host, source.provider, chosenUrl));
             }
             if (!headers.containsKey("Origin") || headers.get("Origin") == null || headers.get("Origin").isEmpty()) {
                 String ref = headers.get("Referer");
@@ -600,13 +619,9 @@ public class EpisodeDownloadManager {
             rec.epNumber = episode.number;
             rec.epTitle = episode.title != null && !episode.title.isEmpty()
                     ? episode.title : "Episode " + episode.number;
-            rec.streamUrl = downloadUrl;
+            rec.streamUrl = chosenUrl;
             rec.headersJson = headersJson.toString();
-            // Mirror kualitas bisa beda tipe dari stream utama (embed HLS + mirror MP4): tentukan dari URL terpilih
-            boolean usingMirror = !downloadUrl.equals(source.url);
-            rec.isHls = usingMirror
-                    ? downloadUrl.contains(".m3u8")
-                    : (source.isHls || downloadUrl.contains(".m3u8"));
+            rec.isHls = isHls || chosenUrl.contains(".m3u8");
             rec.subtitlePath = existing.subtitlePath != null ? existing.subtitlePath : "";
             rec.status = pausedByUser ? DownloadRecord.STATUS_PAUSED : DownloadRecord.STATUS_QUEUED;
             rec.progress = 0;
@@ -618,7 +633,7 @@ public class EpisodeDownloadManager {
 
             String mimeType = rec.isHls ? MimeTypes.APPLICATION_M3U8 : MimeTypes.VIDEO_MP4;
             if (rec.isHls) {
-                enqueueHlsSingleVariantDownload(id, uri, stopReason, callback);
+                enqueueHlsSingleVariantDownload(id, uri, targetQuality, stopReason, callback);
                 return;
             }
             DownloadRequest request = new DownloadRequest.Builder(id, uri)
@@ -647,22 +662,87 @@ public class EpisodeDownloadManager {
         }
     }
 
+    /** Ekstrak tinggi resolusi (mis. "720p" -> 720, "auto" -> 0). */
+    public static int parseResolutionHeight(String qualityKey) {
+        if (qualityKey == null || qualityKey.trim().isEmpty()) return 0;
+        String digits = qualityKey.replaceAll("[^0-9]", "");
+        if (digits.isEmpty()) return 0;
+        try {
+            int val = Integer.parseInt(digits);
+            return val > 0 ? val : 0;
+        } catch (NumberFormatException ignored) {
+            return 0;
+        }
+    }
+
+    /** Pilih URL terbaik untuk sumber non-ABR (qualityUrls) sesuai resolusi pilihan user. */
+    public static String pickUrlForTargetQuality(StreamSource source, String targetQuality) {
+        if (source == null) return "";
+        String fallback = source.url != null ? source.url : "";
+        if (source.qualityUrls == null || source.qualityUrls.isEmpty()) {
+            return fallback;
+        }
+        int targetH = parseResolutionHeight(targetQuality);
+        String bestAtOrBelow = null;
+        int bestAtOrBelowH = -1;
+        String bestAbove = null;
+        int bestAboveH = Integer.MAX_VALUE;
+        String highestUrl = null;
+        int highestH = -1;
+
+        for (Map.Entry<String, String> entry : source.qualityUrls.entrySet()) {
+            String url = entry.getValue();
+            if (url == null || url.trim().isEmpty()) continue;
+            int h = parseResolutionHeight(entry.getKey());
+            if (h > highestH) {
+                highestH = h;
+                highestUrl = url;
+            }
+            if (targetH > 0 && h > 0) {
+                if (h <= targetH && h > bestAtOrBelowH) {
+                    bestAtOrBelowH = h;
+                    bestAtOrBelow = url;
+                } else if (h > targetH && h < bestAboveH) {
+                    bestAboveH = h;
+                    bestAbove = url;
+                }
+            }
+        }
+        if (targetH <= 0) {
+            return highestUrl != null ? highestUrl : fallback;
+        }
+        if (bestAtOrBelow != null) return bestAtOrBelow;
+        if (bestAbove != null) return bestAbove;
+        return fallback;
+    }
+
     /**
-     * Memilih hanya 1 track video kualitas tertinggi dan 1 audio utama pada playlist HLS multi-varian
-     * agar ukuran unduhan hemat tanpa menurunkan kualitas visual asli.
+     * Memilih hanya 1 track video sesuai target resolusi user dan 1 audio utama Jepang pada playlist HLS multi-varian.
      */
-    private void enqueueHlsSingleVariantDownload(String id, Uri uri, int stopReason, EnqueueCallback callback) {
+    private void enqueueHlsSingleVariantDownload(String id, Uri uri, String targetQuality,
+                                                 int stopReason, EnqueueCallback callback) {
+        final int targetHeight = parseResolutionHeight(targetQuality);
+        synchronized (this) {
+            if (!initialized) initLocked();
+        }
         mainHandler.post(() -> {
             try {
-                if (!initialized) initLocked();
                 MediaItem mediaItem = new MediaItem.Builder()
                         .setUri(uri)
                         .setMimeType(MimeTypes.APPLICATION_M3U8)
                         .build();
-                DefaultTrackSelector.Parameters params = new DefaultTrackSelector.Parameters.Builder(appContext)
+                DefaultTrackSelector.Parameters.Builder paramBuilder = new DefaultTrackSelector.Parameters.Builder(appContext)
                         .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-                        .setForceHighestSupportedBitrate(true)
-                        .build();
+                        .setPreferredAudioLanguages("ja", "jpn", "jp");
+                if (targetHeight > 0) {
+                    int maxW = targetHeight >= 1080 ? 1920
+                            : targetHeight >= 720 ? 1280
+                            : targetHeight >= 480 ? 854 : 640;
+                    paramBuilder.setMaxVideoSize(maxW, targetHeight);
+                } else {
+                    paramBuilder.setForceHighestSupportedBitrate(true);
+                }
+                DefaultTrackSelector.Parameters params = paramBuilder.build();
 
                 DownloadHelper helper = DownloadHelper.forMediaItem(
                         mediaItem,
@@ -678,12 +758,10 @@ public class EpisodeDownloadManager {
                             if (callback != null) callback.onResult(false, null);
                             return;
                         }
+                        applyExplicitSingleTrackSelection(preparedHelper, params, targetHeight);
                         DownloadRequest request = preparedHelper.getDownloadRequest(id, null);
-                        if (request.streamKeys.isEmpty()) {
-                            applyExplicitSingleTrackSelection(preparedHelper, params);
-                            request = preparedHelper.getDownloadRequest(id, null);
-                        }
-                        Log.d(TAG, "HLS DownloadRequest siap: id=" + id + " streamKeys=" + request.streamKeys.size());
+                        Log.d(TAG, "HLS DownloadRequest siap: id=" + id + " targetH=" + targetHeight
+                                + " streamKeys=" + request.streamKeys.size());
                         preparedHelper.release();
                         DownloadService.sendAddDownload(
                                 appContext,
@@ -736,43 +814,93 @@ public class EpisodeDownloadManager {
         });
     }
 
-    /** Fallback eksplisit memilih 1 track video tertinggi & 1 track audio jika mapper default kosong. */
+    /** Memilih 1 track video terbaik sesuai targetHeight (atau tertinggi jika 0) & 1 track audio Jepang. */
     private static void applyExplicitSingleTrackSelection(
             DownloadHelper helper,
-            DefaultTrackSelector.Parameters baseParams) {
+            DefaultTrackSelector.Parameters baseParams,
+            int targetHeight) {
         int periodCount = helper.getPeriodCount();
         for (int p = 0; p < periodCount; p++) {
             TrackGroupArray groups = helper.getTrackGroups(p);
-            TrackGroup bestVideoGroup = null;
-            int bestVideoIndex = -1;
-            int bestScore = -1;
+            TrackGroup bestAtOrBelowGroup = null;
+            int bestAtOrBelowIndex = -1;
+            int bestAtOrBelowHeight = -1;
+            int bestAtOrBelowBitrate = -1;
+
+            TrackGroup bestAboveGroup = null;
+            int bestAboveIndex = -1;
+            int bestAboveHeight = Integer.MAX_VALUE;
+            int bestAboveBitrate = -1;
+
+            TrackGroup highestGroup = null;
+            int highestIndex = -1;
+            int highestScore = -1;
+
             TrackGroup firstAudioGroup = null;
             int firstAudioIndex = -1;
+            TrackGroup jpAudioGroup = null;
+            int jpAudioIndex = -1;
 
             for (int g = 0; g < groups.length; g++) {
                 TrackGroup tg = groups.get(g);
                 for (int t = 0; t < tg.length; t++) {
                     Format f = tg.getFormat(t);
                     if (MimeTypes.isVideo(f.sampleMimeType)) {
-                        int score = (Math.max(0, f.height) * 100_000) + Math.max(0, f.bitrate / 1000);
-                        if (score > bestScore) {
-                            bestScore = score;
-                            bestVideoGroup = tg;
-                            bestVideoIndex = t;
+                        int h = Math.max(0, f.height);
+                        int br = Math.max(0, f.bitrate);
+                        int score = (h * 100_000) + (br / 1000);
+                        if (score > highestScore) {
+                            highestScore = score;
+                            highestGroup = tg;
+                            highestIndex = t;
                         }
-                    } else if (firstAudioGroup == null && MimeTypes.isAudio(f.sampleMimeType)) {
-                        firstAudioGroup = tg;
-                        firstAudioIndex = t;
+                        if (targetHeight > 0 && h > 0) {
+                            if (h <= targetHeight) {
+                                if (h > bestAtOrBelowHeight || (h == bestAtOrBelowHeight && br > bestAtOrBelowBitrate)) {
+                                    bestAtOrBelowHeight = h;
+                                    bestAtOrBelowBitrate = br;
+                                    bestAtOrBelowGroup = tg;
+                                    bestAtOrBelowIndex = t;
+                                }
+                            } else {
+                                if (h < bestAboveHeight || (h == bestAboveHeight && br > bestAboveBitrate)) {
+                                    bestAboveHeight = h;
+                                    bestAboveBitrate = br;
+                                    bestAboveGroup = tg;
+                                    bestAboveIndex = t;
+                                }
+                            }
+                        }
+                    } else if (MimeTypes.isAudio(f.sampleMimeType)) {
+                        if (firstAudioGroup == null) {
+                            firstAudioGroup = tg;
+                            firstAudioIndex = t;
+                        }
+                        if (jpAudioGroup == null
+                                && StreamResolver.isJapaneseAudioTrack(f.language, f.label)) {
+                            jpAudioGroup = tg;
+                            jpAudioIndex = t;
+                        }
                     }
                 }
             }
 
-            if (bestVideoGroup != null) {
+            TrackGroup chosenVideoGroup = targetHeight > 0
+                    ? (bestAtOrBelowGroup != null ? bestAtOrBelowGroup : (bestAboveGroup != null ? bestAboveGroup : highestGroup))
+                    : highestGroup;
+            int chosenVideoIndex = targetHeight > 0
+                    ? (bestAtOrBelowGroup != null ? bestAtOrBelowIndex : (bestAboveGroup != null ? bestAboveIndex : highestIndex))
+                    : highestIndex;
+
+            if (chosenVideoGroup != null) {
                 DefaultTrackSelector.Parameters.Builder b = baseParams.buildUpon()
                         .clearOverrides()
-                        .addOverride(new TrackSelectionOverride(bestVideoGroup, bestVideoIndex));
-                if (firstAudioGroup != null) {
-                    b.addOverride(new TrackSelectionOverride(firstAudioGroup, firstAudioIndex));
+                        .setPreferredAudioLanguages("ja", "jpn", "jp")
+                        .addOverride(new TrackSelectionOverride(chosenVideoGroup, chosenVideoIndex));
+                TrackGroup chosenAudioGroup = jpAudioGroup != null ? jpAudioGroup : firstAudioGroup;
+                int chosenAudioIndex = jpAudioGroup != null ? jpAudioIndex : firstAudioIndex;
+                if (chosenAudioGroup != null) {
+                    b.addOverride(new TrackSelectionOverride(chosenAudioGroup, chosenAudioIndex));
                 }
                 helper.replaceTrackSelections(p, b.build());
             }
@@ -885,6 +1013,7 @@ public class EpisodeDownloadManager {
         DownloadRecord rec = db.getDownloadById(id);
         if (rec != null && rec.status == DownloadRecord.STATUS_FAILED) {
             // Coba lagi: resolve ulang (URL segar) bila payload ada; kalau tidak, ulangi request Media3 lama
+            canceledIds.remove(id);
             boolean retrying = rearmPayload(id) || restartFromMedia3Index(id);
             if (!retrying) return;
             db.updateDownloadState(id, DownloadRecord.STATUS_QUEUED, 0, 0, 0);
@@ -903,19 +1032,24 @@ public class EpisodeDownloadManager {
 
     public void removeDownload(String id) {
         if (id == null) return;
-        DownloadRecord rec = MenatapDatabase.getInstance(appContext).getDownloadById(id);
-        if (rec != null && rec.subtitlePath != null && !rec.subtitlePath.isEmpty()) {
-            File f = new File(rec.subtitlePath);
-            if (f.exists()) {
-                //noinspection ResultOfMethodCallIgnored
-                f.delete();
-            }
-        }
+        // Tandai batal lebih dulu: resolve yang masih jalan tidak boleh menghidupkan item ini lagi
+        canceledIds.add(id);
         removePayload(id);
         DownloadService.sendRemoveDownload(appContext, EpisodeDownloadService.class, id, false);
-        MenatapDatabase.getInstance(appContext).deleteDownload(id);
-        notifyListeners();
-        schedulePump();
+        ioExecutor.execute(() -> {
+            DownloadRecord rec = MenatapDatabase.getInstance(appContext).getDownloadById(id);
+            if (rec != null && rec.subtitlePath != null && !rec.subtitlePath.isEmpty()) {
+                File f = new File(rec.subtitlePath);
+                if (f.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    f.delete();
+                }
+            }
+            MenatapDatabase.getInstance(appContext).deleteDownload(id);
+            DownloadStorageHelper.invalidateUsedBytesCache();
+            notifyListeners();
+            schedulePump();
+        });
     }
 
     // ===== Antrean persisten =====
@@ -950,8 +1084,8 @@ public class EpisodeDownloadManager {
         return appContext.getSharedPreferences(PREFS_QUEUE, Context.MODE_PRIVATE);
     }
 
-    /** Data minimum untuk resolve ulang episode: field ringan Anime + identitas Episode. */
-    private static JSONObject buildPayload(Anime anime, Episode episode, long order) throws Exception {
+    /** Data minimum untuk resolve ulang episode: field ringan Anime + identitas Episode + resolusi target. */
+    private static JSONObject buildPayload(Anime anime, Episode episode, String quality, long order) throws Exception {
         JSONObject a = anime.toJson();
         a.remove("synopsis");
         a.remove("genres");
@@ -966,6 +1100,7 @@ public class EpisodeDownloadManager {
         JSONObject root = new JSONObject();
         root.put("anime", a);
         root.put("episode", e);
+        root.put("quality", quality != null ? quality : AppSettings.DOWNLOAD_QUALITY_AUTO);
         root.put("armed", true);
         root.put("retries", 0);
         root.put("t", order);
@@ -1057,6 +1192,7 @@ public class EpisodeDownloadManager {
 
     /** Record dihapus user atau sudah dinyatakan gagal (timeout) sebelum sempat masuk Media3. */
     private boolean isCanceledOrStale(String id) {
+        if (canceledIds.contains(id)) return true;
         DownloadRecord rec = MenatapDatabase.getInstance(appContext).getDownloadById(id);
         return rec == null || rec.status == DownloadRecord.STATUS_FAILED;
     }
@@ -1139,7 +1275,9 @@ public class EpisodeDownloadManager {
                 changed = true;
             }
             active++;
-            runResolveJob(anime, episode, id, null);
+            String quality = AppSettings.normalizeDownloadQuality(
+                    entry.getValue().optString("quality", AppSettings.DOWNLOAD_QUALITY_AUTO));
+            runResolveJob(anime, episode, id, quality, null);
         }
         if (changed) notifyListeners();
     }
@@ -1227,7 +1365,7 @@ public class EpisodeDownloadManager {
             String path = downloadBestSubtitle(slug, epNumber, source, referer);
             if (path == null) return;
             MenatapDatabase db = MenatapDatabase.getInstance(appContext);
-            if (db.getDownloadById(id) == null) {
+            if (canceledIds.contains(id) || db.getDownloadById(id) == null) {
                 // Unduhan dihapus saat subtitle diproses: jangan tinggalkan file yatim
                 //noinspection ResultOfMethodCallIgnored
                 new File(path).delete();
@@ -1292,15 +1430,20 @@ public class EpisodeDownloadManager {
                 : (mappedStatus == DownloadRecord.STATUS_COMPLETED ? 100 : 0);
         long bytes = d.getBytesDownloaded();
         long total = d.contentLength > 0 ? d.contentLength : bytes;
+        if (mappedStatus == DownloadRecord.STATUS_COMPLETED) {
+            DownloadStorageHelper.invalidateUsedBytesCache();
+        }
         MenatapDatabase.getInstance(appContext).updateDownloadState(
                 d.request.id, mappedStatus, pct, bytes, total);
     }
 
     private void syncAllExistingFromMedia3() {
         try (DownloadCursor cursor = media3DownloadManager.getDownloadIndex().getDownloads()) {
-            while (cursor.moveToNext()) {
-                syncDownloadToDb(cursor.getDownload());
-            }
+            MenatapDatabase.getInstance(appContext).runInTransaction(() -> {
+                while (cursor.moveToNext()) {
+                    syncDownloadToDb(cursor.getDownload());
+                }
+            });
         } catch (Throwable e) {
             Log.w(TAG, "Sinkronisasi awal download gagal: " + e.getMessage());
         }
@@ -1365,6 +1508,7 @@ public class EpisodeDownloadManager {
             }
         }
         MenatapDatabase.getInstance(appContext).updateAllDownloadsStorageType(newStorageType);
+        DownloadStorageHelper.invalidateUsedBytesCache();
         initLocked();
         notifyListeners();
         schedulePump();

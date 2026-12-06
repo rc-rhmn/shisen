@@ -42,6 +42,7 @@ public final class DeviceNav {
         railLabels = new View[]{
                 root.findViewById(R.id.tv_app_logo),
                 root.findViewById(R.id.tv_app_logo_kanji),
+                root.findViewById(R.id.tv_menu_downloads),
                 root.findViewById(R.id.tv_menu_search),
                 host.tvMenuMusim,
                 host.tvMenuAiring,
@@ -54,6 +55,7 @@ public final class DeviceNav {
         };
 
         View[] railItems = {
+                host.findViewById(R.id.btn_downloads_trigger),
                 host.findViewById(R.id.btn_search_trigger),
                 host.menuItemMusim,
                 host.menuItemAiring,
@@ -228,6 +230,13 @@ public final class DeviceNav {
     public void applyTheme() {
         if (host == null) return;
         int accent = id.shisen.app.util.AnimeThemeManager.getPrimaryAccentColor(host);
+        View downloadsBtn = host.findViewById(R.id.btn_downloads_trigger);
+        if (downloadsBtn != null) {
+            id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
+                    downloadsBtn,
+                    id.shisen.app.util.AnimeThemeManager.createTvFocusDrawable(host, true));
+            tintRailIcon(downloadsBtn, accent);
+        }
         if (host.menuItemSettings != null) {
             id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
                     host.menuItemSettings,
@@ -334,6 +343,13 @@ public final class DeviceNav {
         if (child == parent) return true;
         Object p = child.getParent();
         return (p instanceof View) && isViewDescendantOf((View) p, parent);
+    }
+
+    /** Android TV selalu memakai Original Rail/Grid tanpa variasi layout Mobile. */
+    public void updateNavigationChrome() {}
+
+    public boolean isUsingBottomDock() {
+        return false;
     }
 
     public int getGridSpan(int widthDp) {

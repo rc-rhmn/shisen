@@ -103,9 +103,11 @@ public class HistoryHorizontalAdapter extends RecyclerView.Adapter<HistoryHorizo
         if (holder.cardHistory != null) {
             holder.cardHistory.setOnClickListener(open);
             if (id.shisen.app.ui.player.PlayerKeys.isTv()) {
-                holder.cardHistory.setOnFocusChangeListener((v, hasFocus) -> v.animate()
-                        .scaleX(hasFocus ? 1.06f : 1f).scaleY(hasFocus ? 1.06f : 1f)
-                        .setDuration(150).start());
+                // Fokus D-pad seragam dengan kartu katalog (skala + stroke aksen)
+                if (holder.cardHistory instanceof com.google.android.material.card.MaterialCardView) {
+                    id.shisen.app.util.TvFocusHelper.attachCardFocus(
+                            (com.google.android.material.card.MaterialCardView) holder.cardHistory, 1.05f);
+                }
             } else {
                 attachSpringTouch(holder.cardHistory);
             }

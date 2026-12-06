@@ -356,7 +356,6 @@ public class MenatapDatabase extends SQLiteOpenHelper {
                 a.lastPlayedProgressMs = c.getLong(4);
                 a.lastPlayedDurationMs = c.isNull(5) ? 0 : c.getLong(5);
                 a.epsCounter = "Ep " + a.lastPlayedEp;
-                a.isContinueItem = true;
                 list.add(a);
             }
             c.close();
@@ -715,6 +714,19 @@ public class MenatapDatabase extends SQLiteOpenHelper {
         if (id == null) return;
         SQLiteDatabase db = getWritableDatabase();
         db.delete("downloads", "id = ?", new String[]{id});
+    }
+
+    /** Menjalankan operasi tulis berulang dalam satu transaksi SQLite untuk menghindari overhead fsync per baris. */
+    public void runInTransaction(Runnable work) {
+        if (work == null) return;
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            work.run();
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
     }
 
     private DownloadRecord readDownloadCursor(Cursor c) {

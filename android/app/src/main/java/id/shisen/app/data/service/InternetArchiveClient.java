@@ -212,9 +212,30 @@ public class InternetArchiveClient {
                 && !combined.contains("evolutions") && !combined.contains("legends");
     }
 
-    /** True jika sumber aggregator cenderung memutar English Dub padahal koleksi DVD Raw JP lengkap tersedia di Archive.org. */
+    /** True jika sumber aggregator dub-dominan / tanpa sub terverifikasi sementara koleksi Raw JP tersedia di Archive.org. */
     public static boolean shouldPreferRawArchiveOverAggregator(Anime anime) {
-        return isBakugan2007(anime);
+        if (anime == null) return false;
+        if (isBakugan2007(anime)) return true;
+        String combined = ((anime.title != null ? anime.title : "") + " "
+                + (anime.romajiTitle != null ? anime.romajiTitle : "") + " "
+                + (anime.nativeTitle != null ? anime.nativeTitle : "")).toLowerCase(Locale.US)
+                .replaceAll("[-_:☆★!'.]+", " ").replaceAll("\\s+", " ").trim();
+        if (combined.contains("tenkai knights") || combined.contains("dinosaur king")
+                || combined.contains("kodai ouja kyouryuu king") || combined.contains("yokuryuu densetsu")
+                || combined.contains("bistro recipe") || combined.contains("fighting foodons")
+                || combined.contains("chousoku spinner") || combined.contains("super yoyo") || combined.contains("super yo yo")
+                || combined.contains("idaten jump") || combined.contains("tekken chinmi") || combined.contains("iron fist chinmi")
+                || combined.contains("mushrambo") || combined.contains("shinzo")
+                || combined.contains("metal fight beyblade zero g") || combined.contains("shogun steel")
+                || combined.contains("digimon adventure tri")
+                || combined.contains("advanced generation") || combined.contains("diamond pearl")
+                || combined.contains("best wishes") || combined.contains("pokemon chronicles")
+                || combined.contains("pocket monsters side story") || combined.contains("mewtwo returns")
+                || combined.contains("ware wa koko ni ari") || combined.contains("fuyuyasumi")
+                || combined.contains("winter vacation")) {
+            return !getCuratedIdentifiersForAnime(anime, 1).isEmpty();
+        }
+        return false;
     }
 
     public static List<String> getCuratedIdentifiersForAnime(Anime anime) {

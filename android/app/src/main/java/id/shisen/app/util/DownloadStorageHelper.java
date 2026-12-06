@@ -2,6 +2,8 @@ package id.shisen.app.util;
 
 import android.content.Context;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.StatFs;
 import android.util.Log;
 
@@ -17,6 +19,8 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Mengelola lokasi penyimpanan unduhan (Internal App Storage <-> SD Card Eksternal)
@@ -28,8 +32,20 @@ public final class DownloadStorageHelper {
     private static final String ROOT_FOLDER_NAME = "shisen_downloads";
     private static final String MEDIA_CACHE_DIR = "media_cache";
     private static final String SUBS_DIR = "subs";
+    static final long USED_CACHE_TTL_MS = 20_000L;
+
+    private static final ExecutorService STORAGE_IO = Executors.newSingleThreadExecutor();
+    private static volatile long cachedUsedBytes = -1L;
+    private static volatile long cachedFreeBytes = -1L;
+    private static volatile String cachedStorageType = AppSettings.STORAGE_INTERNAL;
+    private static volatile String cachedUsedRootPath = null;
+    private static volatile long cachedStatsAtMs = 0L;
 
     private DownloadStorageHelper() {}
+
+    public interface StorageStatsCallback {
+        void onResult(String storageType, long freeBytes, long usedBytes);
+    }
 
     public static class StorageOption {
         public final String type;
@@ -159,12 +175,67 @@ public final class DownloadStorageHelper {
         return dir;
     }
 
+    public static void invalidateUsedBytesCache() {
+        cachedUsedBytes = -1L;
+        cachedFreeBytes = -1L;
+        cachedStatsAtMs = 0L;
+    }
+
+    static boolean isStatsCacheFresh(long nowMs, long cachedAtMs, long cachedBytes) {
+        return cachedBytes >= 0L && (nowMs - cachedAtMs) < USED_CACHE_TTL_MS;
+    }
+
+    /** Mengembalikan cache RAM ringkasan storage (O(1) tanpa syscall/traversal disk). Mengembalikan null jika belum ada. */
+    public static String getCachedActiveTypeIfReady() {
+        return cachedUsedBytes >= 0L ? cachedStorageType : null;
+    }
+
+    public static long getCachedFreeBytes() {
+        return cachedFreeBytes;
+    }
+
+    public static long getCachedUsedBytes() {
+        return cachedUsedBytes;
+    }
+
+    public static void runOnStorageIo(Runnable task) {
+        if (task != null) {
+            STORAGE_IO.execute(task);
+        }
+    }
+
+    /** Menghitung kapasitas & ruang terpakai di background thread tanpa memblokir UI thread. */
+    public static void loadStorageStatsAsync(Context context, StorageStatsCallback callback) {
+        if (context == null || callback == null) return;
+        final Context appCtx = context.getApplicationContext();
+        final Handler mainHandler = new Handler(Looper.getMainLooper());
+        STORAGE_IO.execute(() -> {
+            String type = getEffectiveStorageType(appCtx);
+            long free = getAvailableFreeBytes(appCtx);
+            long used = getUsedDownloadBytes(appCtx);
+            mainHandler.post(() -> callback.onResult(type, free, used));
+        });
+    }
+
     public static long getUsedDownloadBytes(Context context) {
-        return computeDirSize(getActiveRootDir(context));
+        File root = getActiveRootDir(context);
+        String rootPath = root.getAbsolutePath();
+        long now = android.os.SystemClock.uptimeMillis();
+        if (rootPath.equals(cachedUsedRootPath) && isStatsCacheFresh(now, cachedStatsAtMs, cachedUsedBytes)) {
+            return cachedUsedBytes;
+        }
+        long used = computeDirSize(root);
+        cachedUsedRootPath = rootPath;
+        cachedUsedBytes = used;
+        cachedStatsAtMs = android.os.SystemClock.uptimeMillis();
+        return used;
     }
 
     public static long getAvailableFreeBytes(Context context) {
-        return querySpace(getActiveRootDir(context))[0];
+        long free = querySpace(getActiveRootDir(context))[0];
+        cachedFreeBytes = free;
+        cachedStorageType = getEffectiveStorageType(context);
+        return free;
     }
 
     private static long[] querySpace(File dir) {
@@ -242,6 +313,7 @@ public final class DownloadStorageHelper {
             }
             deleteRecursive(srcRoot);
             AppSettings.setDownloadStorageType(context, toType);
+            invalidateUsedBytesCache();
             if (cb != null) cb.onComplete(true, null);
             return true;
         } catch (Throwable e) {

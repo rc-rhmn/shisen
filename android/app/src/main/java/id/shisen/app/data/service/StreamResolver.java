@@ -40,6 +40,24 @@ public class StreamResolver {
         return slugCache.get(key.toLowerCase(Locale.US).trim());
     }
 
+    /** True jika metadata bahasa atau label track audio mengindikasikan audio Jepang asli. */
+    public static boolean isJapaneseAudioTrack(String language, String label) {
+        if (language != null) {
+            String l = language.trim().toLowerCase(Locale.US);
+            if ("ja".equals(l) || "jpn".equals(l) || "jp".equals(l)
+                    || l.startsWith("ja-") || l.startsWith("ja_")) {
+                return true;
+            }
+        }
+        if (label != null) {
+            String lbl = label.trim().toLowerCase(Locale.US);
+            return lbl.contains("japanese") || "jp".equals(lbl)
+                    || lbl.contains("jp audio") || lbl.contains("jpn")
+                    || lbl.contains("nihongo") || lbl.contains("日本語");
+        }
+        return false;
+    }
+
     public interface Callback {
         void onSuccess(StreamSource source);
         void onError(Throwable t);

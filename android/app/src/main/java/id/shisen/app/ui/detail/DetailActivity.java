@@ -15,14 +15,11 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -81,8 +78,8 @@ public class DetailActivity extends AppCompatActivity {
     private TextView tvSynopsisToggle;
     private Button btnPlayPrimary;
     private Button btnBookmark;
+    private com.google.android.material.button.MaterialButton btnBatchDownload;
     private ProgressBar pbEpisodesLoading;
-    private TextView btnDownloadAll;
     private RecyclerView rvEpisodes;
 
     private View layoutRelatedSeasons;
@@ -105,8 +102,13 @@ public class DetailActivity extends AppCompatActivity {
     private LinearLayout layoutEpisodeRanges;
     private int selectedRangeIndex = 0;
     private static final int RANGE_CHUNK_SIZE = 100;
+    private static final java.util.concurrent.ExecutorService DETAIL_DB_IO =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private int lastWatchedEp = 0;
+    private int lastAppliedThemeVersion = -1;
+    private int dbRefreshSeq = 0;
+    private boolean isBookmarkedCached = false;
     private boolean isSynopsisExpanded = false;
     private boolean pendingAutoPlay = false;
     private AniListClient.RelationsResult cachedRelationsResult;
@@ -141,15 +143,28 @@ public class DetailActivity extends AppCompatActivity {
             return;
         }
 
-        FeedCache.getInstance(this).hydrateAnime(anime);
         FeedCache.syncAiringProgress(anime);
-        FeedCache.getInstance(this).saveAnimeMeta(anime);
         DetailDataHolder.setAnime(anime);
 
         initViews();
         setupWindowInsets();
         bindAnimeData();
         setupEpisodeRecycler();
+
+        final Anime targetAnime = anime;
+        final boolean hadEmptySynopsis = (targetAnime.synopsis == null || targetAnime.synopsis.isEmpty());
+        DETAIL_DB_IO.execute(() -> {
+            FeedCache.getInstance(this).hydrateAnime(targetAnime);
+            FeedCache.getInstance(this).saveAnimeMeta(targetAnime);
+            if (hadEmptySynopsis && targetAnime.synopsis != null && !targetAnime.synopsis.isEmpty()) {
+                mainHandler.post(() -> {
+                    if (!isFinishing() && !isDestroyed() && targetAnime == anime) {
+                        bindAnimeData();
+                    }
+                });
+            }
+        });
+
         loadAccurateEpisodes();
         loadRelations();
     }
@@ -165,11 +180,11 @@ public class DetailActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        SystemUiHelper.applySystemBarsTheme(this);
-        applyDetailTheme();
-        updateBookmarkUI();
-        refreshWatchedStates();
-        refreshDownloadStates();
+        if (lastAppliedThemeVersion != AnimeThemeManager.getThemeVersion()) {
+            SystemUiHelper.applySystemBarsTheme(this);
+            applyDetailTheme();
+        }
+        refreshDetailDbStatesAsync();
         id.shisen.app.data.download.EpisodeDownloadManager.getInstance(this).addListener(downloadListener);
         if (lastSynopsisSource != null && !lastSynopsisSource.isEmpty()) {
             String activeTarget = GtxTranslator.toGtxTargetLang(LocaleHelper.getLanguage(this));
@@ -209,15 +224,8 @@ public class DetailActivity extends AppCompatActivity {
         tvSynopsisToggle = findViewById(R.id.tv_synopsis_toggle);
         btnPlayPrimary = findViewById(R.id.btn_play_primary);
         btnBookmark = findViewById(R.id.btn_toggle_bookmark);
+        btnBatchDownload = findViewById(R.id.btn_batch_download);
         pbEpisodesLoading = findViewById(R.id.pb_episodes_loading);
-        btnDownloadAll = findViewById(R.id.btn_download_all_episodes);
-        if (btnDownloadAll != null) {
-            btnDownloadAll.setVisibility(View.GONE);
-            btnDownloadAll.setOnClickListener(v -> {
-                HapticHelper.performClick(v);
-                showEpisodePickerDialog();
-            });
-        }
         scrollEpisodeRanges = findViewById(R.id.scroll_episode_ranges);
         layoutEpisodeRanges = findViewById(R.id.layout_episode_ranges);
         rvEpisodes = findViewById(R.id.rv_detail_episodes);
@@ -243,15 +251,59 @@ public class DetailActivity extends AppCompatActivity {
 
         btnBookmark.setOnClickListener(v -> {
             HapticHelper.performClick(v);
-            FeedCache.getInstance(this).saveAnimeMeta(anime);
-            MenatapDatabase.getInstance(this).toggleBookmark(anime);
-            updateBookmarkUI();
+            if (anime == null) return;
+            isBookmarkedCached = !isBookmarkedCached;
+            applyBookmarkUiState(isBookmarkedCached);
+            final Anime targetAnime = anime;
+            DETAIL_DB_IO.execute(() -> {
+                FeedCache.getInstance(this).saveAnimeMeta(targetAnime);
+                MenatapDatabase.getInstance(this).toggleBookmark(targetAnime);
+                boolean actual = MenatapDatabase.getInstance(this).isBookmarked(targetAnime.slug);
+                mainHandler.post(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        isBookmarkedCached = actual;
+                        applyBookmarkUiState(actual);
+                    }
+                });
+            });
         });
 
         btnPlayPrimary.setOnClickListener(v -> {
             HapticHelper.performClick(v);
             startPlaybackAtLastOrFirst();
         });
+
+        if (btnBatchDownload != null) {
+            btnBatchDownload.setVisibility(!allEpisodeList.isEmpty() ? View.VISIBLE : View.GONE);
+            btnBatchDownload.setOnClickListener(v -> {
+                HapticHelper.performClick(v);
+                id.shisen.app.ui.dialog.DownloadSelectionDialog.showBatchDialog(
+                        this, anime, allEpisodeList, episodeList, getActiveRangeLabel());
+            });
+            id.shisen.app.util.TvFocusHelper.attachFocusScale(btnBatchDownload, 1.06f);
+            if (id.shisen.app.ui.player.PlayerKeys.isTv()) {
+                btnBatchDownload.setOnKeyListener((v, keyCode, event) -> {
+                    if (event.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+                        if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_LEFT) {
+                            View leftTarget = btnBookmark != null ? btnBookmark : btnPlayPrimary;
+                            if (leftTarget != null && leftTarget.requestFocus()) return true;
+                        } else if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN) {
+                            if (scrollEpisodeRanges != null && scrollEpisodeRanges.getVisibility() == View.VISIBLE
+                                    && layoutEpisodeRanges != null && layoutEpisodeRanges.getChildCount() > 0) {
+                                View activeTab = layoutEpisodeRanges.getChildAt(selectedRangeIndex);
+                                if (activeTab == null) activeTab = layoutEpisodeRanges.getChildAt(0);
+                                if (activeTab != null && activeTab.requestFocus()) return true;
+                            }
+                            if (rvEpisodes != null && rvEpisodes.getChildCount() > 0) {
+                                View first = rvEpisodes.getChildAt(0);
+                                if (first != null && first.requestFocus()) return true;
+                            }
+                        }
+                    }
+                    return false;
+                });
+            }
+        }
 
         tvSynopsisToggle.setOnClickListener(v -> {
             HapticHelper.performClick(v);
@@ -315,6 +367,7 @@ public class DetailActivity extends AppCompatActivity {
     }
 
     private void applyDetailTheme() {
+        lastAppliedThemeVersion = AnimeThemeManager.getThemeVersion();
         boolean sao = AnimeThemeManager.isMobileSaoEnabled();
         boolean tensura = !id.shisen.app.ui.player.PlayerKeys.isTv() && AnimeThemeManager.isTensuraTheme(this);
         boolean liquidGlass = !id.shisen.app.ui.player.PlayerKeys.isTv() && AnimeThemeManager.isLiquidGlassTheme(this);
@@ -391,7 +444,7 @@ public class DetailActivity extends AppCompatActivity {
         }
         if (btnBookmark != null) {
             if (anime != null) {
-                updateBookmarkUI();
+                applyBookmarkUiState(isBookmarkedCached);
             } else {
                 btnBookmark.setBackgroundTintList(null);
                 if (sao || tensura || liquidGlass || classic) {
@@ -473,6 +526,15 @@ public class DetailActivity extends AppCompatActivity {
         }
         if (pbEpisodesLoading != null) {
             pbEpisodesLoading.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(accent));
+        }
+        if (btnBatchDownload != null) {
+            btnBatchDownload.setBackgroundTintList(null);
+            btnBatchDownload.setCornerRadius(sao ? 0 : Math.round(15f * d));
+            btnBatchDownload.setStrokeWidth(0);
+            btnBatchDownload.setIconTint(android.content.res.ColorStateList.valueOf(accent));
+            btnBatchDownload.setTextColor(ContextCompat.getColor(this, R.color.text_frost_bright));
+            AnimeThemeManager.applyBackgroundPreservingPadding(
+                    btnBatchDownload, AnimeThemeManager.createFrostedGlassButtonDrawable(this, false, true));
         }
         if (layoutEpisodeRanges != null) {
             for (int i = 0; i < layoutEpisodeRanges.getChildCount(); i++) {
@@ -697,7 +759,7 @@ public class DetailActivity extends AppCompatActivity {
             tvSynopsis.setText(R.string.detail_synopsis_empty);
         }
 
-        updateBookmarkUI();
+        applyBookmarkUiState(isBookmarkedCached);
     }
 
     private void bindSynopsis(String cleanSynopsis) {
@@ -849,9 +911,8 @@ public class DetailActivity extends AppCompatActivity {
         container.addView(pill);
     }
 
-    private void updateBookmarkUI() {
+    private void applyBookmarkUiState(boolean bookmarked) {
         if (btnBookmark == null || anime == null) return;
-        boolean bookmarked = MenatapDatabase.getInstance(this).isBookmarked(anime.slug);
         int accent = AnimeThemeManager.getPrimaryAccentColor(this);
         int fgColor = bookmarked ? accent : ContextCompat.getColor(this, R.color.text_frost_bright);
         btnBookmark.setBackgroundTintList(null);
@@ -908,18 +969,24 @@ public class DetailActivity extends AppCompatActivity {
 
         episodeAdapter.setListener((episode, position) -> launchPlayerForEpisode(episode));
         episodeAdapter.setLongClickListener((episode, position) -> showEpisodeActionDialog(episode));
-        refreshDownloadStates();
     }
 
     private void refreshDownloadStates() {
         if (episodeAdapter == null || anime == null || anime.slug == null) return;
-        java.util.List<MenatapDatabase.DownloadRecord> list =
-                MenatapDatabase.getInstance(this).getDownloadsByAnime(anime.slug);
-        java.util.Map<Integer, MenatapDatabase.DownloadRecord> map = new java.util.HashMap<>();
-        for (MenatapDatabase.DownloadRecord rec : list) {
-            map.put(rec.epNumber, rec);
-        }
-        episodeAdapter.setDownloadMap(map);
+        final String slug = anime.slug;
+        DETAIL_DB_IO.execute(() -> {
+            java.util.List<MenatapDatabase.DownloadRecord> list =
+                    MenatapDatabase.getInstance(this).getDownloadsByAnime(slug);
+            java.util.Map<Integer, MenatapDatabase.DownloadRecord> map = new java.util.HashMap<>();
+            for (MenatapDatabase.DownloadRecord rec : list) {
+                map.put(rec.epNumber, rec);
+            }
+            mainHandler.post(() -> {
+                if (!isFinishing() && !isDestroyed() && episodeAdapter != null) {
+                    episodeAdapter.setDownloadMap(map);
+                }
+            });
+        });
     }
 
     private void showEpisodeActionDialog(Episode ep) {
@@ -951,15 +1018,7 @@ public class DetailActivity extends AppCompatActivity {
             actions.add(() -> id.shisen.app.data.download.EpisodeDownloadManager.getInstance(this).removeDownload(dlId));
         } else {
             labels.add(getString(R.string.download_action_download));
-            actions.add(() -> {
-                Toast.makeText(this, getString(R.string.download_toast_started, ep.number), Toast.LENGTH_SHORT).show();
-                id.shisen.app.data.download.EpisodeDownloadManager.getInstance(this)
-                        .enqueueDownload(anime, ep, (started, msg) -> {
-                            if (!started && msg != null && !isFinishing()) {
-                                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
-                            }
-                        });
-            });
+            actions.add(() -> id.shisen.app.ui.dialog.DownloadSelectionDialog.showSingleQualityPicker(this, anime, ep));
         }
 
         new androidx.appcompat.app.AlertDialog.Builder(this)
@@ -969,157 +1028,6 @@ public class DetailActivity extends AppCompatActivity {
                         actions.get(which).run();
                     }
                 })
-                .show();
-    }
-
-    /** Pilih episode tertentu (multi-select) sebelum masuk dialog kualitas unduhan. */
-    private static boolean allChecked(boolean[] flags) {
-        for (boolean f : flags) {
-            if (!f) return false;
-        }
-        return flags.length > 0;
-    }
-
-    private void showEpisodePickerDialog() {
-        if (anime == null || isFinishing() || isDestroyed()) return;
-
-        final List<Episode> candidates = new ArrayList<>();
-        MenatapDatabase db = MenatapDatabase.getInstance(this);
-        for (Episode ep : episodeList) {
-            if (ep == null) continue;
-            String dlId = MenatapDatabase.buildDownloadId(anime.slug, ep.number);
-            MenatapDatabase.DownloadRecord rec = db.getDownloadById(dlId);
-            if (rec != null && (rec.status == MenatapDatabase.DownloadRecord.STATUS_COMPLETED
-                    || rec.status == MenatapDatabase.DownloadRecord.STATUS_QUEUED
-                    || rec.status == MenatapDatabase.DownloadRecord.STATUS_DOWNLOADING
-                    || rec.status == MenatapDatabase.DownloadRecord.STATUS_PAUSED)) {
-                continue;
-            }
-            candidates.add(ep);
-        }
-        if (candidates.isEmpty()) {
-            Toast.makeText(this, R.string.download_batch_none, Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        final String[] labels = new String[candidates.size()];
-        final boolean[] checked = new boolean[candidates.size()];
-        String epWord = getString(R.string.detail_episode_word);
-        for (int i = 0; i < candidates.size(); i++) {
-            Episode ep = candidates.get(i);
-            String title = ep.title != null && !ep.title.trim().isEmpty()
-                    && !"null".equalsIgnoreCase(ep.title) ? " — " + ep.title.trim() : "";
-            labels[i] = epWord + " " + ep.number + title;
-        }
-
-        final androidx.appcompat.app.AlertDialog dialog = new androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle(R.string.download_pick_episodes)
-                .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> {
-                    checked[which] = isChecked;
-                    // Label tombol netral ikut status centang terkini
-                    if (d instanceof androidx.appcompat.app.AlertDialog) {
-                        android.widget.Button neutral = ((androidx.appcompat.app.AlertDialog) d)
-                                .getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL);
-                        if (neutral != null) {
-                            neutral.setText(allChecked(checked)
-                                    ? R.string.download_clear_selection : R.string.download_select_all);
-                        }
-                    }
-                })
-                .setPositiveButton(R.string.download_batch_button, null)
-                .setNeutralButton(R.string.download_select_all, null)
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-        dialog.setOnShowListener(d -> {
-            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-                List<Episode> selected = new ArrayList<>();
-                for (int i = 0; i < checked.length; i++) {
-                    if (checked[i]) selected.add(candidates.get(i));
-                }
-                if (selected.isEmpty()) {
-                    Toast.makeText(this, R.string.download_pick_at_least_one, Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                dialog.dismiss();
-                showBatchDownloadDialog(selected);
-            });
-            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
-                boolean selectAll = false;
-                for (boolean c : checked) {
-                    if (!c) {
-                        selectAll = true;
-                        break;
-                    }
-                }
-                for (int i = 0; i < checked.length; i++) {
-                    checked[i] = selectAll;
-                    dialog.getListView().setItemChecked(i, selectAll);
-                }
-                dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL)
-                        .setText(selectAll ? R.string.download_clear_selection : R.string.download_select_all);
-            });
-        });
-        dialog.show();
-    }
-
-    /** Dialog kualitas + Wi-Fi untuk daftar episode yang sudah dipilih. */
-    private void showBatchDownloadDialog(List<Episode> targets) {
-        if (anime == null || isFinishing() || isDestroyed()) return;
-        if (targets == null || targets.isEmpty()) {
-            Toast.makeText(this, R.string.download_batch_none, Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        View view = getLayoutInflater().inflate(R.layout.dialog_batch_download, null);
-        TextView tvSummary = view.findViewById(R.id.tv_batch_summary);
-        tvSummary.setText(getString(R.string.download_batch_summary, targets.size()));
-
-        RadioGroup rgQuality = view.findViewById(R.id.rg_batch_quality);
-        SwitchCompat swWifiOnly = view.findViewById(R.id.switch_batch_wifi_only);
-
-        String quality = AppSettings.getDownloadQuality(this);
-        int checkedId = R.id.rb_batch_quality_auto;
-        if ("1080p".equals(quality)) checkedId = R.id.rb_batch_quality_1080;
-        else if ("720p".equals(quality)) checkedId = R.id.rb_batch_quality_720;
-        else if ("480p".equals(quality)) checkedId = R.id.rb_batch_quality_480;
-        ((RadioButton) view.findViewById(checkedId)).setChecked(true);
-        swWifiOnly.setChecked(AppSettings.isWifiOnlyDownload(this));
-
-        new androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle(R.string.download_batch_dialog_title)
-                .setView(view)
-                .setPositiveButton(R.string.download_batch_button, (d, which) -> {
-                    int selected = rgQuality.getCheckedRadioButtonId();
-                    String chosenQuality = "auto";
-                    if (selected == R.id.rb_batch_quality_1080) chosenQuality = "1080p";
-                    else if (selected == R.id.rb_batch_quality_720) chosenQuality = "720p";
-                    else if (selected == R.id.rb_batch_quality_480) chosenQuality = "480p";
-                    AppSettings.setDownloadQuality(this, chosenQuality);
-                    AppSettings.setWifiOnlyDownload(this, swWifiOnly.isChecked());
-
-                    id.shisen.app.data.download.EpisodeDownloadManager manager =
-                            id.shisen.app.data.download.EpisodeDownloadManager.getInstance(this);
-                    manager.applyDownloadRequirements();
-                    manager.enqueueBatch(anime, targets, (started, skipped, failed, lastError) ->
-                            mainHandler.post(() -> {
-                                if (isFinishing() || isDestroyed()) return;
-                                if (started <= 0) {
-                                    Toast.makeText(this, R.string.download_batch_none,
-                                            Toast.LENGTH_SHORT).show();
-                                    return;
-                                }
-                                String msg;
-                                if (AppSettings.isWifiOnlyDownload(this) && manager.isWaitingForNetwork()) {
-                                    msg = getString(R.string.download_batch_waiting_wifi, started);
-                                } else if (skipped > 0) {
-                                    msg = getString(R.string.download_batch_started_skipped, started, skipped);
-                                } else {
-                                    msg = getString(R.string.download_batch_started, started);
-                                }
-                                Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
-                            }));
-                })
-                .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 
@@ -1143,6 +1051,7 @@ public class DetailActivity extends AppCompatActivity {
         setContentView(R.layout.activity_detail);
         SystemUiHelper.applySystemBarsTheme(this);
         initViews();
+        lastAppliedThemeVersion = -1;
         applyDetailTheme();
         setupWindowInsets();
         bindAnimeData();
@@ -1151,6 +1060,7 @@ public class DetailActivity extends AppCompatActivity {
             setupEpisodeData(new ArrayList<>(allEpisodeList));
         } else if (pbEpisodesLoading != null) {
             pbEpisodesLoading.setVisibility(View.VISIBLE);
+            refreshDetailDbStatesAsync();
         }
         if (cachedRelationsResult != null) {
             applyRelationsResult(cachedRelationsResult);
@@ -1162,20 +1072,49 @@ public class DetailActivity extends AppCompatActivity {
         }
     }
 
-    private void refreshWatchedStates() {
-        lastWatchedEp = MenatapDatabase.getInstance(this).getLastWatchedEpisode(anime.slug);
-        java.util.Set<Integer> watchedSet = MenatapDatabase.getInstance(this).getWatchedEpisodeNumbers(anime.slug);
-        for (Episode ep : allEpisodeList) {
-            ep.isWatched = watchedSet.contains(ep.number);
+    private void refreshDetailDbStatesAsync() {
+        if (anime == null || anime.slug == null) return;
+        final String slug = anime.slug;
+        final int seq = ++dbRefreshSeq;
+        DETAIL_DB_IO.execute(() -> {
+            MenatapDatabase db = MenatapDatabase.getInstance(this);
+            boolean bookmarked = db.isBookmarked(slug);
+            int watchedEp = db.getLastWatchedEpisode(slug);
+            MenatapDatabase.PlaybackProgress prog = watchedEp > 0 ? db.getEpisodeProgress(slug, watchedEp) : null;
+            java.util.Set<Integer> watchedSet = db.getWatchedEpisodeNumbers(slug);
+            java.util.List<MenatapDatabase.DownloadRecord> downloads = db.getDownloadsByAnime(slug);
+            java.util.Map<Integer, MenatapDatabase.DownloadRecord> dlMap = new java.util.HashMap<>();
+            for (MenatapDatabase.DownloadRecord rec : downloads) {
+                dlMap.put(rec.epNumber, rec);
+            }
+            mainHandler.post(() -> {
+                if (seq != dbRefreshSeq || isFinishing() || isDestroyed()) return;
+                isBookmarkedCached = bookmarked;
+                applyBookmarkUiState(bookmarked);
+                lastWatchedEp = watchedEp;
+                applyWatchedAndPrimaryButtonState(watchedSet, prog);
+                if (episodeAdapter != null) {
+                    episodeAdapter.setDownloadMap(dlMap);
+                }
+            });
+        });
+    }
+
+    private void applyWatchedAndPrimaryButtonState(
+            java.util.Set<Integer> watchedSet, MenatapDatabase.PlaybackProgress prog) {
+        if (watchedSet != null) {
+            for (Episode ep : allEpisodeList) {
+                ep.isWatched = watchedSet.contains(ep.number);
+            }
+            for (Episode ep : episodeList) {
+                ep.isWatched = watchedSet.contains(ep.number);
+            }
         }
-        for (Episode ep : episodeList) {
-            ep.isWatched = watchedSet.contains(ep.number);
-        }
-        episodeAdapter.notifyDataSetChanged();
 
         if (allEpisodeList.isEmpty()) {
             boolean isNotYet = "NOT_YET_RELEASED".equalsIgnoreCase(anime.status) ||
-                    (("RELEASING".equalsIgnoreCase(anime.status) || "AIRING".equalsIgnoreCase(anime.status)) && anime.nextAiringEpisode == 1 && anime.airedEpisodesCount == 0);
+                    (("RELEASING".equalsIgnoreCase(anime.status) || "AIRING".equalsIgnoreCase(anime.status))
+                            && anime.nextAiringEpisode == 1 && anime.airedEpisodesCount == 0);
             if (isNotYet) {
                 btnPlayPrimary.setText(getString(R.string.detail_not_aired));
             } else {
@@ -1193,8 +1132,7 @@ public class DetailActivity extends AppCompatActivity {
         } else {
             btnPlayPrimary.setEnabled(true);
             btnPlayPrimary.setAlpha(1.0f);
-            if (lastWatchedEp > 0) {
-                MenatapDatabase.PlaybackProgress prog = MenatapDatabase.getInstance(this).getEpisodeProgress(anime.slug, lastWatchedEp);
+            if (lastWatchedEp > 0 && prog != null) {
                 if (!prog.shouldResume() && prog.durationMs > 0 && prog.progressMs >= prog.durationMs - 30_000) {
                     btnPlayPrimary.setText(getString(R.string.detail_resume_format, lastWatchedEp + 1));
                 } else {
@@ -1211,8 +1149,9 @@ public class DetailActivity extends AppCompatActivity {
         if (fullList != null) {
             allEpisodeList.addAll(fullList);
         }
-        refreshWatchedStates();
-        refreshDownloadStates();
+        if (btnBatchDownload != null) {
+            btnBatchDownload.setVisibility(!allEpisodeList.isEmpty() ? View.VISIBLE : View.GONE);
+        }
         id.shisen.app.data.download.EpisodeDownloadManager.getInstance(this).addListener(downloadListener);
         restoreFallbackFocus();
 
@@ -1238,9 +1177,7 @@ public class DetailActivity extends AppCompatActivity {
             renderRangeTabs(chunkCount);
             applyDisplayedEpisodesForRange(selectedRangeIndex);
         }
-        if (btnDownloadAll != null) {
-            btnDownloadAll.setVisibility(episodeList.isEmpty() ? View.GONE : View.VISIBLE);
-        }
+        refreshDetailDbStatesAsync();
     }
 
     private void renderRangeTabs(int chunkCount) {
@@ -1296,6 +1233,10 @@ public class DetailActivity extends AppCompatActivity {
                 tab.setOnKeyListener((v, keyCode, event) -> {
                     if (event.getAction() == android.view.KeyEvent.ACTION_DOWN) {
                         if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_UP) {
+                            if (btnBatchDownload != null && btnBatchDownload.getVisibility() == View.VISIBLE
+                                    && btnBatchDownload.requestFocus()) {
+                                return true;
+                            }
                             return true;
                         } else if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_LEFT && rangeIdx == 0) {
                             if (btnBookmark != null && btnBookmark.requestFocus()) {
@@ -1383,6 +1324,13 @@ public class DetailActivity extends AppCompatActivity {
         episodeAdapter.setData(episodeList);
     }
 
+    private String getActiveRangeLabel() {
+        if (allEpisodeList.size() <= RANGE_CHUNK_SIZE || episodeList.isEmpty()) return "";
+        int startEp = selectedRangeIndex * RANGE_CHUNK_SIZE + 1;
+        int endEp = Math.min((selectedRangeIndex + 1) * RANGE_CHUNK_SIZE, allEpisodeList.size());
+        return startEp + " - " + endEp;
+    }
+
     private void loadAccurateEpisodes() {
         FeedCache.syncAiringProgress(anime);
         boolean isReleasing = "RELEASING".equalsIgnoreCase(anime.status) || "AIRING".equalsIgnoreCase(anime.status);
@@ -1447,10 +1395,27 @@ public class DetailActivity extends AppCompatActivity {
 
         if (!hasCachedEps) {
             List<Episode> dummyList = new ArrayList<>();
+            java.util.Set<Integer> existingNums = new java.util.HashSet<>();
             for (int i = 1; i <= safeAiredCount; i++) {
                 Episode ep = new Episode(i);
                 ep.slug = anime.slug + "-episode-" + i;
                 dummyList.add(ep);
+                existingNums.add(i);
+            }
+            if (anime != null && anime.slug != null) {
+                List<MenatapDatabase.DownloadRecord> localDls =
+                        MenatapDatabase.getInstance(this).getDownloadsByAnime(anime.slug);
+                for (MenatapDatabase.DownloadRecord rec : localDls) {
+                    if (rec != null && rec.status == MenatapDatabase.DownloadRecord.STATUS_COMPLETED
+                            && !existingNums.contains(rec.epNumber)) {
+                        Episode ep = new Episode(rec.epNumber);
+                        ep.slug = anime.slug + "-episode-" + rec.epNumber;
+                        ep.title = rec.epTitle;
+                        dummyList.add(ep);
+                        existingNums.add(rec.epNumber);
+                    }
+                }
+                java.util.Collections.sort(dummyList, (a, b) -> Integer.compare(a.number, b.number));
             }
             setupEpisodeData(dummyList);
             if (pbEpisodesLoading != null) pbEpisodesLoading.setVisibility(View.VISIBLE);

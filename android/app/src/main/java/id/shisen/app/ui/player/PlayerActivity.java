@@ -1103,6 +1103,11 @@ public class PlayerActivity extends AppCompatActivity {
                 .setAudioAttributes(audioAttributes, true)
                 .setHandleAudioBecomingNoisy(true)
                 .build();
+        player.setTrackSelectionParameters(
+                player.getTrackSelectionParameters().buildUpon()
+                        .setPreferredAudioLanguages("ja", "jpn", "jp")
+                        .build()
+        );
         player.setVideoScalingMode(C.VIDEO_SCALING_MODE_SCALE_TO_FIT);
 
         // Fase 2.1: Jika pemutaran dilanjutkan dari notifikasi saat layar mati,
@@ -1282,6 +1287,11 @@ public class PlayerActivity extends AppCompatActivity {
 
             @Override
             public void onTracksChanged(@NonNull androidx.media3.common.Tracks tracks) {
+                preferJapaneseAudioTrack(tracks);
+                if (currentStreamSource != null && "Offline".equals(currentStreamSource.provider)) {
+                    syncQualityButtonWithActiveTrack();
+                    return;
+                }
                 String savedQuality = getSharedPreferences("menatap_player_prefs", Context.MODE_PRIVATE)
                         .getString("pref_quality", "auto");
                 if (PlayerKeys.isTv()) {
@@ -1319,6 +1329,17 @@ public class PlayerActivity extends AppCompatActivity {
                 Throwable cause = error.getCause();
                 String msg = cause != null ? cause.getMessage() : error.getMessage();
 
+                if (currentStreamSource != null && "Offline".equals(currentStreamSource.provider)) {
+                    streamRetryAttempts = 0;
+                    String offlineErr = getString(R.string.player_toast_offline_failed, msg != null ? msg : "Unknown");
+                    if (PlayerKeys.isTv()) {
+                        showTvStreamErrorDialog(offlineErr);
+                    } else {
+                        Toast.makeText(PlayerActivity.this, offlineErr, Toast.LENGTH_LONG).show();
+                    }
+                    return;
+                }
+
                 boolean isConnectionOrSslError = error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED
                         || error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
                         || (!PlayerKeys.isTv() && error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS)
@@ -1350,7 +1371,7 @@ public class PlayerActivity extends AppCompatActivity {
                             fallbackServer = "hianimes_se";
                         }
                         Toast.makeText(PlayerActivity.this, "Koneksi terganggu, beralih ke server alternatif...", Toast.LENGTH_SHORT).show();
-                        playEpisodeWithServer(currentIndex, fallbackServer, currentPos > 0 ? currentPos : -1);
+                        playEpisodeWithServer(currentIndex, fallbackServer, currentPos > 0 ? currentPos : -1, false);
                         return;
                     }
 
@@ -2222,6 +2243,10 @@ public class PlayerActivity extends AppCompatActivity {
     }
 
     private void playEpisodeWithServer(int index, String server, long explicitResumeMs) {
+        playEpisodeWithServer(index, server, explicitResumeMs, true);
+    }
+
+    private void playEpisodeWithServer(int index, String server, long explicitResumeMs, boolean allowOffline) {
         if (index < 0 || index >= episodeList.size()) return;
         currentIndex = index;
         updateNextPrevButtons();
@@ -2257,18 +2282,29 @@ public class PlayerActivity extends AppCompatActivity {
         }
 
         final int reqSeq = ++streamLoadSeq;
-        if (preferredServer == null && anime != null) {
-            MenatapDatabase.DownloadRecord offlineRec = MenatapDatabase.getInstance(this).getDownload(anime.slug, ep.number);
-            if (offlineRec != null
-                    && offlineRec.status == MenatapDatabase.DownloadRecord.STATUS_COMPLETED
-                    && offlineRec.streamUrl != null && !offlineRec.streamUrl.isEmpty()) {
-                StreamSource offlineSource = new StreamSource(offlineRec.streamUrl, "Offline", "Offline", offlineRec.isHls);
-                offlineSource.headers = id.shisen.app.data.download.EpisodeDownloadManager.parseHeadersJson(offlineRec.headersJson);
+        if (allowOffline && anime != null && anime.slug != null && !anime.slug.isEmpty()) {
+            id.shisen.app.data.download.EpisodeDownloadManager edm =
+                    id.shisen.app.data.download.EpisodeDownloadManager.getInstance(this);
+            androidx.media3.exoplayer.offline.Download media3Dl =
+                    edm.getCompletedMedia3Download(anime.slug, ep.number);
+            MenatapDatabase.DownloadRecord offlineRec =
+                    MenatapDatabase.getInstance(this).getDownload(anime.slug, ep.number);
+            if (media3Dl != null && media3Dl.request != null && media3Dl.request.uri != null) {
+                String offlineUrl = (offlineRec != null && offlineRec.streamUrl != null && !offlineRec.streamUrl.isEmpty())
+                        ? offlineRec.streamUrl
+                        : media3Dl.request.uri.toString();
+                boolean isHlsOffline = offlineRec != null
+                        ? offlineRec.isHls
+                        : androidx.media3.common.MimeTypes.APPLICATION_M3U8.equals(media3Dl.request.mimeType);
+                StreamSource offlineSource = new StreamSource(offlineUrl, "Offline", "Offline", isHlsOffline);
+                if (offlineRec != null) {
+                    offlineSource.headers = id.shisen.app.data.download.EpisodeDownloadManager.parseHeadersJson(offlineRec.headersJson);
+                }
                 currentStreamSource = offlineSource;
                 tvPortraitCurrentEp.setText("Episode " + ep.number + " · Offline");
                 tvSubStatus.setText("Offline Cache");
                 startExoPlayback(offlineSource, ep, explicitResumeMs);
-                loadLocalOfflineSubtitleIfPresent(offlineRec.subtitlePath);
+                loadLocalOfflineSubtitleIfPresent(offlineRec != null ? offlineRec.subtitlePath : null);
                 return;
             }
         }
@@ -2406,16 +2442,18 @@ public class PlayerActivity extends AppCompatActivity {
 
         String host = "";
         try {
-            Uri u = Uri.parse(source.url);
-            host = u.getHost() != null ? u.getHost().toLowerCase(Locale.US) : "";
+            if (source != null && source.url != null) {
+                Uri u = Uri.parse(source.url);
+                host = u.getHost() != null ? u.getHost().toLowerCase(Locale.US) : "";
+            }
         } catch (Exception ignored) {}
 
         String referer = headers.get("Referer");
-        if (referer == null || referer.isEmpty()) {
+        if ((referer == null || referer.isEmpty()) && source != null && source.url != null) {
             referer = NetworkConfig.resolveAppropriateReferer(host, source.provider, source.url);
             headers.put("Referer", referer);
         }
-        if (!headers.containsKey("Origin") || headers.get("Origin") == null || headers.get("Origin").isEmpty()) {
+        if (referer != null && (!headers.containsKey("Origin") || headers.get("Origin") == null || headers.get("Origin").isEmpty())) {
             String origin = referer.endsWith("/") ? referer.substring(0, referer.length() - 1) : referer;
             headers.put("Origin", origin);
         }
@@ -2427,13 +2465,30 @@ public class PlayerActivity extends AppCompatActivity {
                 .setDefaultRequestProperties(headers)
                 .setTransferListener(bandwidthMeter);
 
-        androidx.media3.datasource.DataSource.Factory mediaDataSourceFactory = new androidx.media3.datasource.cache.CacheDataSource.Factory()
-                .setCache(id.shisen.app.data.download.EpisodeDownloadManager.getInstance(this).getCache())
-                .setUpstreamDataSourceFactory(okHttpFactory)
-                .setCacheWriteDataSinkFactory(null);
+        boolean isOfflinePlayback = source != null && "Offline".equals(source.provider);
+        androidx.media3.exoplayer.offline.Download completedDl = (isOfflinePlayback && anime != null && ep != null)
+                ? id.shisen.app.data.download.EpisodeDownloadManager.getInstance(this)
+                        .getCompletedMedia3Download(anime.slug, ep.number)
+                : null;
 
-        DefaultMediaSourceFactory msFactory = new DefaultMediaSourceFactory(mediaDataSourceFactory);
-        MediaItem.Builder mediaItemBuilder = new MediaItem.Builder().setUri(Uri.parse(source.url));
+        androidx.media3.datasource.cache.CacheDataSource.Factory cacheDataSourceFactory =
+                new androidx.media3.datasource.cache.CacheDataSource.Factory()
+                        .setCache(id.shisen.app.data.download.EpisodeDownloadManager.getInstance(this).getCache())
+                        .setCacheWriteDataSinkFactory(null);
+        if (completedDl == null) {
+            cacheDataSourceFactory.setUpstreamDataSourceFactory(okHttpFactory);
+        }
+
+        DefaultMediaSourceFactory msFactory = new DefaultMediaSourceFactory(cacheDataSourceFactory);
+        MediaItem.Builder mediaItemBuilder;
+        if (completedDl != null) {
+            mediaItemBuilder = completedDl.request.toMediaItem().buildUpon();
+        } else {
+            mediaItemBuilder = new MediaItem.Builder().setUri(Uri.parse(source.url));
+            if (source != null && source.isHls) {
+                mediaItemBuilder.setMimeType(androidx.media3.common.MimeTypes.APPLICATION_M3U8);
+            }
+        }
 
         MediaMetadata.Builder metaBuilder = new MediaMetadata.Builder();
         if (ep != null) {
@@ -2441,7 +2496,7 @@ public class PlayerActivity extends AppCompatActivity {
         }
         if (anime != null) {
             metaBuilder.setArtist(anime.title);
-            if (anime.poster != null && !anime.poster.isEmpty()) {
+            if (!isOfflinePlayback && anime.poster != null && !anime.poster.isEmpty()) {
                 metaBuilder.setArtworkUri(Uri.parse(anime.poster));
             }
         }
@@ -2463,13 +2518,21 @@ public class PlayerActivity extends AppCompatActivity {
 
         MediaItem mediaItem = mediaItemBuilder.build();
         lastAppliedQualityKey = "";
+        player.setTrackSelectionParameters(
+                player.getTrackSelectionParameters().buildUpon()
+                        .clearOverridesOfType(androidx.media3.common.C.TRACK_TYPE_AUDIO)
+                        .setPreferredAudioLanguages("ja", "jpn", "jp")
+                        .build()
+        );
         player.setMediaSource(msFactory.createMediaSource(mediaItem));
         player.setPlaybackParameters(new PlaybackParameters(currentSpeed));
         player.prepare();
 
         String savedQuality = getSharedPreferences("menatap_player_prefs", Context.MODE_PRIVATE)
                 .getString("pref_quality", "auto");
-        if (!PlayerKeys.isTv() && source != null && source.qualityUrls != null && source.qualityUrls.size() >= 2
+        if (isOfflinePlayback) {
+            setQualityButtonsText("Offline");
+        } else if (!PlayerKeys.isTv() && source != null && source.qualityUrls != null && source.qualityUrls.size() >= 2
                 && source.quality != null && !source.quality.isEmpty()) {
             setQualityButtonsText(source.quality);
         } else if (savedQuality != null && !"auto".equalsIgnoreCase(savedQuality)) {
@@ -2478,7 +2541,9 @@ public class PlayerActivity extends AppCompatActivity {
         } else {
             setQualityButtonsText("Auto");
         }
-        applyHlsTrackSelection(savedQuality);
+        if (!isOfflinePlayback) {
+            applyHlsTrackSelection(savedQuality);
+        }
 
         if (shouldPromptResume && resumeProg != null) {
             showResumeConfirmationDialog(resumeProg.progressMs, resumeProg.getFormattedTime(), ep.number);
@@ -2496,8 +2561,8 @@ public class PlayerActivity extends AppCompatActivity {
             currentSkipTimes = null;
         }
 
-        // Fetch AniSkip for refinement / community-submitted timestamps
-        if (anime.idMal > 0) {
+        // Fetch AniSkip only when streaming online
+        if (!isOfflinePlayback && anime != null && anime.idMal > 0 && ep != null) {
             AniSkipClient.getSkipTimes(anime.idMal, ep.number, 1420, new AniSkipClient.Callback() {
                 @Override
                 public void onSuccess(AniSkipClient.SkipResult result) {
@@ -2945,6 +3010,7 @@ public class PlayerActivity extends AppCompatActivity {
 
         androidx.media3.common.TrackSelectionParameters.Builder builder =
                 player.getTrackSelectionParameters().buildUpon()
+                        .setPreferredAudioLanguages("ja", "jpn", "jp")
                         .clearOverridesOfType(androidx.media3.common.C.TRACK_TYPE_VIDEO)
                         .clearVideoSizeConstraints();
 
@@ -3023,6 +3089,7 @@ public class PlayerActivity extends AppCompatActivity {
 
         androidx.media3.common.TrackSelectionParameters.Builder builder =
                 player.getTrackSelectionParameters().buildUpon()
+                        .setPreferredAudioLanguages("ja", "jpn", "jp")
                         .clearOverridesOfType(androidx.media3.common.C.TRACK_TYPE_VIDEO)
                         .clearVideoSizeConstraints();
 
@@ -3093,6 +3160,42 @@ public class PlayerActivity extends AppCompatActivity {
         }
     }
 
+    /** Memaksa ExoPlayer beralih ke track audio Jepang jika stream/kontainer menyediakan audio multi-bahasa. */
+    private void preferJapaneseAudioTrack(androidx.media3.common.Tracks tracks) {
+        if (player == null || tracks == null) return;
+        androidx.media3.common.TrackGroup jpGroup = null;
+        int jpIndex = -1;
+        boolean hasAnySelectedAudio = false;
+        boolean alreadySelectedJp = false;
+
+        for (androidx.media3.common.Tracks.Group group : tracks.getGroups()) {
+            if (group.getType() != androidx.media3.common.C.TRACK_TYPE_AUDIO) continue;
+            androidx.media3.common.TrackGroup tg = group.getMediaTrackGroup();
+            for (int i = 0; i < tg.length; i++) {
+                if (!group.isTrackSupported(i)) continue;
+                androidx.media3.common.Format fmt = tg.getFormat(i);
+                boolean isJp = StreamResolver.isJapaneseAudioTrack(fmt.language, fmt.label);
+                if (group.isTrackSelected(i)) {
+                    hasAnySelectedAudio = true;
+                    if (isJp) alreadySelectedJp = true;
+                }
+                if (isJp && jpGroup == null) {
+                    jpGroup = tg;
+                    jpIndex = i;
+                }
+            }
+        }
+        if (jpGroup != null && (!alreadySelectedJp || !hasAnySelectedAudio)) {
+            player.setTrackSelectionParameters(
+                    player.getTrackSelectionParameters().buildUpon()
+                            .clearOverridesOfType(androidx.media3.common.C.TRACK_TYPE_AUDIO)
+                            .setPreferredAudioLanguages("ja", "jpn", "jp")
+                            .addOverride(new androidx.media3.common.TrackSelectionOverride(jpGroup, jpIndex))
+                            .build()
+            );
+        }
+    }
+
     private void showServerSelectorDialog() {
         CharSequence[] servers = {
                 getString(R.string.player_server_hianime_item),
@@ -3118,7 +3221,7 @@ public class PlayerActivity extends AppCompatActivity {
                     d.dismiss();
                     Toast.makeText(this, getString(R.string.player_toast_server_switching, servers[which].toString().split(" ")[0]), Toast.LENGTH_SHORT).show();
                     if (!episodeList.isEmpty() && currentIndex < episodeList.size()) {
-                        playEpisodeWithServer(currentIndex, preferredServer);
+                        playEpisodeWithServer(currentIndex, preferredServer, -1, false);
                     }
                 })
                 .setNegativeButton(R.string.dialog_cancel, null)
@@ -3134,7 +3237,7 @@ public class PlayerActivity extends AppCompatActivity {
                 .setMessage(message)
                 .setPositiveButton("Coba Lagi", (d, w) -> {
                     if (!episodeList.isEmpty() && currentIndex < episodeList.size()) {
-                        playEpisodeWithServer(currentIndex, preferredServer);
+                        playEpisodeWithServer(currentIndex, preferredServer, -1, true);
                     }
                 })
                 .setNeutralButton("Ganti Server", (d, w) -> showServerSelectorDialog())

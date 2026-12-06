@@ -42,11 +42,17 @@ public class SettingsViewController {
 
     private final MainActivity host;
     private final View root;
+    private int lastAppliedThemeVersion = -1;
+    private int storageSummarySeq = 0;
 
-    // Section 1: Tema Tampilan
+    // Section 1: Tema Tampilan & Tata Letak UI
     private View cardSettingTheme;
     private View swatchCurrentTheme;
     private TextView tvCurrentThemeName;
+    private View containerSectionLayout;
+    private View cardSettingLayout;
+    private android.widget.ImageView ivLayoutIcon;
+    private TextView tvCurrentLayoutName;
 
     // Section 2: Bahasa & Subtitle
     private TextView btnLangId;
@@ -101,10 +107,14 @@ public class SettingsViewController {
     private void initViews() {
         if (root == null || host == null) return;
 
-        // Theme
+        // Theme & UI Layout (Mobile-only)
         cardSettingTheme = root.findViewById(R.id.card_setting_theme);
         swatchCurrentTheme = root.findViewById(R.id.swatch_current_theme);
         tvCurrentThemeName = root.findViewById(R.id.tv_current_theme_name);
+        containerSectionLayout = root.findViewById(R.id.container_section_layout);
+        cardSettingLayout = root.findViewById(R.id.card_setting_layout);
+        ivLayoutIcon = root.findViewById(R.id.iv_layout_icon);
+        tvCurrentLayoutName = root.findViewById(R.id.tv_current_layout_name);
 
         // Language & Subtitle
         btnLangId = root.findViewById(R.id.btn_lang_id);
@@ -151,6 +161,7 @@ public class SettingsViewController {
         tvAppVersion = root.findViewById(R.id.tv_settings_app_version);
 
         setupThemeOption();
+        setupLayoutOption();
         setupLanguageChips();
         setupDefaultSubtitleOption();
         setupPlayerGlobalOptions();
@@ -165,6 +176,10 @@ public class SettingsViewController {
     // ==========================================
     // 1. TEMA TAMPILAN (OPTION PICKER, NO RADIO)
     // ==========================================
+    private interface OptionPickCallback {
+        void onPick(String targetKey);
+    }
+
     private void setupThemeOption() {
         if (cardSettingTheme != null) {
             cardSettingTheme.setOnClickListener(v -> {
@@ -174,9 +189,19 @@ public class SettingsViewController {
         }
     }
 
-    private void showThemePickerDialog() {
-        if (host == null || host.isFinishing() || host.isDestroyed()) return;
+    private void setupLayoutOption() {
+        if (containerSectionLayout != null) {
+            containerSectionLayout.setVisibility(PlayerKeys.isTv() ? View.GONE : View.VISIBLE);
+        }
+        if (cardSettingLayout != null && !PlayerKeys.isTv()) {
+            cardSettingLayout.setOnClickListener(v -> {
+                HapticHelper.performSelection(v);
+                showLayoutPickerDialog();
+            });
+        }
+    }
 
+    private void showThemePickerDialog() {
         final String[] themeKeys = {
                 AnimeThemeManager.THEME_NEON_BLUE,
                 AnimeThemeManager.THEME_AINCRAD,
@@ -200,6 +225,69 @@ public class SettingsViewController {
         };
         final int[] themeColors = {0xFF00F0FF, 0xFFF59E0B, 0xFF38BDF8, 0xFF4DC3FF, 0xFF67E8F9};
 
+        showOptionPickerDialog(
+                R.string.settings_theme_picker_title,
+                themeKeys,
+                themeTitles,
+                themeDescs,
+                themeColors,
+                AnimeThemeManager.getTheme(host),
+                targetKey -> {
+                    AnimeThemeManager.setTheme(host, targetKey);
+                    SystemUiHelper.applySystemBarsTheme(host, targetKey);
+                    host.applyCurrentTheme();
+                    refreshUI();
+                });
+    }
+
+    private void showLayoutPickerDialog() {
+        if (PlayerKeys.isTv()) return;
+        int accent = AnimeThemeManager.getPrimaryAccentColor(host);
+        int secondary = AnimeThemeManager.getSecondaryAccentColor(host);
+        final String[] layoutKeys = {
+                AppSettings.LAYOUT_ORIGINAL,
+                AppSettings.LAYOUT_EDITORIAL,
+                AppSettings.LAYOUT_COMPACT,
+                AppSettings.LAYOUT_SHELF
+        };
+        final int[] layoutTitles = {
+                R.string.settings_layout_original_title,
+                R.string.settings_layout_editorial_title,
+                R.string.settings_layout_compact_title,
+                R.string.settings_layout_shelf_title
+        };
+        final int[] layoutDescs = {
+                R.string.settings_layout_original_desc,
+                R.string.settings_layout_editorial_desc,
+                R.string.settings_layout_compact_desc,
+                R.string.settings_layout_shelf_desc
+        };
+        final int[] layoutColors = {accent, secondary, accent, secondary};
+
+        showOptionPickerDialog(
+                R.string.settings_layout_picker_title,
+                layoutKeys,
+                layoutTitles,
+                layoutDescs,
+                layoutColors,
+                AppSettings.getUiLayoutMode(host),
+                targetKey -> {
+                    AppSettings.setUiLayoutMode(host, targetKey);
+                    host.applyUiLayoutMode();
+                    refreshUI();
+                });
+    }
+
+    private void showOptionPickerDialog(
+            int pickerTitleRes,
+            String[] keys,
+            int[] titleResIds,
+            int[] descResIds,
+            int[] swatchColors,
+            String currentKey,
+            OptionPickCallback callback) {
+        if (host == null || host.isFinishing() || host.isDestroyed()) return;
+
         View dialogView = LayoutInflater.from(host).inflate(R.layout.dialog_setting_option_picker, null);
         AlertDialog dialog = new AlertDialog.Builder(host)
                 .setView(dialogView)
@@ -211,16 +299,15 @@ public class SettingsViewController {
 
         TextView tvTitle = dialogView.findViewById(R.id.tv_option_picker_title);
         if (tvTitle != null) {
-            tvTitle.setText(R.string.settings_theme_picker_title);
+            tvTitle.setText(pickerTitleRes);
         }
 
         LinearLayout container = dialogView.findViewById(R.id.layout_option_items_container);
         if (container != null) {
             container.removeAllViews();
-            String current = AnimeThemeManager.getTheme(host);
 
-            for (int i = 0; i < themeKeys.length; i++) {
-                final String targetKey = themeKeys[i];
+            for (int i = 0; i < keys.length; i++) {
+                final String targetKey = keys[i];
                 View row = LayoutInflater.from(host).inflate(R.layout.item_setting_option, container, false);
 
                 View swatch = row.findViewById(R.id.view_option_swatch);
@@ -228,11 +315,11 @@ public class SettingsViewController {
                 TextView desc = row.findViewById(R.id.tv_option_desc);
                 TextView check = row.findViewById(R.id.tv_option_check);
 
-                if (swatch != null) swatch.setBackgroundColor(themeColors[i]);
-                if (title != null) title.setText(themeTitles[i]);
-                if (desc != null) desc.setText(themeDescs[i]);
+                if (swatch != null) swatch.setBackgroundColor(swatchColors[i]);
+                if (title != null) title.setText(titleResIds[i]);
+                if (desc != null) desc.setText(descResIds[i]);
 
-                boolean isSelected = targetKey.equals(current);
+                boolean isSelected = targetKey.equals(currentKey);
                 if (check != null) check.setVisibility(isSelected ? View.VISIBLE : View.GONE);
 
                 if (PlayerKeys.isTv()) {
@@ -241,10 +328,7 @@ public class SettingsViewController {
 
                 row.setOnClickListener(v -> {
                     HapticHelper.performSelection(v);
-                    AnimeThemeManager.setTheme(host, targetKey);
-                    SystemUiHelper.applySystemBarsTheme(host, targetKey);
-                    host.applyCurrentTheme();
-                    refreshUI();
+                    callback.onPick(targetKey);
                     dialog.dismiss();
                 });
 
@@ -885,6 +969,23 @@ public class SettingsViewController {
             tvCurrentThemeName.setText(titleRes);
         }
 
+        // UI Layout (Khusus Shisen Mobile)
+        if (containerSectionLayout != null) {
+            containerSectionLayout.setVisibility(PlayerKeys.isTv() ? View.GONE : View.VISIBLE);
+        }
+        if (tvCurrentLayoutName != null && !PlayerKeys.isTv()) {
+            String layoutMode = AppSettings.getUiLayoutMode(host);
+            int layoutTitleRes = R.string.settings_layout_original_title;
+            if (AppSettings.LAYOUT_EDITORIAL.equals(layoutMode)) {
+                layoutTitleRes = R.string.settings_layout_editorial_title;
+            } else if (AppSettings.LAYOUT_COMPACT.equals(layoutMode)) {
+                layoutTitleRes = R.string.settings_layout_compact_title;
+            } else if (AppSettings.LAYOUT_SHELF.equals(layoutMode)) {
+                layoutTitleRes = R.string.settings_layout_shelf_title;
+            }
+            tvCurrentLayoutName.setText(layoutTitleRes);
+        }
+
         // Current Language Chips
         String activeLang = LocaleHelper.getLanguage(host);
         boolean isId = LocaleHelper.LANG_ID.equalsIgnoreCase(activeLang);
@@ -926,7 +1027,14 @@ public class SettingsViewController {
         }
 
         if (tvCurrentStorageName != null) {
-            tvCurrentStorageName.setText(SettingsDialog.formatActiveStorageSummary(host));
+            final int seq = ++storageSummarySeq;
+            tvCurrentStorageName.setText(SettingsDialog.formatActiveStorageSummaryQuick(host));
+            SettingsDialog.loadActiveStorageSummaryAsync(host, summary -> {
+                if (seq == storageSummarySeq && tvCurrentStorageName != null
+                        && !host.isFinishing() && !host.isDestroyed()) {
+                    tvCurrentStorageName.setText(summary);
+                }
+            });
         }
 
         applyTheme();
@@ -934,6 +1042,11 @@ public class SettingsViewController {
 
     public void applyTheme() {
         if (host == null || root == null) return;
+        int currentVersion = AnimeThemeManager.getThemeVersion();
+        if (lastAppliedThemeVersion == currentVersion) {
+            return;
+        }
+        lastAppliedThemeVersion = currentVersion;
 
         int accent = AnimeThemeManager.getPrimaryAccentColor(host);
         int dividerColor = AnimeThemeManager.withAlpha(AnimeThemeManager.getBorderColor(host), 0x70);
@@ -1001,6 +1114,7 @@ public class SettingsViewController {
         }
 
         if (switchSafeMode != null) switchSafeMode.setThumbTintList(accentTint);
+        if (ivLayoutIcon != null) ivLayoutIcon.setImageTintList(accentTint);
         if (switchHaptic != null) switchHaptic.setThumbTintList(accentTint);
         if (switchAutoSkip != null) switchAutoSkip.setThumbTintList(accentTint);
         if (etAiModel != null) etAiModel.setTextColor(accent);

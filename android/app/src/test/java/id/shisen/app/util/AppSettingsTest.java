@@ -147,4 +147,52 @@ public class AppSettingsTest {
         assertEquals("medium", AppSettings.getSubtitleSize(null, false));
         assertEquals("large", AppSettings.getSubtitleSize(null, true));
     }
+
+    @Test
+    public void testUiLayoutModeNormalizationAndGridSpans() {
+        assertEquals(AppSettings.LAYOUT_ORIGINAL, AppSettings.normalizeUiLayoutMode(null));
+        assertEquals(AppSettings.LAYOUT_ORIGINAL, AppSettings.normalizeUiLayoutMode("unknown"));
+        assertEquals(AppSettings.LAYOUT_EDITORIAL, AppSettings.normalizeUiLayoutMode(" EDITORIAL "));
+        assertEquals(AppSettings.LAYOUT_COMPACT, AppSettings.normalizeUiLayoutMode("compact"));
+        assertEquals(AppSettings.LAYOUT_SHELF, AppSettings.normalizeUiLayoutMode("shelf"));
+
+        // Portrait Mobile (~390dp): Original=2, Editorial=1, Compact=3
+        assertEquals(2, AppSettings.getGridSpanForWidth(390, false, AppSettings.LAYOUT_ORIGINAL));
+        assertEquals(1, AppSettings.getGridSpanForWidth(390, false, AppSettings.LAYOUT_EDITORIAL));
+        assertEquals(3, AppSettings.getGridSpanForWidth(390, false, AppSettings.LAYOUT_COMPACT));
+        assertEquals(2, AppSettings.getGridSpanForWidth(390, false, AppSettings.LAYOUT_SHELF));
+
+        // Landscape Mobile (~800dp with 60dp rail -> 740dp effective): Original=5, Editorial=2, Compact=6
+        assertEquals(5, AppSettings.getGridSpanForWidth(800, true, AppSettings.LAYOUT_ORIGINAL));
+        assertEquals(2, AppSettings.getGridSpanForWidth(800, true, AppSettings.LAYOUT_EDITORIAL));
+        assertEquals(6, AppSettings.getGridSpanForWidth(800, true, AppSettings.LAYOUT_COMPACT));
+    }
+
+    @Test
+    public void testPlainSynopsisStripsHtmlAndCaches() {
+        Anime a = new Anime();
+        a.synopsis = "A <i>boy</i> &amp; a <b>girl</b><br><br>meet in &quot;Tokyo&quot;.";
+        String cleaned = a.getPlainSynopsis();
+        assertEquals("A boy & a girl meet in \"Tokyo\".", cleaned);
+        // Subsequent reads hit cached field with same identity
+        assertTrue(cleaned == a.getPlainSynopsis());
+
+        Anime empty = new Anime();
+        empty.synopsis = "null";
+        assertEquals("", empty.getPlainSynopsis());
+    }
+
+    @Test
+    public void testStorageStatsCacheTtlAndInvalidation() {
+        assertFalse(DownloadStorageHelper.isStatsCacheFresh(1000L, 0L, -1L));
+        assertTrue(DownloadStorageHelper.isStatsCacheFresh(
+                10_000L, 1_000L, 1024L));
+        assertFalse(DownloadStorageHelper.isStatsCacheFresh(
+                1_000L + DownloadStorageHelper.USED_CACHE_TTL_MS, 1_000L, 1024L));
+
+        DownloadStorageHelper.invalidateUsedBytesCache();
+        assertEquals(-1L, DownloadStorageHelper.getCachedUsedBytes());
+        assertEquals(-1L, DownloadStorageHelper.getCachedFreeBytes());
+        assertEquals(null, DownloadStorageHelper.getCachedActiveTypeIfReady());
+    }
 }

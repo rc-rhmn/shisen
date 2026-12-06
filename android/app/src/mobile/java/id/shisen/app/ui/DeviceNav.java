@@ -33,6 +33,15 @@ public final class DeviceNav {
     private ImageView ivFabIcon;
     private boolean isFoldedMenuOpen = false;
 
+    private LinearLayout layoutBottomNav;
+    private View viewBottomNavDivider;
+    private View navBottomMusim, navBottomJadwal, navBottomKatalog, navBottomFavorit, navBottomMore;
+    private ImageView ivBottomMusim, ivBottomJadwal, ivBottomKatalog, ivBottomFavorit, ivBottomMore;
+    private TextView tvBottomMusim, tvBottomJadwal, tvBottomKatalog, tvBottomFavorit, tvBottomMore;
+
+    private int lastTopInset = 0, lastBottomInset = 0, lastLeftInset = 0, lastRightInset = 0;
+    private float lastDensity = 0f;
+
     private View layoutSideRail;
     private View railDividerSettings;
     private VerticalPagerScrollView scrollSidebarMenu;
@@ -92,11 +101,58 @@ public final class DeviceNav {
         layoutFoldedMenu = root.findViewById(R.id.layout_folded_menu);
         fabMenuTrigger = root.findViewById(R.id.fab_menu_trigger);
         ivFabIcon = root.findViewById(R.id.iv_fab_icon);
+        layoutBottomNav = root.findViewById(R.id.layout_bottom_nav);
+        viewBottomNavDivider = root.findViewById(R.id.view_bottom_nav_divider);
+        navBottomMusim = root.findViewById(R.id.nav_bottom_musim);
+        navBottomJadwal = root.findViewById(R.id.nav_bottom_jadwal);
+        navBottomKatalog = root.findViewById(R.id.nav_bottom_katalog);
+        navBottomFavorit = root.findViewById(R.id.nav_bottom_favorit);
+        navBottomMore = root.findViewById(R.id.nav_bottom_more);
+        ivBottomMusim = root.findViewById(R.id.iv_bottom_musim);
+        ivBottomJadwal = root.findViewById(R.id.iv_bottom_jadwal);
+        ivBottomKatalog = root.findViewById(R.id.iv_bottom_katalog);
+        ivBottomFavorit = root.findViewById(R.id.iv_bottom_favorit);
+        ivBottomMore = root.findViewById(R.id.iv_bottom_more);
+        tvBottomMusim = root.findViewById(R.id.tv_bottom_musim);
+        tvBottomJadwal = root.findViewById(R.id.tv_bottom_jadwal);
+        tvBottomKatalog = root.findViewById(R.id.tv_bottom_katalog);
+        tvBottomFavorit = root.findViewById(R.id.tv_bottom_favorit);
+        tvBottomMore = root.findViewById(R.id.tv_bottom_more);
         layoutPagination = root.findViewById(R.id.layout_pagination);
         isFoldedMenuOpen = false;
 
         if (fabMenuTrigger != null) {
             fabMenuTrigger.setOnClickListener(v -> {
+                HapticHelper.performClick(v);
+                toggleFoldedMenu();
+            });
+        }
+        if (navBottomMusim != null) {
+            navBottomMusim.setOnClickListener(v -> {
+                HapticHelper.performClick(v);
+                if (host != null) host.selectMenuItem(MainActivity.MainTab.MUSIM);
+            });
+        }
+        if (navBottomJadwal != null) {
+            navBottomJadwal.setOnClickListener(v -> {
+                HapticHelper.performClick(v);
+                if (host != null) host.selectMenuItem(MainActivity.MainTab.JADWAL);
+            });
+        }
+        if (navBottomKatalog != null) {
+            navBottomKatalog.setOnClickListener(v -> {
+                HapticHelper.performClick(v);
+                if (host != null) host.selectMenuItem(MainActivity.MainTab.KATALOG);
+            });
+        }
+        if (navBottomFavorit != null) {
+            navBottomFavorit.setOnClickListener(v -> {
+                HapticHelper.performClick(v);
+                if (host != null) host.selectMenuItem(MainActivity.MainTab.FAVORIT);
+            });
+        }
+        if (navBottomMore != null) {
+            navBottomMore.setOnClickListener(v -> {
                 HapticHelper.performClick(v);
                 toggleFoldedMenu();
             });
@@ -113,11 +169,45 @@ public final class DeviceNav {
         applyTheme();
     }
 
+    public boolean isUsingBottomDock() {
+        return layoutBottomNav != null
+                && layoutSideRail == null
+                && host != null
+                && id.shisen.app.util.AppSettings.usesBottomDockNavigation(host);
+    }
+
+    public void updateNavigationChrome() {
+        if (host == null) return;
+        boolean useBottomDock = isUsingBottomDock();
+        if (layoutBottomNav != null) {
+            layoutBottomNav.setVisibility(useBottomDock ? View.VISIBLE : View.GONE);
+        }
+        if (fabMenuTrigger != null) {
+            fabMenuTrigger.setVisibility((!useBottomDock && layoutSideRail == null) ? View.VISIBLE : View.GONE);
+        }
+        if (useBottomDock) {
+            if (layoutPagination != null) {
+                layoutPagination.setVisibility(View.GONE);
+            }
+            applyBottomDockTheme();
+            updateBottomDockHighlight(host.getCurrentTab());
+        }
+        if (lastDensity > 0f) {
+            applyInsets(lastTopInset, lastBottomInset, lastLeftInset, lastRightInset, lastDensity);
+        }
+    }
+
     public void applyInsets(int topInset, int bottomInset, float density) {
         applyInsets(topInset, bottomInset, 0, 0, density);
     }
 
     public void applyInsets(int topInset, int bottomInset, int leftInset, int rightInset, float density) {
+        lastTopInset = topInset;
+        lastBottomInset = bottomInset;
+        lastLeftInset = leftInset;
+        lastRightInset = rightInset;
+        lastDensity = density;
+
         if (layoutSideRail != null) {
             int padH = Math.round(6 * density);
             int padTop = Math.round(10 * density) + topInset;
@@ -134,9 +224,13 @@ public final class DeviceNav {
             return;
         }
 
+        boolean useBottomDock = isUsingBottomDock();
         int baseBottomMargin = (int) (18 * density) + bottomInset;
         int baseEndMargin = (int) (16 * density) + rightInset;
 
+        if (layoutBottomNav != null) {
+            layoutBottomNav.setPadding(leftInset, 0, rightInset, bottomInset);
+        }
         if (fabMenuTrigger != null) {
             ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) fabMenuTrigger.getLayoutParams();
             if (lp != null) {
@@ -153,7 +247,9 @@ public final class DeviceNav {
             }
         }
 
-        int menuBottomMargin = baseBottomMargin + (int) (48 * density) + (int) (10 * density);
+        int menuBottomMargin = useBottomDock
+                ? ((int) (66 * density) + bottomInset)
+                : (baseBottomMargin + (int) (48 * density) + (int) (10 * density));
 
         boolean isLand = host != null && host.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
 
@@ -184,6 +280,68 @@ public final class DeviceNav {
             setFoldedMenuOpen(false);
         }
         updateFoldedMenuHighlight(tab);
+        updateBottomDockHighlight(tab);
+    }
+
+    private void applyBottomDockTheme() {
+        if (host == null || layoutBottomNav == null) return;
+        layoutBottomNav.setElevation(0f);
+        id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
+                layoutBottomNav,
+                id.shisen.app.util.AnimeThemeManager.createBottomDockDrawable(host));
+        if (viewBottomNavDivider != null) {
+            int dividerColor = id.shisen.app.util.AnimeThemeManager.isMobileSaoEnabled()
+                    ? id.shisen.app.util.AnimeThemeManager.getSaoHairlineColor()
+                    : id.shisen.app.util.AnimeThemeManager.withAlpha(
+                            id.shisen.app.util.AnimeThemeManager.getBorderColor(host), 0x80);
+            viewBottomNavDivider.setBackgroundColor(dividerColor);
+        }
+    }
+
+    private void updateBottomDockHighlight(MainActivity.MainTab currentTab) {
+        if (host == null || layoutBottomNav == null || !isUsingBottomDock()) return;
+        int accent = id.shisen.app.util.AnimeThemeManager.getPrimaryAccentColor(host);
+        int inactiveColor = ContextCompat.getColor(host, R.color.text_frost_subtle);
+        boolean moreTabActive = isFoldedMenuOpen
+                || currentTab == MainActivity.MainTab.AIRING
+                || currentTab == MainActivity.MainTab.RIWAYAT
+                || currentTab == MainActivity.MainTab.GENRE
+                || currentTab == MainActivity.MainTab.PENGATURAN;
+
+        View[] containers = {navBottomMusim, navBottomJadwal, navBottomKatalog, navBottomFavorit, navBottomMore};
+        ImageView[] icons = {ivBottomMusim, ivBottomJadwal, ivBottomKatalog, ivBottomFavorit, ivBottomMore};
+        TextView[] labels = {tvBottomMusim, tvBottomJadwal, tvBottomKatalog, tvBottomFavorit, tvBottomMore};
+        boolean[] active = {
+                currentTab == MainActivity.MainTab.MUSIM && !isFoldedMenuOpen,
+                currentTab == MainActivity.MainTab.JADWAL && !isFoldedMenuOpen,
+                currentTab == MainActivity.MainTab.KATALOG && !isFoldedMenuOpen,
+                currentTab == MainActivity.MainTab.FAVORIT && !isFoldedMenuOpen,
+                moreTabActive
+        };
+
+        for (int i = 0; i < containers.length; i++) {
+            boolean isActive = active[i];
+            if (containers[i] != null) {
+                if (isActive) {
+                    containers[i].setBackground(
+                            id.shisen.app.util.AnimeThemeManager.createPillDrawable(
+                                    host,
+                                    id.shisen.app.util.AnimeThemeManager.withAlpha(accent, 0x24),
+                                    id.shisen.app.util.AnimeThemeManager.withAlpha(accent, 0x66),
+                                    1f,
+                                    14f));
+                } else {
+                    containers[i].setBackground(null);
+                }
+            }
+            if (icons[i] != null) {
+                icons[i].setImageTintList(android.content.res.ColorStateList.valueOf(isActive ? accent : inactiveColor));
+            }
+            if (labels[i] != null) {
+                labels[i].setTextColor(isActive ? accent : inactiveColor);
+                labels[i].setTypeface(null, isActive ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+            }
+        }
     }
 
     public void applyTheme() {
@@ -242,6 +400,7 @@ public final class DeviceNav {
             tintMenuIcon(host.menuItemSettings, accent, false);
         }
         updateFoldedMenuHighlight(host.getCurrentTab());
+        updateNavigationChrome();
     }
 
     private void applyLiquidGlassBackdropBlur(boolean enable) {
@@ -392,16 +551,10 @@ public final class DeviceNav {
     }
 
     public int getGridSpan(int widthDp) {
-        int effectiveWidth = (layoutSideRail != null) ? Math.max(320, widthDp - 60) : widthDp;
-        if (layoutSideRail != null) {
-            if (effectiveWidth >= 720) return 5;
-            if (effectiveWidth >= 500) return 4;
-            return 3;
-        }
-        if (effectiveWidth >= 920) return 5;
-        if (effectiveWidth >= 640) return 4;
-        if (effectiveWidth >= 480) return 3;
-        return 2;
+        String mode = host != null
+                ? id.shisen.app.util.AppSettings.getUiLayoutMode(host)
+                : id.shisen.app.util.AppSettings.LAYOUT_ORIGINAL;
+        return id.shisen.app.util.AppSettings.getGridSpanForWidth(widthDp, layoutSideRail != null, mode);
     }
 
     public void toggleFoldedMenu() {
@@ -411,6 +564,9 @@ public final class DeviceNav {
     public void setFoldedMenuOpen(boolean open) {
         if (isFoldedMenuOpen == open) return;
         isFoldedMenuOpen = open;
+        if (host != null) {
+            updateBottomDockHighlight(host.getCurrentTab());
+        }
         HapticHelper.performTick();
         applyLiquidGlassBackdropBlur(open && id.shisen.app.util.AnimeThemeManager.isLiquidGlassTheme(host));
 
