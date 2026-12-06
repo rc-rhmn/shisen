@@ -79,11 +79,11 @@ public class HistoryHorizontalAdapter extends RecyclerView.Adapter<HistoryHorizo
             holder.tvEp.setText(R.string.history_start);
         }
 
-        // Progress bar simulation / actual percentage
-        int progress = 60;
+        // Persentase tonton episode terakhir; tanpa durasi tersimpan, asumsikan episode 24 menit
+        int progress = 0;
         if (anime.lastPlayedProgressMs > 0) {
-            // Assume average 24m episode = 1440000ms
-            progress = (int) Math.min(100, Math.max(15, (anime.lastPlayedProgressMs * 100) / 1440000));
+            long duration = anime.lastPlayedDurationMs > 0 ? anime.lastPlayedDurationMs : 1_440_000L;
+            progress = (int) Math.min(100, Math.max(3, (anime.lastPlayedProgressMs * 100) / duration));
         }
         holder.pbProgress.setProgress(progress);
 
@@ -91,14 +91,25 @@ public class HistoryHorizontalAdapter extends RecyclerView.Adapter<HistoryHorizo
                 ? anime.banner : anime.poster;
         ImageLoader.load(image, holder.ivThumb);
 
-        attachSpringTouch(holder.itemView);
-
-        holder.itemView.setOnClickListener(v -> {
+        // Kartu (MaterialCardView) clickable sendiri, jadi listener dipasang di kartu juga
+        View.OnClickListener open = v -> {
             HapticHelper.performClick(v);
             Intent intent = new Intent(context, DetailActivity.class);
             intent.putExtra("anime", anime);
+            intent.putExtra("autoPlay", true);
             context.startActivity(intent);
-        });
+        };
+        holder.itemView.setOnClickListener(open);
+        if (holder.cardHistory != null) {
+            holder.cardHistory.setOnClickListener(open);
+            if (id.shisen.app.ui.player.PlayerKeys.isTv()) {
+                holder.cardHistory.setOnFocusChangeListener((v, hasFocus) -> v.animate()
+                        .scaleX(hasFocus ? 1.06f : 1f).scaleY(hasFocus ? 1.06f : 1f)
+                        .setDuration(150).start());
+            } else {
+                attachSpringTouch(holder.cardHistory);
+            }
+        }
     }
 
     @Override

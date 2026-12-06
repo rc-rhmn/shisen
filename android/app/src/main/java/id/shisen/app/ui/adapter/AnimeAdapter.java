@@ -28,6 +28,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
     public static final int VIEW_TYPE_HERO = 0;
     public static final int VIEW_TYPE_CARD = 1;
     public static final int VIEW_TYPE_HEADER = 2;
+    public static final int VIEW_TYPE_CONTINUE_ROW = 3;
 
     private final Context context;
     private final List<Anime> items = new ArrayList<>();
@@ -67,6 +68,37 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         notifyDataSetChanged();
     }
 
+    /**
+     * Ganti hanya baris "Lanjut Tonton" bila item lain identik, supaya kembali dari player tidak
+     * me-rebind seluruh grid. Return false bila struktur feed berubah (pakai updateFeed).
+     */
+    public boolean replaceContinueRow(List<Anime> newItems) {
+        if (newItems == null || newItems.size() != items.size()) return false;
+        int idx = -1;
+        for (int i = 0; i < items.size(); i++) {
+            Anime a = items.get(i);
+            if (a != null && a.isContinueRow) {
+                idx = i;
+                break;
+            }
+        }
+        if (idx < 0) return false;
+        Anime incoming = newItems.get(idx);
+        if (incoming == null || !incoming.isContinueRow) return false;
+        for (int i = 0; i < items.size(); i++) {
+            if (i == idx) continue;
+            Anime a = items.get(i);
+            Anime b = newItems.get(i);
+            if (a != b && (a == null || !a.isVisuallyEquivalent(b))) return false;
+        }
+        if (!items.get(idx).isVisuallyEquivalent(incoming)) {
+            items.set(idx, incoming);
+            // Payload: holder yang sama dipakai ulang, posisi scroll horizontal tetap
+            notifyItemChanged(heroAnime != null ? idx + 1 : idx, "continue_row");
+        }
+        return true;
+    }
+
     public boolean isFeedIdentical(Anime newHero, List<Anime> newItems) {
         if (this.heroAnime == null && newHero != null) return false;
         if (this.heroAnime != null && newHero == null) return false;
@@ -102,6 +134,9 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         }
         int actualPos = (heroAnime != null) ? position - 1 : position;
         if (actualPos >= 0 && actualPos < items.size()) {
+            if (items.get(actualPos).isContinueRow) {
+                return VIEW_TYPE_CONTINUE_ROW;
+            }
             if (items.get(actualPos).isHeader) {
                 return VIEW_TYPE_HEADER;
             }
@@ -124,6 +159,9 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         if (viewType == VIEW_TYPE_HERO) {
             View view = LayoutInflater.from(context).inflate(R.layout.item_netflix_hero, parent, false);
             return new HeroViewHolder(view);
+        } else if (viewType == VIEW_TYPE_CONTINUE_ROW) {
+            View view = LayoutInflater.from(context).inflate(R.layout.item_continue_row, parent, false);
+            return new ContinueRowViewHolder(view, context);
         } else if (viewType == VIEW_TYPE_HEADER) {
             View view = LayoutInflater.from(context).inflate(R.layout.item_lane_header, parent, false);
             return new HeaderViewHolder(view);
@@ -138,6 +176,11 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         int viewType = getItemViewType(position);
         if (viewType == VIEW_TYPE_HERO) {
             bindHero((HeroViewHolder) holder, heroAnime);
+        } else if (viewType == VIEW_TYPE_CONTINUE_ROW) {
+            int actualPos = (heroAnime != null) ? position - 1 : position;
+            if (actualPos >= 0 && actualPos < items.size()) {
+                bindContinueRow((ContinueRowViewHolder) holder, items.get(actualPos));
+            }
         } else if (viewType == VIEW_TYPE_HEADER) {
             int actualPos = (heroAnime != null) ? position - 1 : position;
             if (actualPos >= 0 && actualPos < items.size()) {
@@ -149,6 +192,14 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
                 bindCard((AnimeViewHolder) holder, items.get(actualPos));
             }
         }
+    }
+
+    private void bindContinueRow(ContinueRowViewHolder holder, Anime row) {
+        if (row == null) return;
+        if (holder.header != null) {
+            bindHeader(holder.header, Anime.createHeader(row.headerTitle, row.headerSubtitle));
+        }
+        holder.adapter.setData(row.rowItems);
     }
 
     private void bindHeader(HeaderViewHolder holder, Anime header) {
@@ -578,6 +629,25 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
                 btnHeroInfo.setFocusable(true);
                 id.shisen.app.util.TvFocusHelper.attachFocusScale(btnHeroInfo, 1.05f);
             }
+        }
+    }
+
+    public static class ContinueRowViewHolder extends RecyclerView.ViewHolder {
+        final HeaderViewHolder header;
+        final RecyclerView rvRow;
+        final HistoryHorizontalAdapter adapter;
+
+        public ContinueRowViewHolder(@NonNull View itemView, Context context) {
+            super(itemView);
+            View headerView = itemView.findViewById(R.id.continue_row_header);
+            header = headerView != null ? new HeaderViewHolder(headerView) : null;
+            rvRow = itemView.findViewById(R.id.rv_continue_row);
+            rvRow.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(
+                    context, androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL, false));
+            rvRow.setNestedScrollingEnabled(false);
+            rvRow.setItemAnimator(null);
+            adapter = new HistoryHorizontalAdapter(context);
+            rvRow.setAdapter(adapter);
         }
     }
 

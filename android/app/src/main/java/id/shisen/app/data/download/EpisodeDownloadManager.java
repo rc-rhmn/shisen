@@ -1082,7 +1082,12 @@ public class EpisodeDownloadManager {
     private void pumpQueue() {
         if (!initialized) return;
         DownloadManager dm = media3DownloadManager;
-        if (dm == null || !dm.isInitialized()) return;      // onInitialized memicu ulang
+        if (dm == null) return;
+        if (!dm.isInitialized()) {
+            // onInitialized bisa terlewat bila manager dibuat dari thread background: cek ulang sebentar lagi
+            mainHandler.postDelayed(pumpRunnable, 500L);
+            return;
+        }
         if (dm.getNotMetRequirements() != 0) return;        // tunggu jaringan/Wi-Fi; onRequirementsStateChanged memicu ulang
 
         int active = resolvingIds.size();

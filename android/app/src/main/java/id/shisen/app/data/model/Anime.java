@@ -39,6 +39,11 @@ public class Anime implements Serializable {
     public String lastPlayedAt = "";
     /** Item di lane "Lanjut Tonton": klik kartu langsung membuka pemutaran. */
     public boolean isContinueItem = false;
+    /** Durasi episode terakhir yang ditonton (ms), untuk bar progres "Lanjut Tonton". */
+    public long lastPlayedDurationMs = 0;
+    /** Item penanda baris horizontal "Lanjut Tonton" di home; isinya ada di {@link #rowItems}. */
+    public boolean isContinueRow = false;
+    public transient List<Anime> rowItems = null;
 
     // Dual-Lane Header & Long-Running support
     public boolean isHeader = false;
@@ -85,6 +90,17 @@ public class Anime implements Serializable {
         a.headerSubtitle = subtitle;
         a.title = title;
         a.slug = "header_" + (title != null ? title.hashCode() : 0);
+        return a;
+    }
+
+    public static Anime createContinueRow(String title, String subtitle, List<Anime> items) {
+        Anime a = new Anime();
+        a.isContinueRow = true;
+        a.headerTitle = title;
+        a.headerSubtitle = subtitle;
+        a.title = title;
+        a.slug = "continue_row";
+        a.rowItems = items != null ? new ArrayList<>(items) : new ArrayList<>();
         return a;
     }
 
@@ -233,6 +249,24 @@ public class Anime implements Serializable {
         }
     }
 
+    private static boolean rowItemsEquivalent(List<Anime> a, List<Anime> b) {
+        if (a == b) return true;
+        if (a == null || b == null || a.size() != b.size()) return false;
+        for (int i = 0; i < a.size(); i++) {
+            Anime x = a.get(i);
+            Anime y = b.get(i);
+            if (x == y) continue;
+            if (x == null || y == null || !x.isVisuallyEquivalent(y)
+                    || x.lastPlayedEp != y.lastPlayedEp
+                    || x.lastPlayedProgressMs != y.lastPlayedProgressMs
+                    || x.lastPlayedDurationMs != y.lastPlayedDurationMs
+                    || !java.util.Objects.equals(x.banner, y.banner)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /**
      * Membandingkan apakah dua objek Anime memiliki representasi visual yang sama persis
      * untuk mencegah rebind/flicker yang tidak perlu di RecyclerView Adapter.
@@ -247,6 +281,8 @@ public class Anime implements Serializable {
                 this.isHeader == o.isHeader &&
                 this.isLongRunning == o.isLongRunning &&
                 this.isContinueItem == o.isContinueItem &&
+                this.isContinueRow == o.isContinueRow &&
+                rowItemsEquivalent(this.rowItems, o.rowItems) &&
                 java.util.Objects.equals(this.slug, o.slug) &&
                 java.util.Objects.equals(this.title, o.title) &&
                 java.util.Objects.equals(this.poster, o.poster) &&

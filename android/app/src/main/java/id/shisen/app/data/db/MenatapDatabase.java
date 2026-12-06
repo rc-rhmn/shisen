@@ -335,18 +335,16 @@ public class MenatapDatabase extends SQLiteOpenHelper {
     }
 
     /**
-     * Daftar tontonan yang belum selesai untuk lane "Lanjut Tonton".
-     * Ambang: progres > 30 detik dan belum mendekati akhir (jika durasi diketahui).
+     * Anime yang terakhir ditonton (terbaru dulu) untuk baris "Lanjut Tonton" di home.
+     * Episode yang sudah selesai tetap masuk; tombol putar melanjutkan ke episode berikutnya.
      */
     public List<Anime> getContinueWatchingList(int limit) {
         List<Anime> list = new ArrayList<>();
         if (limit <= 0) return list;
         SQLiteDatabase db = getReadableDatabase();
         Cursor c = db.rawQuery(
-                "SELECT slug, title, poster, last_ep, progress_ms FROM history " +
-                        "WHERE last_ep > 0 AND progress_ms > 30000 " +
-                        "AND (duration_ms <= 0 OR progress_ms < duration_ms - 60000) " +
-                        "ORDER BY updated_at DESC LIMIT " + limit,
+                "SELECT slug, title, poster, last_ep, progress_ms, duration_ms FROM history " +
+                        "WHERE last_ep > 0 ORDER BY updated_at DESC LIMIT " + limit,
                 null);
         if (c != null) {
             while (c.moveToNext()) {
@@ -356,6 +354,7 @@ public class MenatapDatabase extends SQLiteOpenHelper {
                 a.poster = c.getString(2);
                 a.lastPlayedEp = c.getInt(3);
                 a.lastPlayedProgressMs = c.getLong(4);
+                a.lastPlayedDurationMs = c.isNull(5) ? 0 : c.getLong(5);
                 a.epsCounter = "Ep " + a.lastPlayedEp;
                 a.isContinueItem = true;
                 list.add(a);

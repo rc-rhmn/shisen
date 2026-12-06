@@ -744,7 +744,8 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public int getSpanSize(int position) {
                 int type = gridAdapter.getItemViewType(position);
-                if (type == AnimeAdapter.VIEW_TYPE_HERO || type == AnimeAdapter.VIEW_TYPE_HEADER) {
+                if (type == AnimeAdapter.VIEW_TYPE_HERO || type == AnimeAdapter.VIEW_TYPE_HEADER
+                        || type == AnimeAdapter.VIEW_TYPE_CONTINUE_ROW) {
                     return glm.getSpanCount(); // Spans full columns for Hero Spotlight & Section Headers
                 }
                 return 1;
@@ -2449,7 +2450,11 @@ public class MainActivity extends AppCompatActivity {
         if (gridAdapter == null || lastHomeItems == null || !isContinueLaneContext()) return;
         if (gridAdapter.getItemCount() == 0) return;
         if (layoutEmpty != null && layoutEmpty.getVisibility() == View.VISIBLE) return;
-        gridAdapter.updateFeed(lastHomeHero, withContinueLane(lastHomeHero, lastHomeItems));
+        List<Anime> next = withContinueLane(lastHomeHero, lastHomeItems);
+        // Cukup refresh satu baris bila katalog tidak berubah (tanpa rebind seluruh grid)
+        if (!gridAdapter.replaceContinueRow(next)) {
+            gridAdapter.updateFeed(lastHomeHero, next);
+        }
     }
 
     private boolean isContinueLaneContext() {
@@ -2457,45 +2462,30 @@ public class MainActivity extends AppCompatActivity {
                 && (etSearch == null || etSearch.getText().toString().trim().isEmpty());
     }
 
+    /** Maks. anime di baris horizontal "Lanjut Tonton" (riwayat terbaru). */
+    private static final int CONTINUE_ROW_MAX = 10;
+
     private List<Anime> withContinueLane(Anime hero, List<Anime> items) {
         if (items == null || !isContinueLaneContext()) return items;
 
         List<Anime> cont;
         try {
-            cont = MenatapDatabase.getInstance(this)
-                    .getContinueWatchingList(Math.max(2, calculateGridSpan()));
+            // Ambil sedikit lebih banyak supaya tetap penuh setelah filter Safe Mode
+            cont = MenatapDatabase.getInstance(this).getContinueWatchingList(CONTINUE_ROW_MAX + 5);
             // Item riwayat itu sparse: lengkapi metadata lalu terapkan Safe Mode seperti tab Riwayat
             FeedCache.getInstance(this).hydrateAnimeList(cont);
             cont = AppSettings.filterSafe(this, cont);
         } catch (Throwable t) {
             return items;
         }
-        if (cont.isEmpty()) return items;
+        if (cont == null || cont.isEmpty()) return items;
+        if (cont.size() > CONTINUE_ROW_MAX) cont = new ArrayList<>(cont.subList(0, CONTINUE_ROW_MAX));
 
-        if (hero != null) {
-            List<Anime> filtered = new ArrayList<>();
-            for (Anime a : cont) {
-                if (a != null && (hero.slug == null || !hero.slug.equals(a.slug))) {
-                    filtered.add(a);
-                }
-            }
-            cont = filtered;
-        }
-        if (cont.isEmpty()) return items;
-
-        Set<String> contSlugs = new HashSet<>();
-        for (Anime a : cont) {
-            if (a.slug != null) contSlugs.add(a.slug);
-        }
-
-        List<Anime> out = new ArrayList<>(items.size() + cont.size() + 1);
-        out.add(Anime.createHeader(getString(R.string.lane_header_continue),
-                getString(R.string.lane_header_continue_sub)));
-        out.addAll(cont);
-        for (Anime a : items) {
-            if (a != null && contSlugs.contains(a.slug)) continue;
-            out.add(a);
-        }
+        // Baris horizontal tepat di bawah panel hero "Tren Hari Ini"; katalog di bawahnya tidak diubah
+        List<Anime> out = new ArrayList<>(items.size() + 1);
+        out.add(Anime.createContinueRow(getString(R.string.lane_header_continue),
+                getString(R.string.lane_header_continue_sub), cont));
+        out.addAll(items);
         return out;
     }
 
