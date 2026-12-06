@@ -339,6 +339,10 @@ public final class DeviceNav {
     /** Android TV selalu memakai Original Rail/Grid tanpa variasi layout Mobile. */
     public void updateNavigationChrome() {}
 
+    public boolean isUsingBottomDock() {
+        return false;
+    }
+
     public int getGridSpan(int widthDp) {
         // Layar Android TV landscape 1080p/4K optimal pada 6 kolom; 720p pada 5 kolom
         if (widthDp >= 840) return 6;

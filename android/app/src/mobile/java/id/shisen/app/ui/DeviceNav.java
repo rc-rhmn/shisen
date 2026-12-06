@@ -34,6 +34,7 @@ public final class DeviceNav {
     private boolean isFoldedMenuOpen = false;
 
     private LinearLayout layoutBottomNav;
+    private View viewBottomNavDivider;
     private View navBottomMusim, navBottomJadwal, navBottomKatalog, navBottomFavorit, navBottomMore;
     private ImageView ivBottomMusim, ivBottomJadwal, ivBottomKatalog, ivBottomFavorit, ivBottomMore;
     private TextView tvBottomMusim, tvBottomJadwal, tvBottomKatalog, tvBottomFavorit, tvBottomMore;
@@ -101,6 +102,7 @@ public final class DeviceNav {
         fabMenuTrigger = root.findViewById(R.id.fab_menu_trigger);
         ivFabIcon = root.findViewById(R.id.iv_fab_icon);
         layoutBottomNav = root.findViewById(R.id.layout_bottom_nav);
+        viewBottomNavDivider = root.findViewById(R.id.view_bottom_nav_divider);
         navBottomMusim = root.findViewById(R.id.nav_bottom_musim);
         navBottomJadwal = root.findViewById(R.id.nav_bottom_jadwal);
         navBottomKatalog = root.findViewById(R.id.nav_bottom_katalog);
@@ -184,6 +186,9 @@ public final class DeviceNav {
             fabMenuTrigger.setVisibility((!useBottomDock && layoutSideRail == null) ? View.VISIBLE : View.GONE);
         }
         if (useBottomDock) {
+            if (layoutPagination != null) {
+                layoutPagination.setVisibility(View.GONE);
+            }
             applyBottomDockTheme();
             updateBottomDockHighlight(host.getCurrentTab());
         }
@@ -224,14 +229,7 @@ public final class DeviceNav {
         int baseEndMargin = (int) (16 * density) + rightInset;
 
         if (layoutBottomNav != null) {
-            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) layoutBottomNav.getLayoutParams();
-            if (lp != null) {
-                int hMargin = (int) (12 * density);
-                lp.bottomMargin = (int) (12 * density) + bottomInset;
-                lp.leftMargin = hMargin + leftInset;
-                lp.rightMargin = hMargin + rightInset;
-                layoutBottomNav.setLayoutParams(lp);
-            }
+            layoutBottomNav.setPadding(leftInset, 0, rightInset, bottomInset);
         }
         if (fabMenuTrigger != null) {
             ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) fabMenuTrigger.getLayoutParams();
@@ -244,13 +242,13 @@ public final class DeviceNav {
         if (layoutPagination != null) {
             ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) layoutPagination.getLayoutParams();
             if (lp != null) {
-                lp.bottomMargin = useBottomDock ? ((int) (78 * density) + bottomInset) : baseBottomMargin;
+                lp.bottomMargin = baseBottomMargin;
                 layoutPagination.setLayoutParams(lp);
             }
         }
 
         int menuBottomMargin = useBottomDock
-                ? ((int) (80 * density) + bottomInset)
+                ? ((int) (66 * density) + bottomInset)
                 : (baseBottomMargin + (int) (48 * density) + (int) (10 * density));
 
         boolean isLand = host != null && host.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
@@ -287,12 +285,17 @@ public final class DeviceNav {
 
     private void applyBottomDockTheme() {
         if (host == null || layoutBottomNav == null) return;
-        float d = host.getResources().getDisplayMetrics().density;
-        boolean isTensura = id.shisen.app.util.AnimeThemeManager.isTensuraTheme(host);
-        layoutBottomNav.setElevation(isTensura ? 0f : 18f * d);
+        layoutBottomNav.setElevation(0f);
         id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
                 layoutBottomNav,
                 id.shisen.app.util.AnimeThemeManager.createBottomDockDrawable(host));
+        if (viewBottomNavDivider != null) {
+            int dividerColor = id.shisen.app.util.AnimeThemeManager.isMobileSaoEnabled()
+                    ? id.shisen.app.util.AnimeThemeManager.getSaoHairlineColor()
+                    : id.shisen.app.util.AnimeThemeManager.withAlpha(
+                            id.shisen.app.util.AnimeThemeManager.getBorderColor(host), 0x80);
+            viewBottomNavDivider.setBackgroundColor(dividerColor);
+        }
     }
 
     private void updateBottomDockHighlight(MainActivity.MainTab currentTab) {

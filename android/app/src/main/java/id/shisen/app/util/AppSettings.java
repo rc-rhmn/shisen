@@ -26,6 +26,10 @@ public class AppSettings {
     public static final String LAYOUT_COMPACT = "compact";
     public static final String LAYOUT_SHELF = "shelf";
 
+    public static final long LAZY_LOAD_COOLDOWN_MS = 1500L;
+    public static final long LAZY_LOAD_ERROR_COOLDOWN_MS = 4000L;
+    public static final int LAZY_LOAD_PREFETCH_THRESHOLD = 4;
+
     public static final String STORAGE_INTERNAL = "internal";
     public static final String STORAGE_SDCARD = "sdcard";
 
@@ -332,5 +336,30 @@ public class AppSettings {
         if (effectiveWidth >= 640) return 4;
         if (effectiveWidth >= 480) return 3;
         return 2;
+    }
+
+    /** Guard anti-rate-limit untuk memicu auto-append halaman berikutnya saat scroll mendekati bawah. */
+    public static boolean canAutoTriggerNextPage(
+            boolean usesLazyLoad,
+            boolean isAppending,
+            boolean hasNextPage,
+            boolean inErrorState,
+            int lastVisibleItem,
+            int totalItemCount,
+            long nowUptimeMs,
+            long lastCompletedAtMs) {
+        if (!usesLazyLoad || isAppending || !hasNextPage || inErrorState || totalItemCount <= 0) {
+            return false;
+        }
+        int triggerIndex = Math.max(0, totalItemCount - LAZY_LOAD_PREFETCH_THRESHOLD);
+        if (lastVisibleItem < triggerIndex) {
+            return false;
+        }
+        return lastCompletedAtMs <= 0L || (nowUptimeMs - lastCompletedAtMs) >= LAZY_LOAD_COOLDOWN_MS;
+    }
+
+    /** Cooldown minimum setelah error/rate-limit sebelum retry manual diizinkan. */
+    public static boolean canRetryNextPage(long nowUptimeMs, long lastFailedAtMs) {
+        return lastFailedAtMs <= 0L || (nowUptimeMs - lastFailedAtMs) >= LAZY_LOAD_ERROR_COOLDOWN_MS;
     }
 }

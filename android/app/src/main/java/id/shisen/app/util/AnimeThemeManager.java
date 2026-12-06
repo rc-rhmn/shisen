@@ -1383,26 +1383,22 @@ public class AnimeThemeManager {
         return gd;
     }
 
-    /** Drawable dock navigasi bawah Mobile yang konsisten pada seluruh 5 tema warna. */
+    /** Drawable dedicated bottom navbar non-floating yang konsisten pada seluruh 5 tema warna. */
     public static Drawable createBottomDockDrawable(Context context) {
-        float d = density(context);
-        int accent = getPrimaryAccentColor(context);
-        int surface = getSurfaceColor(context);
         if (isMobileSaoEnabled()) {
-            return createPillDrawable(context, withAlpha(getSaoSurfaceColor(), 0xF2), getSaoHairlineColor(), 1f, 0f);
+            return new android.graphics.drawable.ColorDrawable(withAlpha(getSaoSurfaceColor(), 0xFA));
         }
         if (isLiquidGlassTheme(context)) {
-            return buildGlassLayer(
-                    22f * d,
-                    new int[]{0x8014223A, 0x660C1628},
-                    Math.max(2, Math.round(1.2f * d)),
-                    0x66FFFFFF
-            );
+            return new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{0xE8121E32, 0xF50A1220});
         }
         if (isTensuraTheme(context)) {
-            return createPillDrawable(context, 0xE607152E, withAlpha(accent, 0x66), 1.2f, 18f);
+            return new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{0xEE081834, 0xFA050E22});
         }
-        return createPillDrawable(context, withAlpha(surface, 0xEC), withAlpha(accent, 0x73), 1.3f, 20f);
+        return new android.graphics.drawable.ColorDrawable(withAlpha(getSurfaceColor(context), 0xF5));
     }
 
     public static Drawable createPageIndicatorDrawable(Context context) {

@@ -155,6 +155,10 @@
     <string name="swimlane_top_rated">Mejor Valorados</string>
     <string name="swimlane_airing_soon">Próximos Estrenos</string>
     <string name="swimlane_more_season">Más de la Temporada</string>
+    <string name="load_more_loading">Cargando página %d…</string>
+    <string name="load_more_tap">Cargar página %d ›</string>
+    <string name="load_more_retry">Error al cargar • Toca para reintentar</string>
+    <string name="load_more_end_top">Todo cargado (%d pág) • Arriba ↑</string>
     <string name="settings_section_lang">Ajustes de Idioma</string>
     <string name="settings_lang_in">🇮🇩 Indonesio</string>
     <string name="settings_lang_en">🇬🇧 Inglés</string>

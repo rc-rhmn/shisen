@@ -35,9 +35,24 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
     public static final int VIEW_TYPE_CARD_EDITORIAL = 3;
     public static final int VIEW_TYPE_CARD_COMPACT = 4;
     public static final int VIEW_TYPE_SWIMLANE = 5;
+    public static final int VIEW_TYPE_LOAD_MORE = 6;
+
+    public enum FooterState {
+        HIDDEN,
+        LOADING,
+        READY,
+        ERROR,
+        EXHAUSTED
+    }
 
     public interface OnSwimlaneMoreClickListener {
         void onSeeAll(String moreActionTag);
+    }
+
+    public interface OnLoadMoreFooterListener {
+        void onLoadMoreClick();
+        void onRetryClick();
+        void onScrollToTopClick();
     }
 
     public static class SwimlaneSection {
@@ -60,6 +75,9 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
     private String layoutMode = AppSettings.LAYOUT_ORIGINAL;
     private boolean swimlaneActive = false;
     private OnSwimlaneMoreClickListener swimlaneMoreClickListener;
+    private FooterState footerState = FooterState.HIDDEN;
+    private int footerPage = 1;
+    private OnLoadMoreFooterListener footerListener;
 
     public AnimeAdapter(Context context) {
         this.context = context;
@@ -136,20 +154,84 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         return true;
     }
 
+    public void setLoadMoreFooterState(FooterState state, int page, OnLoadMoreFooterListener listener) {
+        FooterState nextState = state != null ? state : FooterState.HIDDEN;
+        int nextPage = Math.max(1, page);
+        if (this.footerState == nextState && this.footerPage == nextPage && this.footerListener == listener) {
+            return;
+        }
+        boolean wasVisible = hasActiveFooter();
+        this.footerState = nextState;
+        this.footerPage = nextPage;
+        this.footerListener = listener;
+        boolean isVisible = hasActiveFooter();
+        if (!wasVisible && !isVisible) return;
+        notifyDataSetChanged();
+    }
+
+    public boolean hasActiveFooter() {
+        if (footerState == FooterState.HIDDEN) return false;
+        return swimlaneActive ? !swimlanes.isEmpty() : !items.isEmpty();
+    }
+
     public void appendData(List<Anime> newItems) {
+        appendData(newItems, 0);
+    }
+
+    /** Menambahkan item halaman lanjutan tanpa mengganti posisi scroll atau lane yang sudah tampil. */
+    public void appendData(List<Anime> newItems, int appendedPage) {
         if (newItems == null || newItems.isEmpty()) return;
+        List<Anime> deduped = filterOutExistingDuplicates(newItems);
+        if (deduped.isEmpty()) return;
+
         int startPos = items.size() + (heroAnime != null ? 1 : 0);
-        items.addAll(newItems);
+        items.addAll(deduped);
         if (swimlaneActive) {
-            rebuildSwimlanes();
+            appendToSwimlanes(deduped, appendedPage);
             notifyDataSetChanged();
             return;
         }
-        notifyItemRangeInserted(startPos, newItems.size());
+        if (hasActiveFooter()) {
+            notifyDataSetChanged();
+        } else {
+            notifyItemRangeInserted(startPos, deduped.size());
+        }
+    }
+
+    private List<Anime> filterOutExistingDuplicates(List<Anime> candidateList) {
+        List<Anime> filtered = new ArrayList<>(candidateList.size());
+        for (Anime c : candidateList) {
+            if (c == null) continue;
+            if (c.isHeader || !containsSameAnime(c)) {
+                filtered.add(c);
+            }
+        }
+        return filtered;
+    }
+
+    private boolean containsSameAnime(Anime target) {
+        if (target == null) return false;
+        if (isSameIdentity(heroAnime, target)) return true;
+        for (Anime existing : items) {
+            if (existing != null && !existing.isHeader && isSameIdentity(existing, target)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isSameIdentity(Anime a, Anime b) {
+        if (a == null || b == null) return false;
+        if (a.anilistId > 0 && b.anilistId > 0) return a.anilistId == b.anilistId;
+        if (a.id > 0 && b.id > 0) return a.id == b.id;
+        return a.slug != null && !a.slug.isEmpty() && a.slug.equals(b.slug);
     }
 
     @Override
     public int getItemViewType(int position) {
+        if (hasActiveFooter() && position == getItemCount() - 1) {
+            return VIEW_TYPE_LOAD_MORE;
+        }
         if (heroAnime != null && position == 0) {
             return VIEW_TYPE_HERO;
         }
@@ -177,6 +259,9 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         if (heroAnime != null) {
             count += 1;
         }
+        if (hasActiveFooter()) {
+            count += 1;
+        }
         return count;
     }
 
@@ -192,6 +277,9 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         } else if (viewType == VIEW_TYPE_SWIMLANE) {
             View view = LayoutInflater.from(context).inflate(R.layout.item_netflix_swimlane, parent, false);
             return new SwimlaneViewHolder(view, context, swimlanePool);
+        } else if (viewType == VIEW_TYPE_LOAD_MORE) {
+            View view = LayoutInflater.from(context).inflate(R.layout.item_load_more_footer, parent, false);
+            return new LoadMoreViewHolder(view);
         } else if (viewType == VIEW_TYPE_CARD_EDITORIAL) {
             View view = LayoutInflater.from(context).inflate(R.layout.item_anime_editorial, parent, false);
             return new AnimeViewHolder(view);
@@ -209,6 +297,8 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         int viewType = getItemViewType(position);
         if (viewType == VIEW_TYPE_HERO) {
             bindHero((HeroViewHolder) holder, heroAnime);
+        } else if (viewType == VIEW_TYPE_LOAD_MORE) {
+            bindLoadMoreFooter((LoadMoreViewHolder) holder);
         } else if (viewType == VIEW_TYPE_HEADER) {
             int actualPos = (heroAnime != null) ? position - 1 : position;
             if (actualPos >= 0 && actualPos < items.size()) {
@@ -356,6 +446,105 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
                     context.getString(R.string.swimlane_more_season),
                     new ArrayList<>(items.subList(splitIdx, items.size())),
                     "catalog"));
+        }
+    }
+
+    private void appendToSwimlanes(List<Anime> chunk, int appendedPage) {
+        if (!swimlaneActive || chunk == null || chunk.isEmpty()) return;
+        boolean hasHeaders = false;
+        for (Anime a : chunk) {
+            if (a != null && a.isHeader) {
+                hasHeaders = true;
+                break;
+            }
+        }
+        if (hasHeaders) {
+            String sectionTitle = swimlanes.isEmpty()
+                    ? context.getString(R.string.swimlane_highlights)
+                    : swimlanes.get(swimlanes.size() - 1).title;
+            List<Anime> bucket = new ArrayList<>();
+            for (Anime a : chunk) {
+                if (a == null) continue;
+                if (a.isHeader) {
+                    if (!bucket.isEmpty()) {
+                        appendOrMergeSwimlane(sectionTitle, bucket);
+                        bucket = new ArrayList<>();
+                    }
+                    sectionTitle = resolveHeaderTitle(a);
+                } else {
+                    bucket.add(a);
+                }
+            }
+            if (!bucket.isEmpty()) {
+                appendOrMergeSwimlane(sectionTitle, bucket);
+            }
+            return;
+        }
+        String label = appendedPage > 1
+                ? (context.getString(R.string.swimlane_more_season) + " · " + context.getString(R.string.page_indicator_format, appendedPage))
+                : context.getString(R.string.swimlane_more_season);
+        swimlanes.add(new SwimlaneSection(label, new ArrayList<>(chunk), "catalog"));
+    }
+
+    private void appendOrMergeSwimlane(String title, List<Anime> newBucket) {
+        if (!swimlanes.isEmpty()) {
+            SwimlaneSection last = swimlanes.get(swimlanes.size() - 1);
+            if (last.title != null && last.title.equals(title)) {
+                last.items.addAll(newBucket);
+                return;
+            }
+        }
+        swimlanes.add(new SwimlaneSection(title, new ArrayList<>(newBucket), null));
+    }
+
+    private void bindLoadMoreFooter(LoadMoreViewHolder holder) {
+        if (holder == null || holder.pill == null || holder.tvLabel == null) return;
+        int accent = id.shisen.app.util.AnimeThemeManager.getPrimaryAccentColor(context);
+        int bright = androidx.core.content.ContextCompat.getColor(context, R.color.text_frost_bright);
+        id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
+                holder.pill, id.shisen.app.util.AnimeThemeManager.createPageButtonDrawable(context));
+        if (holder.pbSpinner != null) {
+            holder.pbSpinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(accent));
+        }
+        switch (footerState) {
+            case LOADING:
+                if (holder.pbSpinner != null) holder.pbSpinner.setVisibility(View.VISIBLE);
+                holder.tvLabel.setText(context.getString(R.string.load_more_loading, footerPage + 1));
+                holder.tvLabel.setTextColor(accent);
+                holder.pill.setOnClickListener(null);
+                holder.pill.setClickable(false);
+                break;
+            case ERROR:
+                if (holder.pbSpinner != null) holder.pbSpinner.setVisibility(View.GONE);
+                holder.tvLabel.setText(R.string.load_more_retry);
+                holder.tvLabel.setTextColor(0xFFFCA5A5);
+                holder.pill.setClickable(true);
+                holder.pill.setOnClickListener(v -> {
+                    HapticHelper.performClick(v);
+                    if (footerListener != null) footerListener.onRetryClick();
+                });
+                break;
+            case EXHAUSTED:
+                if (holder.pbSpinner != null) holder.pbSpinner.setVisibility(View.GONE);
+                holder.tvLabel.setText(context.getString(R.string.load_more_end_top, footerPage));
+                holder.tvLabel.setTextColor(bright);
+                holder.pill.setClickable(true);
+                holder.pill.setOnClickListener(v -> {
+                    HapticHelper.performClick(v);
+                    if (footerListener != null) footerListener.onScrollToTopClick();
+                });
+                break;
+            case READY:
+            default:
+                if (holder.pbSpinner != null) holder.pbSpinner.setVisibility(View.GONE);
+                holder.tvLabel.setText(context.getString(R.string.load_more_tap, footerPage + 1));
+                holder.tvLabel.setTextColor(accent);
+                holder.pill.setClickable(true);
+                holder.pill.setOnClickListener(v -> {
+                    HapticHelper.performClick(v);
+                    if (footerListener != null) footerListener.onLoadMoreClick();
+                });
+                break;
         }
     }
 
@@ -816,6 +1005,19 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             } else {
                 holder.tvEditorialGenres.setVisibility(View.GONE);
             }
+        }
+    }
+
+    public static class LoadMoreViewHolder extends RecyclerView.ViewHolder {
+        View pill;
+        android.widget.ProgressBar pbSpinner;
+        TextView tvLabel;
+
+        public LoadMoreViewHolder(@NonNull View itemView) {
+            super(itemView);
+            pill = itemView.findViewById(R.id.layout_load_more_pill);
+            pbSpinner = itemView.findViewById(R.id.pb_load_more);
+            tvLabel = itemView.findViewById(R.id.tv_load_more_label);
         }
     }
 

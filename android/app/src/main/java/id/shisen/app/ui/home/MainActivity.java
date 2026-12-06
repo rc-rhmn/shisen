@@ -147,7 +147,31 @@ public class MainActivity extends AppCompatActivity {
     private int lastPaginationPageSize = 35;
     private boolean lastPaginationHasNext = false;
     private boolean lastPaginationVisible = false;
+    private int feedRequestToken = 0;
+    private boolean isAppendingPage = false;
+    private boolean lastAppendError = false;
+    private long lastAppendCompletedAtMs = 0L;
+    private long lastAppendFailedAtMs = 0L;
     private int lastBoundOrientation = -1;
+
+    private final AnimeAdapter.OnLoadMoreFooterListener loadMoreFooterListener = new AnimeAdapter.OnLoadMoreFooterListener() {
+        @Override
+        public void onLoadMoreClick() {
+            requestManualNextPageAppend(false);
+        }
+
+        @Override
+        public void onRetryClick() {
+            requestManualNextPageAppend(true);
+        }
+
+        @Override
+        public void onScrollToTopClick() {
+            if (rvGrid != null) {
+                rvGrid.smoothScrollToPosition(0);
+            }
+        }
+    };
 
     private MainTab currentTab = MainTab.MUSIM;
     private boolean isSearchExpanded = false;
@@ -612,6 +636,11 @@ public class MainActivity extends AppCompatActivity {
         if (deviceNav != null) {
             deviceNav.updateNavigationChrome();
         }
+        if (lastPaginationVisible && currentTab != MainTab.PENGATURAN && currentTab != MainTab.JADWAL) {
+            updatePaginationUI(lastPaginationCount, lastPaginationPageSize, lastPaginationHasNext);
+        } else {
+            syncPaginationChrome(false);
+        }
         if (layoutMainRoot != null) {
             layoutMainRoot.requestApplyInsets();
         }
@@ -751,14 +780,17 @@ public class MainActivity extends AppCompatActivity {
                 deviceNav.applyInsets(topInset, bottomInset, leftInset, rightInset, density);
             }
 
+            boolean usesDedicatedBottomNav = !hasSidebar && AppSettings.usesBottomDockNavigation(this);
             if (rvGrid != null) {
-                int basePaddingBottom = (int) ((hasSidebar ? 18
-                        : (AppSettings.usesBottomDockNavigation(this) ? 92 : 80)) * density);
+                int basePaddingBottom = (int) ((hasSidebar ? 18 : (usesDedicatedBottomNav ? 16 : 80)) * density);
+                int finalBottom = usesDedicatedBottomNav ? basePaddingBottom : (basePaddingBottom + bottomInset);
                 int basePaddingH = (int) (2 * density);
-                rvGrid.setPadding((hasSidebar ? 0 : leftInset) + basePaddingH, rvGrid.getPaddingTop(), rightInset + basePaddingH, basePaddingBottom + bottomInset);
+                rvGrid.setPadding((hasSidebar ? 0 : leftInset) + basePaddingH, rvGrid.getPaddingTop(), rightInset + basePaddingH, finalBottom);
             }
             if (scrollSettingsView != null && !id.shisen.app.ui.player.PlayerKeys.isTv()) {
-                int settingsBottom = (int) ((hasSidebar ? 24 : (AppSettings.usesBottomDockNavigation(this) ? 98 : 84)) * density) + bottomInset;
+                int settingsBottom = usesDedicatedBottomNav
+                        ? (int) (20 * density)
+                        : ((int) ((hasSidebar ? 24 : 84) * density) + bottomInset);
                 scrollSettingsView.setPadding(
                         scrollSettingsView.getPaddingLeft(),
                         scrollSettingsView.getPaddingTop(),
@@ -792,8 +824,9 @@ public class MainActivity extends AppCompatActivity {
                 int type = gridAdapter.getItemViewType(position);
                 if (type == AnimeAdapter.VIEW_TYPE_HERO
                         || type == AnimeAdapter.VIEW_TYPE_HEADER
-                        || type == AnimeAdapter.VIEW_TYPE_SWIMLANE) {
-                    return glm.getSpanCount(); // Spans full columns for Hero Spotlight, Headers, & Swimlanes
+                        || type == AnimeAdapter.VIEW_TYPE_SWIMLANE
+                        || type == AnimeAdapter.VIEW_TYPE_LOAD_MORE) {
+                    return glm.getSpanCount(); // Spans full columns for Hero, Headers, Swimlanes, & Footer
                 }
                 return 1;
             }
@@ -801,11 +834,17 @@ public class MainActivity extends AppCompatActivity {
         rvGrid.setLayoutManager(glm);
         rvGrid.setAdapter(gridAdapter);
 
-        // Auto-Fold pagination on scroll, auto-expand on idle
+        // Endless Lazy Load (3 alt layout Mobile Portrait) / Auto-Fold pagination (Original)
         rvGrid.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
                 super.onScrollStateChanged(recyclerView, newState);
+                if (isLazyLoadMode()) {
+                    if (newState == RecyclerView.SCROLL_STATE_IDLE) {
+                        maybeTriggerLazyLoad();
+                    }
+                    return;
+                }
                 if (layoutPagination == null || layoutPagination.getVisibility() != View.VISIBLE) return;
 
                 if (newState == RecyclerView.SCROLL_STATE_DRAGGING || newState == RecyclerView.SCROLL_STATE_SETTLING) {
@@ -820,6 +859,12 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
                 super.onScrolled(recyclerView, dx, dy);
+                if (isLazyLoadMode()) {
+                    if (dy > 0) {
+                        maybeTriggerLazyLoad();
+                    }
+                    return;
+                }
                 if (layoutPagination == null || layoutPagination.getVisibility() != View.VISIBLE) return;
 
                 if (Math.abs(dy) > 6 && !isPaginationFolded) {
@@ -1895,7 +1940,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setPaginationFolded(boolean folded) {
-        if (id.shisen.app.ui.player.PlayerKeys.isTv() || findViewById(R.id.layout_tv_side_rail) != null) {
+        if (isLazyLoadMode() || id.shisen.app.ui.player.PlayerKeys.isTv() || findViewById(R.id.layout_tv_side_rail) != null) {
             return;
         }
         if (isPaginationFolded == folded || layoutPagination == null || layoutPagination.getVisibility() != View.VISIBLE) {
@@ -1938,6 +1983,97 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private boolean isLazyLoadMode() {
+        return deviceNav != null && deviceNav.isUsingBottomDock();
+    }
+
+    private void syncPaginationChrome(boolean hasNextPage) {
+        if (gridAdapter == null) return;
+        if (!isLazyLoadMode()) {
+            gridAdapter.setLoadMoreFooterState(AnimeAdapter.FooterState.HIDDEN, currentPage, null);
+            return;
+        }
+        if (layoutPagination != null) {
+            layoutPagination.setVisibility(View.GONE);
+        }
+        if (currentTab == MainTab.JADWAL || currentTab == MainTab.PENGATURAN) {
+            gridAdapter.setLoadMoreFooterState(AnimeAdapter.FooterState.HIDDEN, currentPage, loadMoreFooterListener);
+            return;
+        }
+        if (isAppendingPage) {
+            gridAdapter.setLoadMoreFooterState(AnimeAdapter.FooterState.LOADING, currentPage, loadMoreFooterListener);
+        } else if (lastAppendError) {
+            gridAdapter.setLoadMoreFooterState(AnimeAdapter.FooterState.ERROR, currentPage, loadMoreFooterListener);
+        } else if (hasNextPage) {
+            gridAdapter.setLoadMoreFooterState(AnimeAdapter.FooterState.READY, currentPage, loadMoreFooterListener);
+        } else if (currentPage > 1) {
+            gridAdapter.setLoadMoreFooterState(AnimeAdapter.FooterState.EXHAUSTED, currentPage, loadMoreFooterListener);
+        } else {
+            gridAdapter.setLoadMoreFooterState(AnimeAdapter.FooterState.HIDDEN, currentPage, loadMoreFooterListener);
+        }
+    }
+
+    private void maybeTriggerLazyLoad() {
+        if (!isLazyLoadMode() || currentTab == MainTab.JADWAL || currentTab == MainTab.PENGATURAN) return;
+        if (rvGrid == null || !(rvGrid.getLayoutManager() instanceof GridLayoutManager) || gridAdapter == null) return;
+        GridLayoutManager glm = (GridLayoutManager) rvGrid.getLayoutManager();
+        int lastVisible = glm.findLastVisibleItemPosition();
+        int totalCount = gridAdapter.getItemCount();
+        long nowMs = android.os.SystemClock.uptimeMillis();
+        if (AppSettings.canAutoTriggerNextPage(
+                true,
+                isAppendingPage,
+                lastPaginationHasNext,
+                lastAppendError,
+                lastVisible,
+                totalCount,
+                nowMs,
+                lastAppendCompletedAtMs)) {
+            startNextPageAppend();
+        }
+    }
+
+    private void requestManualNextPageAppend(boolean isRetry) {
+        if (!isLazyLoadMode() || isAppendingPage || !lastPaginationHasNext) return;
+        long nowMs = android.os.SystemClock.uptimeMillis();
+        if (isRetry && !AppSettings.canRetryNextPage(nowMs, lastAppendFailedAtMs)) {
+            return;
+        }
+        lastAppendError = false;
+        startNextPageAppend();
+    }
+
+    private void startNextPageAppend() {
+        final int targetPage = currentPage + 1;
+        final int expectedToken = feedRequestToken;
+        final String searchQuery = etSearch != null ? etSearch.getText().toString().trim() : "";
+        final String nextCacheKey = getCacheKeyForPage(targetPage);
+
+        if (!searchQuery.isEmpty() && !AppSettings.isSafeQuery(this, searchQuery)) {
+            lastPaginationHasNext = false;
+            syncPaginationChrome(false);
+            return;
+        }
+
+        isAppendingPage = true;
+        lastAppendError = false;
+
+        if (nextCacheKey != null) {
+            FeedCache.CachePayload cached = FeedCache.getInstance(this).getImmediate(nextCacheKey);
+            if (cached != null && !cached.items.isEmpty() && !FeedCache.isRevalidationNeeded(cached)) {
+                handlePagedSuccess(
+                        expectedToken, true, targetPage, nextCacheKey,
+                        cached.items, cached.hasNextPage,
+                        currentTab == MainTab.MUSIM ? 35 : 40,
+                        "", "", true);
+                return;
+            }
+        }
+
+        syncPaginationChrome(lastPaginationHasNext);
+        dispatchFeedFetch(targetPage, nextCacheKey, false, expectedToken, true);
+    }
+
     private void updatePaginationUI(int currentCount, int pageSize) {
         updatePaginationUI(currentCount, pageSize, currentCount >= pageSize);
     }
@@ -1947,6 +2083,11 @@ public class MainActivity extends AppCompatActivity {
         lastPaginationPageSize = pageSize;
         lastPaginationHasNext = hasNextPage;
         lastPaginationVisible = true;
+        if (isLazyLoadMode()) {
+            syncPaginationChrome(hasNextPage);
+            return;
+        }
+        syncPaginationChrome(false);
         if (layoutPagination == null) return;
         mainHandler.removeCallbacks(expandPaginationRunnable);
         isPaginationFolded = false;
@@ -1987,22 +2128,26 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private String getCurrentCacheKey() {
+        return getCacheKeyForPage(currentPage);
+    }
+
+    private String getCacheKeyForPage(int page) {
         String safeSuffix = "_safe" + (AppSettings.isSafeMode(this) ? 1 : 0);
         String searchQuery = etSearch.getText().toString().trim();
         if (!searchQuery.isEmpty()) {
-            return "feed_search_" + searchQuery.toLowerCase(Locale.US).trim() + "_p" + currentPage + safeSuffix;
+            return "feed_search_" + searchQuery.toLowerCase(Locale.US).trim() + "_p" + page + safeSuffix;
         }
         if (currentTab == MainTab.MUSIM) {
-            return "feed_musim_p" + currentPage + safeSuffix;
+            return "feed_musim_p" + page + safeSuffix;
         } else if (currentTab == MainTab.AIRING) {
-            return "feed_airing_" + selectedAiringLane + "_p" + currentPage + safeSuffix;
+            return "feed_airing_" + selectedAiringLane + "_p" + page + safeSuffix;
         } else if (currentTab == MainTab.JADWAL) {
             return "feed_jadwal_" + selectedDayOfWeek + safeSuffix;
         } else if (currentTab == MainTab.KATALOG) {
             return "feed_katalog_" + filterCatalogSort + "_" + filterCatalogYear + "_" + filterCatalogSeason +
-                    "_" + filterCatalogMonth + "_" + filterCatalogType + "_" + filterCatalogStatus + "_p" + currentPage + safeSuffix;
+                    "_" + filterCatalogMonth + "_" + filterCatalogType + "_" + filterCatalogStatus + "_p" + page + safeSuffix;
         } else if (currentTab == MainTab.GENRE) {
-            return "feed_genre_" + selectedGenre + "_p" + currentPage + safeSuffix;
+            return "feed_genre_" + selectedGenre + "_p" + page + safeSuffix;
         }
         return null;
     }
@@ -2027,6 +2172,7 @@ public class MainActivity extends AppCompatActivity {
             } else {
                 lastPaginationVisible = false;
                 if (layoutPagination != null) layoutPagination.setVisibility(View.GONE);
+                syncPaginationChrome(false);
             }
             applyPendingTvFocus(true);
         } else {
@@ -2036,15 +2182,25 @@ public class MainActivity extends AppCompatActivity {
             tvEmptyTitle.setText(R.string.empty_no_data_title);
             tvEmptyDesc.setText(R.string.empty_no_data_desc);
             if (layoutPagination != null) layoutPagination.setVisibility(View.GONE);
+            syncPaginationChrome(false);
             applyPendingTvFocus(false);
         }
     }
 
     private void loadCurrentFeed() {
+        feedRequestToken++;
+        isAppendingPage = false;
+        lastAppendError = false;
+        if (currentPage == 1) {
+            lastAppendCompletedAtMs = 0L;
+            lastPaginationHasNext = false;
+        }
+
         if (currentTab == MainTab.PENGATURAN) {
             setLoading(false);
             if (swipeRefresh != null) swipeRefresh.setVisibility(View.GONE);
             if (layoutPagination != null) layoutPagination.setVisibility(View.GONE);
+            syncPaginationChrome(false);
             if (scrollSubFilters != null) scrollSubFilters.setVisibility(View.GONE);
             if (layoutContextualBar != null) layoutContextualBar.setVisibility(View.GONE);
             if (scrollSettingsView != null) scrollSettingsView.setVisibility(View.VISIBLE);
@@ -2084,179 +2240,144 @@ public class MainActivity extends AppCompatActivity {
         if (!hasStaleData) {
             setLoading(true);
         }
+        dispatchFeedFetch(currentPage, cacheKey, hasStaleData, feedRequestToken, false);
+    }
+
+    private void dispatchFeedFetch(int targetPage, String cacheKey, boolean hasStaleData, int expectedToken, boolean isAppend) {
+        String searchQuery = etSearch != null ? etSearch.getText().toString().trim() : "";
+        if (!searchQuery.isEmpty()) {
+            AniListClient.search(searchQuery, targetPage, 40,
+                    createPagedCallback(getString(R.string.error_search_failed), false, 40, cacheKey, hasStaleData, expectedToken, isAppend, targetPage));
+            return;
+        }
 
         if (currentTab == MainTab.MUSIM) {
-            layoutContextualBar.setVisibility(View.GONE);
-            // BERANDA: Anime yang tayang pada musim saat ini (Current Season Airing)
-            AniListClient.getCurrentSeasonAiring(currentPage, 35, new AniListClient.PagedCallback<List<Anime>>() {
-                @Override
-                public void onSuccess(List<Anime> rawResult, boolean hasNextPage, int total) {
-                    // Simpan data mentah sebelum filter Safe Mode agar toggle Safe Mode tidak meracuni cache
-                    if (cacheKey != null && rawResult != null && !rawResult.isEmpty()) {
-                        FeedCache.getInstance(MainActivity.this).put(cacheKey, rawResult, hasNextPage, total);
-                    }
-                    final List<Anime> result = AppSettings.filterSafe(MainActivity.this, rawResult);
-                    mainHandler.post(() -> {
-                        setLoading(false);
-                        syncAdapterLayoutMode(false);
-                        if (result != null && !result.isEmpty()) {
-                            layoutEmpty.setVisibility(View.GONE);
-                            rvGrid.setVisibility(View.VISIBLE);
+            if (!isAppend) layoutContextualBar.setVisibility(View.GONE);
+            AniListClient.getCurrentSeasonAiring(targetPage, 35,
+                    createPagedCallback(getString(R.string.error_load_season, ""), true, 35, cacheKey, hasStaleData, expectedToken, isAppend, targetPage));
+            return;
+        }
 
-                            if (currentPage == 1) {
-                                Anime hero = result.get(0);
-                                List<Anime> gridList = (result.size() > 1) ? result.subList(1, result.size()) : new ArrayList<>();
-                                gridAdapter.updateFeed(hero, gridList);
-                            } else {
-                                gridAdapter.updateFeed(null, result);
-                            }
-                            if (!hasStaleData) {
-                                rvGrid.scrollToPosition(0);
-                            }
-                            updatePaginationUI(result.size(), 35, hasNextPage);
-                            applyPendingTvFocus(true);
-                        } else {
-                            if (currentPage > 1) {
-                                currentPage--;
-                                Toast.makeText(MainActivity.this, R.string.toast_last_page, Toast.LENGTH_SHORT).show();
-                                updatePaginationUI(0, 35, false);
-                            } else if (!hasStaleData) {
-                                gridAdapter.updateFeed(null, new ArrayList<>());
-                                layoutEmpty.setVisibility(View.VISIBLE);
-                                if (layoutPagination != null) layoutPagination.setVisibility(View.GONE);
-                                applyPendingTvFocus(false);
-                            }
-                        }
-                    });
-                }
-
-                @Override
-                public void onError(Throwable t) {
-                    mainHandler.post(() -> {
-                        setLoading(false);
-                        if (!hasStaleData) {
-                            Toast.makeText(MainActivity.this, getString(R.string.error_load_season, t.getMessage()), Toast.LENGTH_SHORT).show();
-                            applyPendingTvFocus(false);
-                        }
-                    });
-                }
-            });
-
-        } else {
-            switch (currentTab) {
-                case AIRING:
-                    layoutContextualBar.setVisibility(View.GONE);
-                    // MASIH TAYANG: Dual-Lane (Anime musiman berjalan + serial panjang berkelanjutan)
-                    AniListClient.getMasihTayangDualLane(currentPage, 35, selectedAiringLane, createPagedCallback(getString(R.string.error_load_airing), 35, cacheKey, hasStaleData));
-                    break;
-                case JADWAL:
+        switch (currentTab) {
+            case AIRING:
+                if (!isAppend) layoutContextualBar.setVisibility(View.GONE);
+                AniListClient.getMasihTayangDualLane(targetPage, 35, selectedAiringLane,
+                        createPagedCallback(getString(R.string.error_load_airing), false, 35, cacheKey, hasStaleData, expectedToken, isAppend, targetPage));
+                break;
+            case JADWAL:
+                if (!isAppend) {
                     layoutContextualBar.setVisibility(View.GONE);
                     if (layoutPagination != null) layoutPagination.setVisibility(View.GONE);
+                    syncPaginationChrome(false);
                     AniListClient.getSchedule(selectedDayOfWeek, createCallback(getString(R.string.error_load_schedule), 100, cacheKey, hasStaleData));
-                    break;
-                case RIWAYAT:
-                    new Thread(() -> {
-                        List<Anime> history = MenatapDatabase.getInstance(this).getHistoryList();
-                        FeedCache.getInstance(this).hydrateAnimeList(history);
-                        int total = history.size();
-                        int pageSize = 40;
-                        int fromIndex = (currentPage - 1) * pageSize;
-                        List<Anime> pagedList = new ArrayList<>();
-                        if (fromIndex < total) {
-                            int toIndex = Math.min(fromIndex + pageSize, total);
-                            pagedList = history.subList(fromIndex, toIndex);
-                        }
-                        final List<Anime> finalPagedList = pagedList;
+                }
+                break;
+            case RIWAYAT:
+                new Thread(() -> {
+                    List<Anime> history = MenatapDatabase.getInstance(this).getHistoryList();
+                    FeedCache.getInstance(this).hydrateAnimeList(history);
+                    int total = history.size();
+                    int pageSize = 40;
+                    int fromIndex = (targetPage - 1) * pageSize;
+                    List<Anime> pagedList = new ArrayList<>();
+                    if (fromIndex < total) {
+                        int toIndex = Math.min(fromIndex + pageSize, total);
+                        pagedList = history.subList(fromIndex, toIndex);
+                    }
+                    final List<Anime> finalPagedList = pagedList;
+                    if (!isAppend) {
                         mainHandler.post(() -> {
+                            if (expectedToken != feedRequestToken) return;
                             layoutContextualBar.setVisibility(View.VISIBLE);
                             tvContextualTitle.setText(getString(R.string.label_history_title, total));
                             btnClearHistoryAll.setVisibility(history.isEmpty() ? View.GONE : View.VISIBLE);
                         });
-                        boolean hasNextPage = (fromIndex + pageSize) < total;
-                        displayResults(finalPagedList, getString(R.string.label_empty_history_title), getString(R.string.label_empty_history_desc), pageSize, hasNextPage, false);
-                        if (total <= pageSize) {
-                            mainHandler.post(() -> {
-                                if (layoutPagination != null) layoutPagination.setVisibility(View.GONE);
-                            });
-                        }
-                    }).start();
-                    break;
-                case FAVORIT:
-                    new Thread(() -> {
-                        List<Anime> bookmarks = MenatapDatabase.getInstance(this).getBookmarkList();
-                        FeedCache.getInstance(this).hydrateAnimeList(bookmarks);
-                        int total = bookmarks.size();
-                        int pageSize = 40;
-                        int fromIndex = (currentPage - 1) * pageSize;
-                        List<Anime> pagedList = new ArrayList<>();
-                        if (fromIndex < total) {
-                            int toIndex = Math.min(fromIndex + pageSize, total);
-                            pagedList = bookmarks.subList(fromIndex, toIndex);
-                        }
-                        final List<Anime> finalPagedList = pagedList;
+                    }
+                    boolean hasNextPage = (fromIndex + pageSize) < total;
+                    handlePagedSuccess(expectedToken, isAppend, targetPage, null, finalPagedList, hasNextPage, pageSize,
+                            getString(R.string.label_empty_history_title), getString(R.string.label_empty_history_desc), false);
+                }).start();
+                break;
+            case FAVORIT:
+                new Thread(() -> {
+                    List<Anime> bookmarks = MenatapDatabase.getInstance(this).getBookmarkList();
+                    FeedCache.getInstance(this).hydrateAnimeList(bookmarks);
+                    int total = bookmarks.size();
+                    int pageSize = 40;
+                    int fromIndex = (targetPage - 1) * pageSize;
+                    List<Anime> pagedList = new ArrayList<>();
+                    if (fromIndex < total) {
+                        int toIndex = Math.min(fromIndex + pageSize, total);
+                        pagedList = bookmarks.subList(fromIndex, toIndex);
+                    }
+                    final List<Anime> finalPagedList = pagedList;
+                    if (!isAppend) {
                         mainHandler.post(() -> {
+                            if (expectedToken != feedRequestToken) return;
                             layoutContextualBar.setVisibility(View.VISIBLE);
                             tvContextualTitle.setText(getString(R.string.label_favorites_title, total));
                             btnClearHistoryAll.setVisibility(View.GONE);
                         });
-                        boolean hasNextPage = (fromIndex + pageSize) < total;
-                        displayResults(finalPagedList, getString(R.string.label_empty_favorites_title), getString(R.string.label_empty_favorites_desc), pageSize, hasNextPage, false);
-                        if (total <= pageSize) {
-                            mainHandler.post(() -> {
-                                if (layoutPagination != null) layoutPagination.setVisibility(View.GONE);
-                            });
-                        }
-                    }).start();
-                    break;
-                case KATALOG:
+                    }
+                    boolean hasNextPage = (fromIndex + pageSize) < total;
+                    handlePagedSuccess(expectedToken, isAppend, targetPage, null, finalPagedList, hasNextPage, pageSize,
+                            getString(R.string.label_empty_favorites_title), getString(R.string.label_empty_favorites_desc), false);
+                }).start();
+                break;
+            case KATALOG:
+                if (!isAppend) {
                     layoutContextualBar.setVisibility(View.VISIBLE);
                     tvContextualTitle.setText(getCatalogFilterSummary());
                     btnClearHistoryAll.setText(isCatalogFilterActive() ? getString(R.string.action_reset) : getString(R.string.action_filter));
                     btnClearHistoryAll.setVisibility(View.VISIBLE);
-                    AniListClient.getCatalogCrossFiltered(
-                            filterCatalogSort, filterCatalogYear, filterCatalogSeason, filterCatalogMonth,
-                            filterCatalogType, filterCatalogStatus, currentPage, 40,
-                            createPagedCallback(getString(R.string.error_load_catalog), 40, cacheKey, hasStaleData)
-                    );
-                    break;
-                case GENRE:
+                }
+                AniListClient.getCatalogCrossFiltered(
+                        filterCatalogSort, filterCatalogYear, filterCatalogSeason, filterCatalogMonth,
+                        filterCatalogType, filterCatalogStatus, targetPage, 40,
+                        createPagedCallback(getString(R.string.error_load_catalog), false, 40, cacheKey, hasStaleData, expectedToken, isAppend, targetPage)
+                );
+                break;
+            case GENRE:
+                if (!isAppend) {
                     layoutContextualBar.setVisibility(View.VISIBLE);
                     tvContextualTitle.setText(getString(R.string.label_genre_title, selectedGenre.toUpperCase(Locale.US)));
                     btnClearHistoryAll.setText(R.string.action_select_genre);
                     btnClearHistoryAll.setVisibility(View.VISIBLE);
-                    if (!AppSettings.isSafeQuery(this, selectedGenre)) {
-                        setLoading(false);
-                        displayResults(new ArrayList<>(), getString(R.string.empty_safemode_title), getString(R.string.empty_safemode_desc), 40, false, false);
-                        break;
-                    }
-                    AniListClient.getByGenre(selectedGenre, currentPage, 40, new AniListClient.PagedCallback<List<Anime>>() {
-                        @Override
-                        public void onSuccess(List<Anime> result, boolean hasNextPage, int total) {
-                            if (result != null && !result.isEmpty()) {
-                                if (cacheKey != null) {
-                                    FeedCache.getInstance(MainActivity.this).put(cacheKey, result, hasNextPage, total);
-                                }
-                                displayResults(result, getString(R.string.empty_no_data_title), getString(R.string.empty_no_data_desc), 40, hasNextPage, hasStaleData);
-                            } else {
-                                // Fallback ke HiAnime untuk genre katalog Tatap yang tidak ada di AniList
-                                browseGenreHiAnime(selectedGenre, currentPage, cacheKey, hasStaleData);
+                }
+                if (!AppSettings.isSafeQuery(this, selectedGenre)) {
+                    setLoading(false);
+                    handlePagedSuccess(expectedToken, isAppend, targetPage, null, new ArrayList<>(), false, 40,
+                            getString(R.string.empty_safemode_title), getString(R.string.empty_safemode_desc), false);
+                    break;
+                }
+                AniListClient.getByGenre(selectedGenre, targetPage, 40, new AniListClient.PagedCallback<List<Anime>>() {
+                    @Override
+                    public void onSuccess(List<Anime> result, boolean hasNextPage, int total) {
+                        if (result != null && !result.isEmpty()) {
+                            if (cacheKey != null) {
+                                FeedCache.getInstance(MainActivity.this).put(cacheKey, result, hasNextPage, total);
                             }
+                            handlePagedSuccess(expectedToken, isAppend, targetPage, cacheKey, result, hasNextPage, 40,
+                                    getString(R.string.empty_no_data_title), getString(R.string.empty_no_data_desc), hasStaleData);
+                        } else {
+                            browseGenreHiAnime(selectedGenre, targetPage, cacheKey, hasStaleData, expectedToken, isAppend);
                         }
+                    }
 
-                        @Override
-                        public void onError(Throwable t) {
-                            browseGenreHiAnime(selectedGenre, currentPage, cacheKey, hasStaleData);
-                        }
-                    });
-                    break;
-                default:
-                    break;
-            }
+                    @Override
+                    public void onError(Throwable t) {
+                        browseGenreHiAnime(selectedGenre, targetPage, cacheKey, hasStaleData, expectedToken, isAppend);
+                    }
+                });
+                break;
+            default:
+                break;
         }
     }
 
-    private void browseGenreHiAnime(String genre, int page, String cacheKey, boolean hasStaleData) {
-        AniListClient.Callback<List<Anime>> cb = createCallback(getString(R.string.error_load_genre, genre), 40, cacheKey, hasStaleData);
+    private void browseGenreHiAnime(String genre, int page, String cacheKey, boolean hasStaleData, int expectedToken, boolean isAppend) {
+        AniListClient.Callback<List<Anime>> cb = createCallback(
+                getString(R.string.error_load_genre, genre), 40, cacheKey, hasStaleData, expectedToken, isAppend, page);
         HiAnimeClient.browseByGenre(getGenreSlug(genre), page, new HiAnimeClient.Callback<List<Anime>>() {
             @Override
             public void onSuccess(List<Anime> result) {
@@ -2282,6 +2403,11 @@ public class MainActivity extends AppCompatActivity {
 
     private void performSearch(String query) {
         currentPage = 1;
+        feedRequestToken++;
+        isAppendingPage = false;
+        lastAppendError = false;
+        lastAppendCompletedAtMs = 0L;
+        lastPaginationHasNext = false;
         performSearch(query, currentPage);
     }
 
@@ -2324,7 +2450,8 @@ public class MainActivity extends AppCompatActivity {
         if (page == 1) {
             searchDualSource(query, cacheKey, hasStaleData);
         } else {
-            AniListClient.search(query, page, 40, createPagedCallback(getString(R.string.error_search_failed), 40, cacheKey, hasStaleData));
+            AniListClient.search(query, page, 40,
+                    createPagedCallback(getString(R.string.error_search_failed), false, 40, cacheKey, hasStaleData, feedRequestToken, false, page));
         }
     }
 
@@ -2433,48 +2560,100 @@ public class MainActivity extends AppCompatActivity {
         return raw.toLowerCase(Locale.US).replaceAll("[^a-z0-9]", "");
     }
 
-    private AniListClient.PagedCallback<List<Anime>> createPagedCallback(String errorPrefix, int pageSize, String cacheKey, boolean hasStaleData) {
+    private AniListClient.PagedCallback<List<Anime>> createPagedCallback(
+            String errorPrefix, boolean isSeasonFormat, int pageSize, String cacheKey, boolean hasStaleData,
+            int expectedToken, boolean isAppend, int targetPage) {
         return new AniListClient.PagedCallback<List<Anime>>() {
             @Override
             public void onSuccess(List<Anime> result, boolean hasNextPage, int total) {
                 if (cacheKey != null && result != null && !result.isEmpty()) {
                     FeedCache.getInstance(MainActivity.this).put(cacheKey, result, hasNextPage, total);
                 }
-                displayResults(result, getString(R.string.empty_no_data_title), getString(R.string.empty_no_data_desc), pageSize, hasNextPage, hasStaleData);
+                handlePagedSuccess(expectedToken, isAppend, targetPage, cacheKey, result, hasNextPage, pageSize,
+                        getString(R.string.empty_no_data_title), getString(R.string.empty_no_data_desc), hasStaleData);
             }
 
             @Override
             public void onError(Throwable t) {
-                mainHandler.post(() -> {
-                    setLoading(false);
-                    if (!hasStaleData) {
-                        Toast.makeText(MainActivity.this, errorPrefix + ": " + t.getMessage(), Toast.LENGTH_SHORT).show();
-                    }
-                });
+                String msg = isSeasonFormat
+                        ? getString(R.string.error_load_season, t.getMessage())
+                        : (errorPrefix + ": " + t.getMessage());
+                handlePagedError(expectedToken, isAppend, msg, hasStaleData);
             }
         };
     }
 
     private AniListClient.Callback<List<Anime>> createCallback(String errorPrefix, int pageSize, String cacheKey, boolean hasStaleData) {
+        return createCallback(errorPrefix, pageSize, cacheKey, hasStaleData, feedRequestToken, false, currentPage);
+    }
+
+    private AniListClient.Callback<List<Anime>> createCallback(
+            String errorPrefix, int pageSize, String cacheKey, boolean hasStaleData,
+            int expectedToken, boolean isAppend, int targetPage) {
         return new AniListClient.Callback<List<Anime>>() {
             @Override
             public void onSuccess(List<Anime> result) {
+                boolean hasNext = result != null && result.size() >= pageSize;
                 if (cacheKey != null && result != null && !result.isEmpty()) {
-                    FeedCache.getInstance(MainActivity.this).put(cacheKey, result, result.size() >= pageSize, result.size());
+                    FeedCache.getInstance(MainActivity.this).put(cacheKey, result, hasNext, result.size());
                 }
-                displayResults(result, getString(R.string.empty_no_data_title), getString(R.string.empty_no_data_desc), pageSize, result != null && result.size() >= pageSize, hasStaleData);
+                handlePagedSuccess(expectedToken, isAppend, targetPage, cacheKey, result, hasNext, pageSize,
+                        getString(R.string.empty_no_data_title), getString(R.string.empty_no_data_desc), hasStaleData);
             }
 
             @Override
             public void onError(Throwable t) {
-                mainHandler.post(() -> {
-                    setLoading(false);
-                    if (!hasStaleData) {
-                        Toast.makeText(MainActivity.this, errorPrefix + ": " + t.getMessage(), Toast.LENGTH_SHORT).show();
-                    }
-                });
+                handlePagedError(expectedToken, isAppend, errorPrefix + ": " + t.getMessage(), hasStaleData);
             }
         };
+    }
+
+    private void handlePagedSuccess(
+            int expectedToken, boolean isAppend, int targetPage, String cacheKey,
+            List<Anime> rawResult, boolean hasNextPage, int pageSize,
+            String emptyTitle, String emptyDesc, boolean hasStaleData) {
+        if (!isAppend) {
+            final List<Anime> list = AppSettings.filterSafe(this, rawResult);
+            mainHandler.post(() -> {
+                if (expectedToken != feedRequestToken) return;
+                lastAppendCompletedAtMs = android.os.SystemClock.uptimeMillis();
+                displayResultsPreFiltered(list, emptyTitle, emptyDesc, pageSize, hasNextPage, hasStaleData);
+            });
+            return;
+        }
+        final List<Anime> filtered = AppSettings.filterSafe(this, rawResult);
+        mainHandler.post(() -> {
+            if (expectedToken != feedRequestToken) return;
+            isAppendingPage = false;
+            lastAppendError = false;
+            lastAppendCompletedAtMs = android.os.SystemClock.uptimeMillis();
+            if (filtered == null || filtered.isEmpty()) {
+                lastPaginationHasNext = false;
+            } else {
+                currentPage = targetPage;
+                gridAdapter.appendData(filtered, targetPage);
+                lastPaginationHasNext = hasNextPage;
+            }
+            updatePaginationUI(filtered != null ? filtered.size() : 0, pageSize, lastPaginationHasNext);
+        });
+    }
+
+    private void handlePagedError(int expectedToken, boolean isAppend, String errorMsg, boolean hasStaleData) {
+        mainHandler.post(() -> {
+            if (expectedToken != feedRequestToken) return;
+            if (isAppend) {
+                isAppendingPage = false;
+                lastAppendError = true;
+                lastAppendFailedAtMs = android.os.SystemClock.uptimeMillis();
+                syncPaginationChrome(lastPaginationHasNext);
+                return;
+            }
+            setLoading(false);
+            if (!hasStaleData) {
+                Toast.makeText(MainActivity.this, errorMsg, Toast.LENGTH_SHORT).show();
+                applyPendingTvFocus(false);
+            }
+        });
     }
 
     private boolean shouldShowHero() {
@@ -2512,43 +2691,49 @@ public class MainActivity extends AppCompatActivity {
 
     private void displayResults(List<Anime> rawList, String emptyTitle, String emptyDesc, int pageSize, boolean hasNextPage, boolean hasStaleData) {
         final List<Anime> list = AppSettings.filterSafe(this, rawList);
-        mainHandler.post(() -> {
-            setLoading(false);
-            syncAdapterLayoutMode(false);
-            if (list == null || list.isEmpty()) {
-                if (currentPage > 1) {
-                    currentPage--;
-                    Toast.makeText(MainActivity.this, R.string.toast_last_page, Toast.LENGTH_SHORT).show();
-                    updatePaginationUI(0, pageSize, false);
-                } else if (!hasStaleData) {
-                    gridAdapter.updateFeed(null, new ArrayList<>());
-                    layoutEmpty.setVisibility(View.VISIBLE);
-                    tvEmptyTitle.setText(emptyTitle);
-                    tvEmptyDesc.setText(emptyDesc);
-                    if (layoutPagination != null) layoutPagination.setVisibility(View.GONE);
-                    applyPendingTvFocus(false);
-                }
-            } else {
-                layoutEmpty.setVisibility(View.GONE);
-                rvGrid.setVisibility(View.VISIBLE);
-                if (shouldShowHero()) {
-                    Anime hero = list.get(0);
-                    List<Anime> gridList = (list.size() > 1) ? list.subList(1, list.size()) : new ArrayList<>();
-                    gridAdapter.updateFeed(hero, gridList);
-                } else {
-                    gridAdapter.updateFeed(null, list);
-                }
-                if (!hasStaleData) {
-                    rvGrid.scrollToPosition(0);
-                }
-                applyPendingTvFocus(true);
-                if (currentTab != MainTab.JADWAL) {
-                    updatePaginationUI(list.size(), pageSize, hasNextPage);
-                } else {
-                    if (layoutPagination != null) layoutPagination.setVisibility(View.GONE);
-                }
+        mainHandler.post(() -> displayResultsPreFiltered(list, emptyTitle, emptyDesc, pageSize, hasNextPage, hasStaleData));
+    }
+
+    private void displayResultsPreFiltered(List<Anime> list, String emptyTitle, String emptyDesc, int pageSize, boolean hasNextPage, boolean hasStaleData) {
+        setLoading(false);
+        syncAdapterLayoutMode(false);
+        if (list == null || list.isEmpty()) {
+            if (currentPage > 1) {
+                currentPage--;
+                Toast.makeText(MainActivity.this, R.string.toast_last_page, Toast.LENGTH_SHORT).show();
+                updatePaginationUI(0, pageSize, false);
+            } else if (!hasStaleData) {
+                gridAdapter.updateFeed(null, new ArrayList<>());
+                layoutEmpty.setVisibility(View.VISIBLE);
+                tvEmptyTitle.setText(emptyTitle);
+                tvEmptyDesc.setText(emptyDesc);
+                if (layoutPagination != null) layoutPagination.setVisibility(View.GONE);
+                syncPaginationChrome(false);
+                applyPendingTvFocus(false);
             }
-        });
+        } else {
+            layoutEmpty.setVisibility(View.GONE);
+            rvGrid.setVisibility(View.VISIBLE);
+            if (shouldShowHero()) {
+                Anime hero = list.get(0);
+                List<Anime> gridList = (list.size() > 1) ? list.subList(1, list.size()) : new ArrayList<>();
+                gridAdapter.updateFeed(hero, gridList);
+            } else {
+                gridAdapter.updateFeed(null, list);
+            }
+            if (!hasStaleData) {
+                rvGrid.scrollToPosition(0);
+            }
+            applyPendingTvFocus(true);
+            if (currentTab != MainTab.JADWAL
+                    && !((currentTab == MainTab.RIWAYAT || currentTab == MainTab.FAVORIT) && currentPage == 1 && !hasNextPage)) {
+                updatePaginationUI(list.size(), pageSize, hasNextPage);
+            } else {
+                lastPaginationVisible = false;
+                if (layoutPagination != null) layoutPagination.setVisibility(View.GONE);
+                syncPaginationChrome(false);
+            }
+        }
     }
 
     private boolean isFocusInTopGridRow(View focus) {
