@@ -5,6 +5,9 @@ import org.junit.Test;
 import id.shisen.app.data.db.MenatapDatabase.DownloadRecord;
 import id.shisen.app.data.model.Episode;
 import id.shisen.app.data.model.StreamSource;
+import id.shisen.app.data.model.SubtitleTrack;
+import id.shisen.app.data.subtitle.SubtitleCue;
+import id.shisen.app.data.subtitle.SubtitleParser;
 import id.shisen.app.ui.dialog.DownloadsDialog;
 import id.shisen.app.util.AppSettings;
 
@@ -86,5 +89,36 @@ public class EpisodeDownloadSelectionTest {
         List<Episode> fallback = DownloadsDialog.buildSortedOfflineEpisodes(ep5, Collections.emptyList());
         assertEquals(1, fallback.size());
         assertEquals(5, fallback.get(0).number);
+    }
+
+    @Test
+    public void pickPrimaryTracks_prefersFullDialogueOverSignsAndArabic() {
+        SubtitleTrack signsId = new SubtitleTrack("https://ex/signs_id.vtt", "id", "Indonesian [Signs/Songs]", false);
+        SubtitleTrack fullId = new SubtitleTrack("https://ex/full_id.vtt", "id", "Indonesian", true);
+        SubtitleTrack signsEn = new SubtitleTrack("https://ex/signs_en.vtt", "en", "English [Forced]", false);
+        SubtitleTrack fullEn = new SubtitleTrack("https://ex/full_en.vtt", "en", "English", true);
+        SubtitleTrack arab = new SubtitleTrack("https://ex/ar.vtt", "ar", "Arabic", false);
+
+        List<SubtitleTrack> mixed = Arrays.asList(signsId, arab, signsEn, fullEn, fullId);
+        assertSame(fullId, EpisodeDownloadManager.pickPrimaryIdTrack(mixed));
+        assertSame(fullEn, EpisodeDownloadManager.pickPrimaryEnTrack(mixed));
+    }
+
+    @Test
+    public void serializeToVtt_roundTripsMultilineCuesWithoutBlankLineSplit() {
+        List<SubtitleCue> cues = Arrays.asList(
+                new SubtitleCue(1200, 3500, "Halo!\n\nApa kabar?"),
+                new SubtitleCue(4000, 6200, "Baik sekali.")
+        );
+        String vtt = EpisodeDownloadManager.serializeToVtt(cues);
+        assertTrue(vtt.startsWith("WEBVTT"));
+
+        List<SubtitleCue> parsed = SubtitleParser.parse(vtt);
+        assertEquals(2, parsed.size());
+        assertEquals(1200, parsed.get(0).startMs);
+        assertEquals(3500, parsed.get(0).endMs);
+        assertTrue(parsed.get(0).text.contains("Halo!"));
+        assertTrue(parsed.get(0).text.contains("Apa kabar?"));
+        assertEquals("Baik sekali.", parsed.get(1).text);
     }
 }

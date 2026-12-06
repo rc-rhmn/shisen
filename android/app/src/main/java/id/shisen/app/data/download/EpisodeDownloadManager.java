@@ -44,8 +44,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 import id.shisen.app.data.db.MenatapDatabase;
 import id.shisen.app.data.db.MenatapDatabase.DownloadRecord;
@@ -56,13 +59,17 @@ import id.shisen.app.data.model.SubtitleTrack;
 import id.shisen.app.data.service.HttpClientProvider;
 import id.shisen.app.data.service.NetworkConfig;
 import id.shisen.app.data.service.StreamResolver;
+import id.shisen.app.data.subtitle.AiSubtitleService;
+import id.shisen.app.data.subtitle.AnimeToshoClient;
 import id.shisen.app.data.subtitle.GtxTranslator;
+import id.shisen.app.data.subtitle.OpenSubtitlesClient;
+import id.shisen.app.data.subtitle.SmartLexicon;
 import id.shisen.app.data.subtitle.SubtitleCue;
+import id.shisen.app.data.subtitle.SubtitleManager;
+import id.shisen.app.data.subtitle.SubtitleMergeEngine;
 import id.shisen.app.data.subtitle.SubtitleParser;
 import id.shisen.app.util.AppSettings;
 import id.shisen.app.util.DownloadStorageHelper;
-import okhttp3.Request;
-import okhttp3.Response;
 
 /**
  * Orkestrator unduhan episode offline berbasis Media3 DownloadManager + SimpleCache.
@@ -81,6 +88,7 @@ public class EpisodeDownloadManager {
     private final ExecutorService ioExecutor = Executors.newFixedThreadPool(2);
     // Resolusi stream batch diproses satu per satu agar agregator tidak terkena rate-limit
     private final ExecutorService batchResolveExecutor = Executors.newSingleThreadExecutor();
+    private final ExecutorService subtitleExecutor = Executors.newFixedThreadPool(2);
     private final CopyOnWriteArrayList<DownloadListener> listeners = new CopyOnWriteArrayList<>();
     private final Map<String, Map<String, String>> hostHeadersMap = new ConcurrentHashMap<>();
 
@@ -469,8 +477,10 @@ public class EpisodeDownloadManager {
                 headersJson.put(e.getKey(), e.getValue());
             }
 
-            // Unduh subtitle terbaik ke file .vtt lokal (jika tersedia)
-            String localSubPath = downloadBestSubtitle(anime.slug, episode.number, source, headers.get("Referer"));
+            // Unduh subtitle cepat (ID bawaan / EN asli) ke file lokal sebelum Media3 dimulai,
+            // lalu proses AI / Smart Merge Indonesia secara paralel di subtitleExecutor
+            FastSubtitleState subState = prepareFastLocalSubtitles(
+                    anime.slug, episode.number, id, source, headers.get("Referer"));
 
             DownloadRecord rec = new DownloadRecord();
             rec.id = id;
@@ -483,11 +493,12 @@ public class EpisodeDownloadManager {
             rec.streamUrl = chosenUrl;
             rec.headersJson = headersJson.toString();
             rec.isHls = isHls || chosenUrl.contains(".m3u8");
-            rec.subtitlePath = localSubPath != null ? localSubPath : "";
+            rec.subtitlePath = subState.initialSubtitlePath != null ? subState.initialSubtitlePath : "";
             rec.status = DownloadRecord.STATUS_QUEUED;
             rec.progress = 0;
             rec.storageType = DownloadStorageHelper.getEffectiveStorageType(appContext);
             MenatapDatabase.getInstance(appContext).upsertDownload(rec);
+            scheduleIndonesianAndAiSubtitlesAsync(anime, episode, id, source, subState);
 
             String mimeType = rec.isHls ? MimeTypes.APPLICATION_M3U8 : MimeTypes.VIDEO_MP4;
             if (rec.isHls) {
@@ -751,82 +762,400 @@ public class EpisodeDownloadManager {
         }
     }
 
-    private String downloadBestSubtitle(String slug, int epNumber, StreamSource source, String referer) {
-        if (source == null || source.subtitles == null || source.subtitles.isEmpty()) return null;
-        SubtitleTrack chosen = null;
-        boolean needTranslateToId = false;
+    private static final class FastSubtitleState {
+        boolean hasOfficialId = false;
+        String initialSubtitlePath = "";
+        String sourceIdentifier = "";
+        String sourceLang = "en";
+        List<SubtitleCue> sourceCues;
+    }
 
-        for (SubtitleTrack t : source.subtitles) {
-            if (t == null || t.url == null || t.url.isEmpty()) continue;
-            String lang = t.lang != null ? t.lang.toLowerCase(Locale.US) : "";
-            String label = t.label != null ? t.label.toLowerCase(Locale.US) : "";
-            if (lang.startsWith("id") || lang.contains("ind") || label.contains("indonesia")) {
-                chosen = t;
-                break;
-            }
-        }
-        if (chosen == null) {
-            for (SubtitleTrack t : source.subtitles) {
-                if (t == null || t.url == null || t.url.isEmpty()) continue;
-                String lang = t.lang != null ? t.lang.toLowerCase(Locale.US) : "";
-                String label = t.label != null ? t.label.toLowerCase(Locale.US) : "";
-                if (lang.startsWith("en") || label.contains("english")) {
-                    chosen = t;
-                    needTranslateToId = AppSettings.SUB_LANG_ID.equalsIgnoreCase(AppSettings.getDefaultSubtitleLang(appContext));
-                    break;
+    public static SubtitleTrack pickPrimaryIdTrack(List<SubtitleTrack> tracks) {
+        return SubtitleTrack.findFullIndonesianTrack(tracks);
+    }
+
+    public static SubtitleTrack pickPrimaryEnTrack(List<SubtitleTrack> tracks) {
+        if (tracks == null || tracks.isEmpty()) return null;
+        SubtitleTrack src = SubtitleTrack.findFallbackSourceTrack(tracks);
+        if (src != null) return src;
+        return SubtitleTrack.findEnglishTrack(tracks);
+    }
+
+    private FastSubtitleState prepareFastLocalSubtitles(String slug, int epNumber, String dlId,
+                                                        StreamSource source, String videoReferer) {
+        FastSubtitleState state = new FastSubtitleState();
+        List<SubtitleTrack> tracks = (source != null) ? source.subtitles : null;
+
+        // 1. Track Indonesia Resmi (jika tersedia bawaan stream)
+        SubtitleTrack idTrack = pickPrimaryIdTrack(tracks);
+        if (idTrack != null && idTrack.url != null && !idTrack.url.isEmpty()) {
+            try {
+                String ref = (idTrack.referer != null && !idTrack.referer.isEmpty()) ? idTrack.referer : videoReferer;
+                List<SubtitleCue> cues = SubtitleManager.fetchCuesFromUrl(idTrack.url, ref);
+                if (cues != null && !cues.isEmpty()) {
+                    List<SubtitleCue> lexCues = new ArrayList<>(cues.size());
+                    for (SubtitleCue c : cues) {
+                        lexCues.add(new SubtitleCue(c.startMs, c.endMs, SmartLexicon.applyUniversalLexicon(c.text)));
+                    }
+                    File idFile = DownloadStorageHelper.getSubtitleFile(appContext, dlId, ".vtt");
+                    writeVttFile(idFile, lexCues);
+                    state.hasOfficialId = true;
+                    state.initialSubtitlePath = idFile.getAbsolutePath();
                 }
+            } catch (Throwable e) {
+                Log.w(TAG, "Gagal unduh sub ID resmi: " + e.getMessage());
             }
         }
-        if (chosen == null) chosen = source.subtitles.get(0);
-        if (chosen == null || chosen.url == null || chosen.url.isEmpty()) return null;
 
-        try {
-            Request.Builder rb = new Request.Builder()
-                    .url(chosen.url)
-                    .header("User-Agent", HttpClientProvider.USER_AGENT);
-            if (referer != null && !referer.isEmpty()) rb.header("Referer", referer);
-
-            try (Response resp = HttpClientProvider.getClient().newCall(rb.build()).execute()) {
-                if (!resp.isSuccessful() || resp.body() == null) return null;
-                String raw = resp.body().string();
-                List<SubtitleCue> cues = SubtitleParser.parse(raw);
-                if (cues.isEmpty()) return null;
-
-                if (needTranslateToId) {
-                    try {
-                        List<String> translated = GtxTranslator.translateBatchSync(appContext, cues);
-                        if (translated != null && translated.size() == cues.size()) {
-                            for (int i = 0; i < cues.size(); i++) {
-                                String tr = translated.get(i);
-                                if (tr != null && !tr.trim().isEmpty()) {
-                                    cues.get(i).text = tr;
-                                }
-                            }
-                        }
-                    } catch (Throwable ignored) {
-                        // Simpan versi English jika GTX gagal agar offline tetap punya subtitle
+        // 2. Track English / Sumber terjemahan (simpan .en.vtt sebagai cadangan offline)
+        SubtitleTrack srcTrack = pickPrimaryEnTrack(tracks);
+        if (srcTrack != null && srcTrack.url != null && !srcTrack.url.isEmpty()) {
+            try {
+                String ref = (srcTrack.referer != null && !srcTrack.referer.isEmpty()) ? srcTrack.referer : videoReferer;
+                List<SubtitleCue> cues = SubtitleManager.fetchCuesFromUrl(srcTrack.url, ref);
+                if (cues != null && !cues.isEmpty()) {
+                    state.sourceCues = cues;
+                    state.sourceIdentifier = srcTrack.url;
+                    state.sourceLang = (srcTrack.lang != null && !srcTrack.lang.isEmpty()) ? srcTrack.lang : "en";
+                    File enFile = DownloadStorageHelper.getSubtitleFile(appContext, dlId, ".en.vtt");
+                    writeVttFile(enFile, cues);
+                    if (state.initialSubtitlePath.isEmpty()) {
+                        state.initialSubtitlePath = enFile.getAbsolutePath();
                     }
                 }
-
-                String vtt = serializeToVtt(cues);
-                File subDir = DownloadStorageHelper.getSubtitlesDir(appContext);
-                File out = new File(subDir, MenatapDatabase.buildDownloadId(slug, epNumber) + ".vtt");
-                try (FileOutputStream fos = new FileOutputStream(out)) {
-                    fos.write(vtt.getBytes(StandardCharsets.UTF_8));
-                }
-                return out.getAbsolutePath();
+            } catch (Throwable e) {
+                Log.w(TAG, "Gagal unduh sub EN sumber: " + e.getMessage());
             }
-        } catch (Throwable e) {
-            Log.w(TAG, "Gagal simpan subtitle lokal: " + e.getMessage());
+        }
+
+        return state;
+    }
+
+    private void scheduleIndonesianAndAiSubtitlesAsync(Anime anime, Episode episode, String dlId,
+                                                       StreamSource source, FastSubtitleState fastState) {
+        final String animeTitle = anime != null ? anime.getDisplayTitle() : "";
+        final boolean isMovie = anime != null && "MOVIE".equalsIgnoreCase(anime.format);
+        final int epNumber = episode != null ? episode.number : 1;
+
+        subtitleExecutor.execute(() -> {
+            if (MenatapDatabase.getInstance(appContext).getDownloadById(dlId) == null) return;
+
+            List<SubtitleCue> srcCues = fastState.sourceCues;
+            String sourceId = fastState.sourceIdentifier;
+            String sourceLang = fastState.sourceLang;
+            String bestPath = fastState.initialSubtitlePath;
+
+            // A. Jika track bawaan stream tidak ada / gagal diunduh -> cari AnimeTosho / OpenSubtitles
+            boolean needIdFromExternal = !fastState.hasOfficialId;
+            if ((srcCues == null || srcCues.isEmpty()) && needIdFromExternal && !animeTitle.isEmpty()) {
+                List<SubtitleCue> extId = fetchExternalAnimeToshoCues(animeTitle, epNumber, isMovie, false);
+                if (extId != null && !extId.isEmpty()) {
+                    List<SubtitleCue> cleanExt = applyLexicon(extId);
+                    File idFile = DownloadStorageHelper.getSubtitleFile(appContext, dlId, ".vtt");
+                    if (writeVttFileSafe(idFile, cleanExt)) {
+                        bestPath = idFile.getAbsolutePath();
+                        needIdFromExternal = false;
+                    }
+                }
+                if (needIdFromExternal) {
+                    List<SubtitleCue> osId = fetchExternalOpenSubtitlesCues(animeTitle, epNumber, isMovie, "id");
+                    if (osId != null && !osId.isEmpty()) {
+                        List<SubtitleCue> cleanOs = applyLexicon(osId);
+                        File idFile = DownloadStorageHelper.getSubtitleFile(appContext, dlId, ".vtt");
+                        if (writeVttFileSafe(idFile, cleanOs)) {
+                            bestPath = idFile.getAbsolutePath();
+                            needIdFromExternal = false;
+                        }
+                    }
+                }
+                // Cari track English eksternal bila belum punya file EN
+                List<SubtitleCue> extEn = fetchExternalAnimeToshoCues(animeTitle, epNumber, isMovie, true);
+                if (extEn == null || extEn.isEmpty()) {
+                    extEn = fetchExternalOpenSubtitlesCues(animeTitle, epNumber, isMovie, "en");
+                }
+                if (extEn != null && !extEn.isEmpty()) {
+                    srcCues = extEn;
+                    sourceId = "ext_" + dlId + "_en";
+                    sourceLang = "en";
+                    File enFile = DownloadStorageHelper.getSubtitleFile(appContext, dlId, ".en.vtt");
+                    writeVttFileSafe(enFile, extEn);
+                    if (bestPath == null || bestPath.isEmpty()) {
+                        bestPath = enFile.getAbsolutePath();
+                    }
+                }
+            }
+
+            // B. Jika user sudah set AI API Key dan tersedia source cues -> unduh terjemahan AI (.ai.vtt)
+            String aiKey = AiSubtitleService.getKey(appContext);
+            boolean hasAiKey = aiKey != null && !aiKey.trim().isEmpty();
+            boolean savedAi = false;
+            if (hasAiKey && srcCues != null && !srcCues.isEmpty()) {
+                List<SubtitleCue> aiCues = translateWithAiBlocking(sourceId, srcCues, aiKey.trim());
+                if (aiCues != null && !aiCues.isEmpty()) {
+                    File aiFile = DownloadStorageHelper.getSubtitleFile(appContext, dlId, ".ai.vtt");
+                    if (writeVttFileSafe(aiFile, aiCues)) {
+                        bestPath = aiFile.getAbsolutePath();
+                        savedAi = true;
+                    }
+                }
+            }
+
+            // C. Jika belum punya file ID (.vtt) dan punya sumber EN -> Smart Merge AnimeTosho atau GTX
+            File idFile = DownloadStorageHelper.getSubtitleFile(appContext, dlId, ".vtt");
+            if (!fastState.hasOfficialId && !idFile.exists() && srcCues != null && !srcCues.isEmpty()) {
+                boolean savedId = false;
+                if (!animeTitle.isEmpty()) {
+                    List<SubtitleCue> atId = fetchExternalAnimeToshoCues(animeTitle, epNumber, isMovie, false);
+                    if (atId != null && !atId.isEmpty()) {
+                        List<SubtitleCue> merged = mergeWithSourceGapsIfValid(srcCues, atId, sourceLang);
+                        if (merged != null && !merged.isEmpty() && writeVttFileSafe(idFile, merged)) {
+                            if (!savedAi) bestPath = idFile.getAbsolutePath();
+                            savedId = true;
+                        }
+                    }
+                }
+                if (!savedId) {
+                    List<SubtitleCue> gtxCues = translateWithGtxBlocking(sourceId, srcCues, sourceLang);
+                    if (gtxCues != null && !gtxCues.isEmpty() && writeVttFileSafe(idFile, gtxCues)) {
+                        if (!savedAi) bestPath = idFile.getAbsolutePath();
+                    }
+                }
+            }
+
+            // Persist path subtitle terbaik jika record masih ada
+            if (bestPath != null && !bestPath.isEmpty()
+                    && MenatapDatabase.getInstance(appContext).getDownloadById(dlId) != null) {
+                MenatapDatabase.getInstance(appContext).updateDownloadSubtitlePath(dlId, bestPath);
+                DownloadStorageHelper.invalidateUsedBytesCache();
+                notifyListeners();
+            }
+        });
+    }
+
+    private List<SubtitleCue> translateWithAiBlocking(String sourceId, List<SubtitleCue> srcCues, String apiKey) {
+        final AtomicReference<List<SubtitleCue>> resultRef = new AtomicReference<>();
+        final CountDownLatch latch = new CountDownLatch(1);
+        new AiSubtitleService().translateCuesAsync(
+                appContext,
+                sourceId,
+                srcCues,
+                null,
+                null,
+                apiKey,
+                false,
+                new AiSubtitleService.TranslateCuesCallback() {
+                    @Override
+                    public void onProgress(int processed, int total) {}
+
+                    @Override
+                    public void onSuccess(List<SubtitleCue> translatedCues) {
+                        resultRef.set(translatedCues);
+                        latch.countDown();
+                    }
+
+                    @Override
+                    public void onError(String error) {
+                        latch.countDown();
+                    }
+                });
+        try {
+            latch.await(90, TimeUnit.SECONDS);
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        }
+        return resultRef.get();
+    }
+
+    private List<SubtitleCue> translateWithGtxBlocking(String sourceId, List<SubtitleCue> srcCues, String sourceLang) {
+        final AtomicReference<List<SubtitleCue>> resultRef = new AtomicReference<>();
+        final CountDownLatch latch = new CountDownLatch(1);
+        GtxTranslator.translateAsync(appContext, sourceId, srcCues, null, sourceLang, false,
+                new GtxTranslator.TranslateCallback() {
+                    @Override
+                    public void onProgress(int progress, int total) {}
+
+                    @Override
+                    public void onSuccess(List<SubtitleCue> translatedCues) {
+                        resultRef.set(translatedCues);
+                        latch.countDown();
+                    }
+
+                    @Override
+                    public void onError(String error) {
+                        latch.countDown();
+                    }
+                });
+        try {
+            latch.await(45, TimeUnit.SECONDS);
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        }
+        return resultRef.get();
+    }
+
+    private List<SubtitleCue> fetchExternalAnimeToshoCues(String title, int episode, boolean isMovie, boolean includeEnglish) {
+        final AtomicReference<String> dlUrlRef = new AtomicReference<>();
+        final CountDownLatch searchLatch = new CountDownLatch(1);
+        AnimeToshoClient.searchAsync(title, episode, isMovie, includeEnglish, new AnimeToshoClient.SearchCallback() {
+            @Override
+            public void onSuccess(List<AnimeToshoClient.SubtitleSearchResult> results) {
+                if (results != null && !results.isEmpty()) {
+                    dlUrlRef.set(results.get(0).downloadUrl);
+                }
+                searchLatch.countDown();
+            }
+
+            @Override
+            public void onError(String error) {
+                searchLatch.countDown();
+            }
+        });
+        try {
+            searchLatch.await(8, TimeUnit.SECONDS);
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
             return null;
+        }
+        String dlUrl = dlUrlRef.get();
+        if (dlUrl == null || dlUrl.isEmpty()) return null;
+
+        final AtomicReference<List<SubtitleCue>> cuesRef = new AtomicReference<>();
+        final CountDownLatch dlLatch = new CountDownLatch(1);
+        AnimeToshoClient.downloadAndParseAsync(dlUrl, new AnimeToshoClient.DownloadCallback() {
+            @Override
+            public void onSuccess(List<SubtitleCue> cues) {
+                cuesRef.set(cues);
+                dlLatch.countDown();
+            }
+
+            @Override
+            public void onError(String error) {
+                dlLatch.countDown();
+            }
+        });
+        try {
+            dlLatch.await(10, TimeUnit.SECONDS);
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        }
+        return cuesRef.get();
+    }
+
+    private List<SubtitleCue> fetchExternalOpenSubtitlesCues(String title, int episode, boolean isMovie, String langMode) {
+        final AtomicReference<String> dlUrlRef = new AtomicReference<>();
+        final CountDownLatch searchLatch = new CountDownLatch(1);
+        OpenSubtitlesClient.searchAsync(title, episode, isMovie, langMode, new OpenSubtitlesClient.SearchCallback() {
+            @Override
+            public void onSuccess(List<OpenSubtitlesClient.SubtitleSearchResult> results) {
+                if (results != null && !results.isEmpty()) {
+                    dlUrlRef.set(results.get(0).downloadUrl);
+                }
+                searchLatch.countDown();
+            }
+
+            @Override
+            public void onError(String error) {
+                searchLatch.countDown();
+            }
+        });
+        try {
+            searchLatch.await(8, TimeUnit.SECONDS);
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+            return null;
+        }
+        String dlUrl = dlUrlRef.get();
+        if (dlUrl == null || dlUrl.isEmpty()) return null;
+
+        final AtomicReference<List<SubtitleCue>> cuesRef = new AtomicReference<>();
+        final CountDownLatch dlLatch = new CountDownLatch(1);
+        OpenSubtitlesClient.downloadAndParseAsync(dlUrl, new OpenSubtitlesClient.DownloadCallback() {
+            @Override
+            public void onSuccess(List<SubtitleCue> cues) {
+                cuesRef.set(cues);
+                dlLatch.countDown();
+            }
+
+            @Override
+            public void onError(String error) {
+                dlLatch.countDown();
+            }
+        });
+        try {
+            dlLatch.await(10, TimeUnit.SECONDS);
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        }
+        return cuesRef.get();
+    }
+
+    private List<SubtitleCue> mergeWithSourceGapsIfValid(List<SubtitleCue> srcCues, List<SubtitleCue> idCues, String sourceLang) {
+        if (srcCues != null && !srcCues.isEmpty() && "en".equalsIgnoreCase(sourceLang)) {
+            long offset = SubtitleMergeEngine.estimateOptimalOffset(srcCues, idCues);
+            Map<Integer, String> translatedGaps = new HashMap<>();
+            List<int[]> unmatched = SubtitleMergeEngine.findUnmatchedBuiltinIndices(srcCues, idCues, offset);
+            if (!unmatched.isEmpty() && unmatched.size() <= 180) {
+                List<SubtitleCue> gapCues = new ArrayList<>();
+                List<Integer> gapIndices = new ArrayList<>();
+                for (int[] pair : unmatched) {
+                    gapIndices.add(pair[0]);
+                    gapCues.add(srcCues.get(pair[0]));
+                }
+                List<String> trTexts = GtxTranslator.translateBatchSync(appContext, gapCues);
+                for (int g = 0; g < gapIndices.size(); g++) {
+                    if (g < trTexts.size() && !trTexts.get(g).equals(gapCues.get(g).text)) {
+                        translatedGaps.put(gapIndices.get(g), trTexts.get(g));
+                    }
+                }
+            }
+            SubtitleMergeEngine.MergeResult mr = SubtitleMergeEngine.merge(srcCues, idCues, offset, translatedGaps);
+            if (!SubtitleMergeEngine.isMatchValid(mr, srcCues.size(), idCues.size())) {
+                return null;
+            }
+            return applyLexicon(mr.mergedCues);
+        }
+        return applyLexicon(idCues);
+    }
+
+    private static List<SubtitleCue> applyLexicon(List<SubtitleCue> raw) {
+        if (raw == null) return new ArrayList<>();
+        List<SubtitleCue> out = new ArrayList<>(raw.size());
+        for (SubtitleCue c : raw) {
+            if (c == null) continue;
+            out.add(new SubtitleCue(c.startMs, c.endMs, SmartLexicon.applyUniversalLexicon(c.text)));
+        }
+        return out;
+    }
+
+    private static void writeVttFile(File out, List<SubtitleCue> cues) throws Exception {
+        String vtt = serializeToVtt(cues);
+        try (FileOutputStream fos = new FileOutputStream(out)) {
+            fos.write(vtt.getBytes(StandardCharsets.UTF_8));
         }
     }
 
-    private static String serializeToVtt(List<SubtitleCue> cues) {
+    private boolean writeVttFileSafe(File out, List<SubtitleCue> cues) {
+        try {
+            writeVttFile(out, cues);
+            return true;
+        } catch (Throwable e) {
+            Log.w(TAG, "Gagal menulis file subtitle lokal: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public static String serializeToVtt(List<SubtitleCue> cues) {
         StringBuilder sb = new StringBuilder("WEBVTT\n\n");
+        if (cues == null) return sb.toString();
         for (SubtitleCue c : cues) {
+            if (c == null) continue;
             sb.append(formatVttTime(c.startMs)).append(" --> ").append(formatVttTime(c.endMs)).append('\n');
-            sb.append(c.text != null ? c.text : "").append("\n\n");
+            String safeText = (c.text != null ? c.text : "")
+                    .replace("\r\n", "\n")
+                    .replace('\r', '\n')
+                    .replaceAll("\\n{2,}", "\n")
+                    .trim();
+            sb.append(safeText).append("\n\n");
         }
         return sb.toString();
     }
@@ -869,9 +1198,16 @@ public class EpisodeDownloadManager {
             DownloadRecord rec = MenatapDatabase.getInstance(appContext).getDownloadById(id);
             if (rec != null && rec.subtitlePath != null && !rec.subtitlePath.isEmpty()) {
                 File f = new File(rec.subtitlePath);
-                if (f.exists()) {
+                if (f.isFile()) {
                     //noinspection ResultOfMethodCallIgnored
                     f.delete();
+                }
+            }
+            for (String ext : new String[]{".vtt", ".ai.vtt", ".en.vtt"}) {
+                File sf = DownloadStorageHelper.getSubtitleFile(appContext, id, ext);
+                if (sf.isFile()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    sf.delete();
                 }
             }
             MenatapDatabase.getInstance(appContext).deleteDownload(id);
@@ -975,12 +1311,26 @@ public class EpisodeDownloadManager {
         File newSubDir = DownloadStorageHelper.getSubtitlesDir(appContext);
         List<DownloadRecord> all = MenatapDatabase.getInstance(appContext).getAllDownloads();
         for (DownloadRecord rec : all) {
+            if (rec == null || rec.id == null) continue;
+            File resolved = null;
             if (rec.subtitlePath != null && !rec.subtitlePath.isEmpty()) {
                 File oldName = new File(rec.subtitlePath);
                 File moved = new File(newSubDir, oldName.getName());
-                if (moved.exists()) {
-                    MenatapDatabase.getInstance(appContext).updateDownloadSubtitlePath(rec.id, moved.getAbsolutePath());
+                if (moved.isFile()) {
+                    resolved = moved;
                 }
+            }
+            if (resolved == null) {
+                for (String ext : new String[]{".ai.vtt", ".vtt", ".en.vtt"}) {
+                    File candidate = DownloadStorageHelper.getSubtitleFile(appContext, rec.id, ext);
+                    if (candidate.isFile()) {
+                        resolved = candidate;
+                        break;
+                    }
+                }
+            }
+            if (resolved != null) {
+                MenatapDatabase.getInstance(appContext).updateDownloadSubtitlePath(rec.id, resolved.getAbsolutePath());
             }
         }
         MenatapDatabase.getInstance(appContext).updateAllDownloadsStorageType(newStorageType);

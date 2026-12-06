@@ -2205,7 +2205,10 @@ public class PlayerActivity extends AppCompatActivity {
                 tvPortraitCurrentEp.setText("Episode " + ep.number + " · Offline");
                 tvSubStatus.setText("Offline Cache");
                 startExoPlayback(offlineSource, ep, explicitResumeMs);
-                loadLocalOfflineSubtitleIfPresent(offlineRec != null ? offlineRec.subtitlePath : null);
+                loadLocalOfflineSubtitleForEpisode(
+                        anime.slug,
+                        ep.number,
+                        offlineRec != null ? offlineRec.subtitlePath : null);
                 return;
             }
         }
@@ -2277,10 +2280,101 @@ public class PlayerActivity extends AppCompatActivity {
                 || "raw".equalsIgnoreCase(currentStreamSource.audioType));
     }
 
-    private void loadLocalOfflineSubtitleIfPresent(String subtitlePath) {
-        if (subtitlePath == null || subtitlePath.isEmpty() || subtitleManager == null) return;
-        java.io.File f = new java.io.File(subtitlePath);
-        if (!f.exists() || !f.isFile()) return;
+    /** Mengembalikan file subtitle lokal {aiFile, idFile, enFile} untuk episode offline. */
+    private java.io.File[] resolveOfflineSubtitleFiles(String slug, int epNumber, String dbSubtitlePath) {
+        java.io.File aiFile = null;
+        java.io.File idFile = null;
+        java.io.File enFile = null;
+
+        if (dbSubtitlePath != null && !dbSubtitlePath.isEmpty()) {
+            java.io.File f = new java.io.File(dbSubtitlePath);
+            if (f.isFile()) {
+                String n = f.getName().toLowerCase(Locale.US);
+                if (n.endsWith(".ai.vtt")) aiFile = f;
+                else if (n.endsWith(".en.vtt")) enFile = f;
+                else idFile = f;
+            }
+        }
+        if (slug != null && !slug.isEmpty()) {
+            String dlId = MenatapDatabase.buildDownloadId(slug, epNumber);
+            java.io.File fAi = id.shisen.app.util.DownloadStorageHelper.getSubtitleFile(this, dlId, ".ai.vtt");
+            java.io.File fId = id.shisen.app.util.DownloadStorageHelper.getSubtitleFile(this, dlId, ".vtt");
+            java.io.File fEn = id.shisen.app.util.DownloadStorageHelper.getSubtitleFile(this, dlId, ".en.vtt");
+            if (aiFile == null && fAi.isFile()) aiFile = fAi;
+            if (idFile == null && fId.isFile()) idFile = fId;
+            if (enFile == null && fEn.isFile()) enFile = fEn;
+        }
+        return new java.io.File[]{aiFile, idFile, enFile};
+    }
+
+    private void loadLocalOfflineSubtitleForEpisode(String slug, int epNumber, String dbSubtitlePath) {
+        if (subtitleManager == null) return;
+        String defaultLang = AppSettings.getDefaultSubtitleLang(this);
+        if (AppSettings.SUB_LANG_OFF.equalsIgnoreCase(defaultLang)) {
+            subtitleManager.setSubEnabled(false);
+            if (btnPortraitSub != null) {
+                btnPortraitSub.setText(R.string.player_sub_off_short);
+                btnPortraitSub.setAlpha(0.6f);
+            }
+            if (tvSubStatus != null) {
+                tvSubStatus.setText(R.string.player_sub_off);
+            }
+            return;
+        }
+
+        java.io.File[] files = resolveOfflineSubtitleFiles(slug, epNumber, dbSubtitlePath);
+        java.io.File aiFile = files[0];
+        java.io.File idFile = files[1];
+        java.io.File enFile = files[2];
+
+        java.io.File chosenFile = null;
+        String label = "Bahasa Indonesia [Offline]";
+        String lang = "id";
+        String engine = "custom";
+
+        if (AppSettings.SUB_LANG_EN.equalsIgnoreCase(defaultLang)) {
+            if (enFile != null) {
+                chosenFile = enFile;
+                label = "English (Original · Offline)";
+                lang = "en";
+                engine = "raw";
+            } else if (idFile != null) {
+                chosenFile = idFile;
+            } else if (aiFile != null) {
+                chosenFile = aiFile;
+                label = "Bahasa Indonesia [AI Offline]";
+                engine = "ai";
+            }
+        } else {
+            String aiKey = AiSubtitleService.getKey(this);
+            boolean hasAiKey = aiKey != null && !aiKey.trim().isEmpty();
+            if (hasAiKey && aiFile != null) {
+                chosenFile = aiFile;
+                label = "Bahasa Indonesia [AI Offline]";
+                engine = "ai";
+            } else if (idFile != null) {
+                chosenFile = idFile;
+            } else if (aiFile != null) {
+                chosenFile = aiFile;
+                label = "Bahasa Indonesia [AI Offline]";
+                engine = "ai";
+            } else if (enFile != null) {
+                chosenFile = enFile;
+                label = "English (Original · Offline)";
+                lang = "en";
+                engine = "raw";
+            }
+        }
+
+        if (chosenFile != null) {
+            loadLocalSubtitleFile(chosenFile, label, lang, engine);
+        }
+    }
+
+    private void loadLocalSubtitleFile(java.io.File f, String label, String lang, String engine) {
+        if (f == null || !f.isFile() || subtitleManager == null) return;
+        subtitleManager.setSubEnabled(true);
+        subtitleManager.setMode(lang, engine);
         new Thread(() -> {
             try {
                 byte[] bytes = java.nio.file.Files.readAllBytes(f.toPath());
@@ -2290,7 +2384,7 @@ public class PlayerActivity extends AppCompatActivity {
                 if (!cues.isEmpty()) {
                     runOnUiThread(() -> {
                         if (isActivityRunning && subtitleManager != null) {
-                            subtitleManager.setCustomCues(cues, "Offline");
+                            subtitleManager.setCustomCues(cues, label, lang, engine);
                         }
                     });
                 }
@@ -3228,8 +3322,35 @@ public class PlayerActivity extends AppCompatActivity {
         String curEngine = subtitleManager.getActiveEngine();
 
         String activeBadge = " " + getString(R.string.player_badge_active);
+        boolean isOffline = currentStreamSource != null && "Offline".equals(currentStreamSource.provider);
 
-        // 1. [ID] Smart Fansub & Merge (AnimeTosho ID + Google Translate GTX + Smart Lexicon)
+        if (isOffline) {
+            String slug = anime != null ? anime.slug : "";
+            int epNum = getCurrentEpisodeNumberSafe();
+            MenatapDatabase.DownloadRecord dlRec = !slug.isEmpty()
+                    ? MenatapDatabase.getInstance(this).getDownload(slug, epNum) : null;
+            java.io.File[] files = resolveOfflineSubtitleFiles(slug, epNum, dlRec != null ? dlRec.subtitlePath : null);
+            java.io.File aiFile = files[0];
+            java.io.File idFile = files[1];
+            java.io.File enFile = files[2];
+
+            if (aiFile != null) {
+                boolean isAiActive = isSubOn && "id".equals(curLang) && "ai".equals(curEngine);
+                options.add("[AI] Bahasa Indonesia (Offline)" + (isAiActive ? activeBadge : ""));
+                actions.add(() -> loadLocalSubtitleFile(aiFile, "Bahasa Indonesia [AI Offline]", "id", "ai"));
+            }
+            if (idFile != null) {
+                boolean isIdActive = isSubOn && "id".equals(curLang) && !"ai".equals(curEngine);
+                options.add("[ID] Bahasa Indonesia (Offline)" + (isIdActive ? activeBadge : ""));
+                actions.add(() -> loadLocalSubtitleFile(idFile, "Bahasa Indonesia [Offline]", "id", "custom"));
+            }
+            if (enFile != null) {
+                boolean isEnActive = isSubOn && "en".equals(curLang);
+                options.add("[EN] English (Original · Offline)" + (isEnActive ? activeBadge : ""));
+                actions.add(() -> loadLocalSubtitleFile(enFile, "English (Original · Offline)", "en", "raw"));
+            }
+        } else {
+            // 1. [ID] Smart Fansub & Merge (AnimeTosho ID + Google Translate GTX + Smart Lexicon)
         boolean isSmartIdSelected = isSubOn && "id".equals(curLang) && "smart_merge".equals(curEngine);
         options.add(getString(R.string.player_sub_option_smart_id) + (isSmartIdSelected ? activeBadge : ""));
         actions.add(() -> {
@@ -3339,17 +3460,20 @@ public class PlayerActivity extends AppCompatActivity {
             }
         }
 
-        // 6. Search AnimeTosho & OpenSubtitles
-        options.add(getString(R.string.player_sub_option_search_online));
-        actions.add(this::showOpenSubtitlesSearchDialog);
+            // 6. Search AnimeTosho & OpenSubtitles
+            options.add(getString(R.string.player_sub_option_search_online));
+            actions.add(this::showOpenSubtitlesSearchDialog);
+        }
 
         // 7. Local Subtitle File Picker
         options.add(getString(R.string.player_sub_option_pick_local));
         actions.add(this::openSubtitleFilePicker);
 
-        // 8. Custom Subtitle URL
-        options.add(getString(R.string.player_sub_option_custom_url));
-        actions.add(this::showCustomSubtitleUrlDialog);
+        if (!isOffline) {
+            // 8. Custom Subtitle URL
+            options.add(getString(R.string.player_sub_option_custom_url));
+            actions.add(this::showCustomSubtitleUrlDialog);
+        }
 
         // 9. Time Sync (Offset)
         long curOff = subtitleManager.getSubtitleOffsetMs();
