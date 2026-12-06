@@ -2,8 +2,15 @@ package id.shisen.app.data.download;
 
 import org.junit.Test;
 
+import id.shisen.app.data.db.MenatapDatabase.DownloadRecord;
+import id.shisen.app.data.model.Episode;
 import id.shisen.app.data.model.StreamSource;
+import id.shisen.app.ui.dialog.DownloadsDialog;
 import id.shisen.app.util.AppSettings;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
 import static org.junit.Assert.*;
 
@@ -52,5 +59,32 @@ public class EpisodeDownloadSelectionTest {
         assertEquals("720", AppSettings.normalizeDownloadQuality("720p"));
         assertEquals("480", AppSettings.normalizeDownloadQuality("480"));
         assertEquals("auto", AppSettings.normalizeDownloadQuality("invalid"));
+    }
+
+    @Test
+    public void buildSortedOfflineEpisodes_includesCompletedOnlyAndSortsAscending() {
+        DownloadRecord ep5 = new DownloadRecord();
+        ep5.epNumber = 5;
+        ep5.epTitle = "Ep 5";
+        ep5.status = DownloadRecord.STATUS_COMPLETED;
+
+        DownloadRecord ep2 = new DownloadRecord();
+        ep2.epNumber = 2;
+        ep2.epTitle = "Ep 2";
+        ep2.status = DownloadRecord.STATUS_COMPLETED;
+
+        DownloadRecord ep3Downloading = new DownloadRecord();
+        ep3Downloading.epNumber = 3;
+        ep3Downloading.status = DownloadRecord.STATUS_DOWNLOADING;
+
+        List<Episode> sorted = DownloadsDialog.buildSortedOfflineEpisodes(
+                ep2, Arrays.asList(ep5, ep3Downloading, ep2));
+        assertEquals(2, sorted.size());
+        assertEquals(2, sorted.get(0).number);
+        assertEquals(5, sorted.get(1).number);
+
+        List<Episode> fallback = DownloadsDialog.buildSortedOfflineEpisodes(ep5, Collections.emptyList());
+        assertEquals(1, fallback.size());
+        assertEquals(5, fallback.get(0).number);
     }
 }

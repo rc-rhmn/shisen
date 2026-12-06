@@ -341,6 +341,7 @@
     <!-- Player Toasts -->
     <string name="player_toast_no_episodes">Datos de episodios no encontrados</string>
     <string name="player_toast_stream_failed">Error al reproducir transmisión: %s</string>
+    <string name="player_toast_offline_failed">Error al reproducir vídeo sin conexión: %s</string>
     <string name="player_toast_pip_failed">No se puede entrar en modo PiP: %s</string>
     <string name="player_toast_auto_op">⚡ Omitiendo opening automáticamente</string>
     <string name="player_toast_auto_ed">⚡ Omitiendo ending automáticamente</string>

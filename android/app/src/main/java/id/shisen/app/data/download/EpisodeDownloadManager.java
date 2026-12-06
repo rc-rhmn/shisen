@@ -249,6 +249,23 @@ public class EpisodeDownloadManager {
         return downloadCache;
     }
 
+    /** Mengambil objek Download Media3 yang sudah selesai penuh agar pemutar offline memakai streamKeys & cache key persis. */
+    public synchronized Download getCompletedMedia3Download(String slug, int epNumber) {
+        if (slug == null || slug.isEmpty()) return null;
+        if (!initialized) initLocked();
+        if (media3DownloadManager == null) return null;
+        try {
+            String id = MenatapDatabase.buildDownloadId(slug, epNumber);
+            Download d = media3DownloadManager.getDownloadIndex().getDownload(id);
+            if (d != null && d.state == Download.STATE_COMPLETED) {
+                return d;
+            }
+        } catch (Throwable e) {
+            Log.w(TAG, "Gagal membaca indeks unduhan Media3: " + e.getMessage());
+        }
+        return null;
+    }
+
     public void addListener(DownloadListener listener) {
         if (listener != null && !listeners.contains(listener)) {
             listeners.add(listener);

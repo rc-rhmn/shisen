@@ -190,4 +190,18 @@ public class AppSettingsTest {
         assertFalse(AppSettings.canRetryNextPage(now, now - 2000L));
         assertTrue(AppSettings.canRetryNextPage(now, now - 4500L));
     }
+
+    @Test
+    public void testPlainSynopsisStripsHtmlAndCaches() {
+        Anime a = new Anime();
+        a.synopsis = "A <i>boy</i> &amp; a <b>girl</b><br><br>meet in &quot;Tokyo&quot;.";
+        String cleaned = a.getPlainSynopsis();
+        assertEquals("A boy & a girl meet in \"Tokyo\".", cleaned);
+        // Subsequent reads hit cached field with same identity
+        assertTrue(cleaned == a.getPlainSynopsis());
+
+        Anime empty = new Anime();
+        empty.synopsis = "null";
+        assertEquals("", empty.getPlainSynopsis());
+    }
 }

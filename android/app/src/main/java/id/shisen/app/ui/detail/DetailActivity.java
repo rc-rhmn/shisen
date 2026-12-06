@@ -1329,10 +1329,27 @@ public class DetailActivity extends AppCompatActivity {
 
         if (!hasCachedEps) {
             List<Episode> dummyList = new ArrayList<>();
+            java.util.Set<Integer> existingNums = new java.util.HashSet<>();
             for (int i = 1; i <= safeAiredCount; i++) {
                 Episode ep = new Episode(i);
                 ep.slug = anime.slug + "-episode-" + i;
                 dummyList.add(ep);
+                existingNums.add(i);
+            }
+            if (anime != null && anime.slug != null) {
+                List<MenatapDatabase.DownloadRecord> localDls =
+                        MenatapDatabase.getInstance(this).getDownloadsByAnime(anime.slug);
+                for (MenatapDatabase.DownloadRecord rec : localDls) {
+                    if (rec != null && rec.status == MenatapDatabase.DownloadRecord.STATUS_COMPLETED
+                            && !existingNums.contains(rec.epNumber)) {
+                        Episode ep = new Episode(rec.epNumber);
+                        ep.slug = anime.slug + "-episode-" + rec.epNumber;
+                        ep.title = rec.epTitle;
+                        dummyList.add(ep);
+                        existingNums.add(rec.epNumber);
+                    }
+                }
+                java.util.Collections.sort(dummyList, (a, b) -> Integer.compare(a.number, b.number));
             }
             setupEpisodeData(dummyList);
             if (pbEpisodesLoading != null) pbEpisodesLoading.setVisibility(View.VISIBLE);

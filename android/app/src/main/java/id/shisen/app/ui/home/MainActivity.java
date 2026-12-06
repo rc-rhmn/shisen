@@ -832,6 +832,7 @@ public class MainActivity extends AppCompatActivity {
             }
         });
         rvGrid.setLayoutManager(glm);
+        rvGrid.setItemViewCacheSize(12);
         rvGrid.setAdapter(gridAdapter);
 
         // Endless Lazy Load (3 alt layout Mobile Portrait) / Auto-Fold pagination (Original)

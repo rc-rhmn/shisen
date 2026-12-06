@@ -41,6 +41,12 @@ public class AnimeThemeManager {
     private static volatile boolean tensuraActiveCache = false;
     private static volatile boolean liquidGlassActiveCache = false;
     private static volatile boolean classicActiveCache = false;
+    private static volatile String cachedThemeKey = null;
+    private static volatile int themeVersion = 1;
+
+    public static int getThemeVersion() {
+        return themeVersion;
+    }
 
     /** Aktifkan estetika SAO S1 (Aincrad Night-Clean) khusus Shisen Mobile untuk tema SAO (Biru Neon & Aincrad). */
     public static boolean isMobileSaoEnabled() {
@@ -91,9 +97,12 @@ public class AnimeThemeManager {
     }
 
     public static String getTheme(Context context) {
+        String cached = cachedThemeKey;
+        if (cached != null) return cached;
         if (context == null) return THEME_NEON_BLUE;
         SharedPreferences sp = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         String theme = normalizeThemeKey(sp.getString(KEY_CURRENT_THEME, THEME_NEON_BLUE));
+        cachedThemeKey = theme;
         tensuraActiveCache = THEME_TENSURA.equals(theme);
         liquidGlassActiveCache = THEME_LIQUID_GLASS.equals(theme);
         classicActiveCache = THEME_CLASSIC.equals(theme);
@@ -103,9 +112,14 @@ public class AnimeThemeManager {
     public static void setTheme(Context context, String themeKey) {
         if (context == null) return;
         String normalized = normalizeThemeKey(themeKey);
+        boolean changed = !normalized.equals(cachedThemeKey);
+        cachedThemeKey = normalized;
         tensuraActiveCache = THEME_TENSURA.equals(normalized);
         liquidGlassActiveCache = THEME_LIQUID_GLASS.equals(normalized);
         classicActiveCache = THEME_CLASSIC.equals(normalized);
+        if (changed) {
+            themeVersion++;
+        }
         SharedPreferences sp = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         sp.edit().putString(KEY_CURRENT_THEME, normalized).apply();
     }

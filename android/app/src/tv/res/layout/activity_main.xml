@@ -73,9 +73,9 @@
         <LinearLayout
             android:id="@+id/btn_downloads_trigger"
             android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:layout_marginBottom="6dp"
-            android:background="@drawable/bg_chip_frost_inactive"
+            android:layout_height="42dp"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/bg_tv_nav_focused"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:paddingHorizontal="14dp"
@@ -90,14 +90,18 @@
                 android:contentDescription="@string/downloads_manager_title" />
 
             <TextView
+                android:id="@+id/tv_menu_downloads"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
+                android:layout_marginStart="14dp"
                 android:text="@string/downloads_manager_title"
                 android:textColor="@color/text_frost_bright"
                 android:textSize="13sp"
-                android:fontFamily="sans-serif-bold"
-                android:singleLine="true" />
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="0.01"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:visibility="gone" />
         </LinearLayout>
 
         <!-- Search Bar Trigger in Left Rail -->

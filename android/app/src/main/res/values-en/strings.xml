@@ -341,6 +341,7 @@
     <!-- Player Toasts -->
     <string name="player_toast_no_episodes">Episode data not found</string>
     <string name="player_toast_stream_failed">Failed to play stream: %s</string>
+    <string name="player_toast_offline_failed">Failed to play offline video: %s</string>
     <string name="player_toast_pip_failed">Cannot enter PiP mode: %s</string>
     <string name="player_toast_auto_op">⚡ Auto Skipping Opening</string>
     <string name="player_toast_auto_ed">⚡ Auto Skipping Ending</string>

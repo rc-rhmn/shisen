@@ -49,6 +49,8 @@ public class Anime implements Serializable {
     public String relationType = "";
     public String relationLabel = "";
 
+    private transient String cachedPlainSynopsis = null;
+
     public Anime() {}
 
     /** Judul utama untuk UI: prioritaskan Romaji, lalu fallback ke title/default. */
@@ -223,12 +225,93 @@ public class Anime implements Serializable {
         }
         if ((this.season == null || this.season.isEmpty()) && src.season != null) this.season = src.season;
         if (this.year <= 0 && src.year > 0) this.year = src.year;
-        if ((this.synopsis == null || this.synopsis.isEmpty()) && src.synopsis != null) this.synopsis = src.synopsis;
+        if ((this.synopsis == null || this.synopsis.isEmpty()) && src.synopsis != null) {
+            this.synopsis = src.synopsis;
+            this.cachedPlainSynopsis = null;
+        }
         if ((this.studio == null || this.studio.isEmpty()) && src.studio != null) this.studio = src.studio;
         if (src.isAdult) this.isAdult = true;
         if ((this.genres == null || this.genres.isEmpty()) && src.genres != null && !src.genres.isEmpty()) {
             this.genres = new ArrayList<>(src.genres);
         }
+    }
+
+    /** Mengembalikan sinopsis bersih bebas tag HTML dan di-cache agar scroll Editorial bebas stutter. */
+    public String getPlainSynopsis() {
+        if (cachedPlainSynopsis != null) return cachedPlainSynopsis;
+        if (synopsis == null || synopsis.isEmpty() || "null".equalsIgnoreCase(synopsis)) {
+            cachedPlainSynopsis = "";
+            return "";
+        }
+        String clean = stripHtmlFast(synopsis);
+        cachedPlainSynopsis = clean;
+        return clean;
+    }
+
+    public static String stripHtmlFast(String raw) {
+        if (raw == null || raw.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder(raw.length());
+        boolean inTag = false;
+        boolean lastWasSpace = true;
+        int n = raw.length();
+        for (int i = 0; i < n; i++) {
+            char c = raw.charAt(i);
+            if (c == '<') {
+                inTag = true;
+                if (!lastWasSpace) {
+                    sb.append(' ');
+                    lastWasSpace = true;
+                }
+                continue;
+            }
+            if (inTag) {
+                if (c == '>') inTag = false;
+                continue;
+            }
+            if (c == '&') {
+                int semi = raw.indexOf(';', i + 1);
+                if (semi > i && semi - i <= 8) {
+                    String ent = raw.substring(i + 1, semi);
+                    char mapped = decodeCommonHtmlEntity(ent);
+                    if (mapped != 0) {
+                        if (mapped == ' ') {
+                            if (!lastWasSpace) {
+                                sb.append(' ');
+                                lastWasSpace = true;
+                            }
+                        } else {
+                            sb.append(mapped);
+                            lastWasSpace = false;
+                        }
+                        i = semi;
+                        continue;
+                    }
+                }
+            }
+            if (c == '\n' || c == '\r' || c == '\t' || c == ' ') {
+                if (!lastWasSpace) {
+                    sb.append(' ');
+                    lastWasSpace = true;
+                }
+            } else {
+                sb.append(c);
+                lastWasSpace = false;
+            }
+        }
+        int end = sb.length();
+        while (end > 0 && sb.charAt(end - 1) == ' ') end--;
+        return sb.substring(0, end);
+    }
+
+    private static char decodeCommonHtmlEntity(String ent) {
+        if ("amp".equals(ent)) return '&';
+        if ("quot".equals(ent)) return '"';
+        if ("#39".equals(ent) || "apos".equals(ent) || "#039".equals(ent) || "rsquo".equals(ent) || "lsquo".equals(ent)) return '\'';
+        if ("lt".equals(ent)) return '<';
+        if ("gt".equals(ent)) return '>';
+        if ("nbsp".equals(ent)) return ' ';
+        if ("mdash".equals(ent) || "ndash".equals(ent)) return '-';
+        return 0;
     }
 
     /**

@@ -27,9 +27,31 @@ public class PosterHorizontalAdapter extends RecyclerView.Adapter<PosterHorizont
 
     private final Context context;
     private final List<Anime> items = new ArrayList<>();
+    private int boundListThemeVersion = -1;
 
     public PosterHorizontalAdapter(Context context) {
         this.context = context;
+    }
+
+    public void setDataIfChanged(List<Anime> newItems) {
+        int themeVer = id.shisen.app.util.AnimeThemeManager.getThemeVersion();
+        int newSize = newItems != null ? newItems.size() : 0;
+        if (boundListThemeVersion == themeVer && items.size() == newSize) {
+            boolean identical = true;
+            if (newItems != null) {
+                for (int i = 0; i < newSize; i++) {
+                    Anime a = items.get(i);
+                    Anime b = newItems.get(i);
+                    if (a != b && (a == null || !a.isVisuallyEquivalent(b))) {
+                        identical = false;
+                        break;
+                    }
+                }
+            }
+            if (identical) return;
+        }
+        boundListThemeVersion = themeVer;
+        setData(newItems);
     }
 
     public void setData(List<Anime> newItems) {
@@ -50,12 +72,21 @@ public class PosterHorizontalAdapter extends RecyclerView.Adapter<PosterHorizont
     @Override
     public void onBindViewHolder(@NonNull PosterViewHolder holder, int position) {
         Anime anime = items.get(position);
-        if (holder.cardPoster instanceof com.google.android.material.card.MaterialCardView) {
-            id.shisen.app.util.AnimeThemeManager.applyThemedCardFrame(
-                    (com.google.android.material.card.MaterialCardView) holder.cardPoster, context, false);
+        holder.boundAnime = anime;
+        int themeVer = id.shisen.app.util.AnimeThemeManager.getThemeVersion();
+        if (holder.boundThemeVersion != themeVer) {
+            if (holder.cardPoster instanceof com.google.android.material.card.MaterialCardView) {
+                id.shisen.app.util.AnimeThemeManager.applyThemedCardFrame(
+                        (com.google.android.material.card.MaterialCardView) holder.cardPoster, context, false);
+            }
+            id.shisen.app.util.AnimeThemeManager.applyThemedPosterVisuals(
+                    holder.ivPoster, holder.viewPosterScrim, context, 0.42f);
+            id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
+                    holder.tvBadgeScore, id.shisen.app.util.AnimeThemeManager.createBadgeFrostDrawable(context));
+            id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
+                    holder.tvBadgeEp, id.shisen.app.util.AnimeThemeManager.createBadgeFrostDrawable(context));
+            holder.boundThemeVersion = themeVer;
         }
-        id.shisen.app.util.AnimeThemeManager.applyThemedPosterVisuals(
-                holder.ivPoster, holder.viewPosterScrim, context, 0.42f);
 
         AnimeAdapter.bindTitles(holder.tvTitle, holder.tvAltTitle, anime, "Anime");
 
@@ -65,8 +96,6 @@ public class PosterHorizontalAdapter extends RecyclerView.Adapter<PosterHorizont
         if (anime.score > 0) {
             holder.tvBadgeScore.setVisibility(View.VISIBLE);
             holder.tvBadgeScore.setText(String.format(Locale.US, "%.1f", anime.score));
-            id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
-                    holder.tvBadgeScore, id.shisen.app.util.AnimeThemeManager.createBadgeFrostDrawable(context));
         } else {
             holder.tvBadgeScore.setVisibility(View.GONE);
         }
@@ -75,26 +104,14 @@ public class PosterHorizontalAdapter extends RecyclerView.Adapter<PosterHorizont
         if (badge != null && !badge.isEmpty()) {
             holder.tvBadgeEp.setVisibility(View.VISIBLE);
             holder.tvBadgeEp.setText(badge);
-            id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
-                    holder.tvBadgeEp, id.shisen.app.util.AnimeThemeManager.createBadgeFrostDrawable(context));
         } else if (anime.epsCounter != null && !anime.epsCounter.isEmpty() && !"null".equalsIgnoreCase(anime.epsCounter)) {
             holder.tvBadgeEp.setVisibility(View.VISIBLE);
             holder.tvBadgeEp.setText(anime.epsCounter);
-            id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
-                    holder.tvBadgeEp, id.shisen.app.util.AnimeThemeManager.createBadgeFrostDrawable(context));
         } else {
             holder.tvBadgeEp.setVisibility(View.GONE);
         }
 
-        ImageLoader.load(anime.poster, holder.ivPoster);
-        attachSpringTouch(holder.itemView);
-
-        holder.itemView.setOnClickListener(v -> {
-            HapticHelper.performClick(v);
-            Intent intent = new Intent(context, DetailActivity.class);
-            intent.putExtra("anime", anime);
-            context.startActivity(intent);
-        });
+        ImageLoader.loadThumb(anime.poster, holder.ivPoster);
     }
 
     @Override
@@ -102,7 +119,7 @@ public class PosterHorizontalAdapter extends RecyclerView.Adapter<PosterHorizont
         return items.size();
     }
 
-    private void attachSpringTouch(View v) {
+    private static void attachSpringTouch(View v) {
         v.setOnTouchListener((view, event) -> {
             switch (event.getAction()) {
                 case MotionEvent.ACTION_DOWN:
@@ -127,6 +144,8 @@ public class PosterHorizontalAdapter extends RecyclerView.Adapter<PosterHorizont
         TextView tvTitle;
         TextView tvAltTitle;
         TextView tvMeta;
+        int boundThemeVersion = -1;
+        Anime boundAnime;
 
         public PosterViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -138,6 +157,15 @@ public class PosterHorizontalAdapter extends RecyclerView.Adapter<PosterHorizont
             tvTitle = itemView.findViewById(R.id.tv_title);
             tvAltTitle = itemView.findViewById(R.id.tv_alt_title);
             tvMeta = itemView.findViewById(R.id.tv_meta);
+
+            attachSpringTouch(itemView);
+            itemView.setOnClickListener(v -> {
+                if (boundAnime == null) return;
+                HapticHelper.performClick(v);
+                Intent intent = new Intent(v.getContext(), DetailActivity.class);
+                intent.putExtra("anime", boundAnime);
+                v.getContext().startActivity(intent);
+            });
         }
     }
 }

@@ -38,6 +38,26 @@ import id.shisen.app.util.TvFocusHelper;
  */
 public class DownloadsDialog {
 
+    public static List<Episode> buildSortedOfflineEpisodes(DownloadRecord targetRec, List<DownloadRecord> records) {
+        List<Episode> eps = new ArrayList<>();
+        if (records != null) {
+            for (DownloadRecord r : records) {
+                if (r != null && r.status == DownloadRecord.STATUS_COMPLETED) {
+                    Episode e = new Episode(r.epNumber);
+                    e.title = r.epTitle;
+                    eps.add(e);
+                }
+            }
+        }
+        if (eps.isEmpty() && targetRec != null) {
+            Episode fallback = new Episode(targetRec.epNumber);
+            fallback.title = targetRec.epTitle;
+            eps.add(fallback);
+        }
+        Collections.sort(eps, (a, b) -> Integer.compare(a.number, b.number));
+        return eps;
+    }
+
     public static void show(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
 
@@ -183,13 +203,20 @@ public class DownloadsDialog {
             anime.title = rec.animeTitle;
             anime.poster = rec.poster;
 
-            Episode ep = new Episode(rec.epNumber);
-            ep.title = rec.epTitle;
+            List<DownloadRecord> allAnimeDownloads = MenatapDatabase.getInstance(activity).getDownloadsByAnime(rec.slug);
+            List<Episode> offlineEpisodes = DownloadsDialog.buildSortedOfflineEpisodes(rec, allAnimeDownloads);
+            int targetIdx = 0;
+            for (int i = 0; i < offlineEpisodes.size(); i++) {
+                if (offlineEpisodes.get(i).number == rec.epNumber) {
+                    targetIdx = i;
+                    break;
+                }
+            }
 
-            PlaybackDataHolder.set(anime, Collections.singletonList(ep), 0);
+            PlaybackDataHolder.set(anime, offlineEpisodes, targetIdx);
             Intent intent = new Intent(activity, PlayerActivity.class);
             intent.putExtra("slug", rec.slug);
-            intent.putExtra("selectedIndex", 0);
+            intent.putExtra("selectedIndex", targetIdx);
             activity.startActivity(intent);
             parentDialog.dismiss();
         }
