@@ -390,6 +390,8 @@
     <string name="lane_header_prev_season">ANIME MUSIM SEBELUMNYA (%1$s %2$d)</string>
     <string name="lane_tag_prev_season">MUSIM LALU</string>
     <string name="lane_header_long_running">SERIAL PANJANG BERKELANJUTAN</string>
+    <string name="lane_header_continue">LANJUT TONTON</string>
+    <string name="lane_header_continue_sub">Lanjutkan dari posisi terakhir</string>
     <string name="lane_tag_long_running">SERIAL PANJANG</string>
 
     <!-- Player Subtitle Options & Labels -->
@@ -513,6 +515,13 @@
     <string name="download_action_delete">Hapus Unduhan</string>
     <string name="download_action_play">Putar Offline</string>
     <string name="download_batch_button">Unduh</string>
+    <string name="download_batch_dialog_title">Unduh Episode</string>
+    <string name="download_batch_quality">Kualitas unduhan</string>
+    <string name="download_batch_wifi_only">Hanya lewat Wi-Fi</string>
+    <string name="download_batch_summary">%d episode akan diunduh</string>
+    <string name="download_batch_started">%d episode masuk antrean unduhan</string>
+    <string name="download_batch_none">Tidak ada episode baru untuk diunduh</string>
+    <string name="download_wifi_required">Mode Wi-Fi-only aktif. Sambungkan ke Wi-Fi dulu.</string>
     <string name="download_status_queued">Mengantre…</string>
     <string name="download_status_downloading">Mengunduh %1$d%%</string>
     <string name="download_status_paused">Dijeda (%1$d%%)</string>

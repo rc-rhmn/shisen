@@ -390,6 +390,8 @@
     <string name="lane_header_prev_season">PREVIOUS SEASON ANIME (%1$s %2$d)</string>
     <string name="lane_tag_prev_season">PREV SEASON</string>
     <string name="lane_header_long_running">CONTINUOUS LONG-RUNNING SERIES</string>
+    <string name="lane_header_continue">CONTINUE WATCHING</string>
+    <string name="lane_header_continue_sub">Pick up where you left off</string>
     <string name="lane_tag_long_running">LONG RUNNING</string>
 
     <!-- Player Subtitle Options & Labels -->
@@ -513,6 +515,13 @@
     <string name="download_action_delete">Delete Download</string>
     <string name="download_action_play">Play Offline</string>
     <string name="download_batch_button">Download</string>
+    <string name="download_batch_dialog_title">Download Episodes</string>
+    <string name="download_batch_quality">Download quality</string>
+    <string name="download_batch_wifi_only">Wi-Fi only</string>
+    <string name="download_batch_summary">%d episodes will be downloaded</string>
+    <string name="download_batch_started">%d episodes queued</string>
+    <string name="download_batch_none">No new episodes to download</string>
+    <string name="download_wifi_required">Wi-Fi-only mode is on. Connect to Wi-Fi first.</string>
     <string name="download_status_queued">Queued…</string>
     <string name="download_status_downloading">Downloading %1$d%%</string>
     <string name="download_status_paused">Paused (%1$d%%)</string>

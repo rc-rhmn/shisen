@@ -19,6 +19,10 @@ public class AppSettings {
     public static final String KEY_HAPTIC_ENABLED = "haptic_enabled";
     public static final String KEY_DEFAULT_SUB_LANG = "pref_default_sub_lang";
     public static final String KEY_DOWNLOAD_STORAGE_TYPE = "pref_download_storage_type";
+    public static final String KEY_DOWNLOAD_QUALITY = "pref_download_quality";
+    public static final String KEY_DOWNLOAD_WIFI_ONLY = "pref_download_wifi_only";
+
+    public static final String DOWNLOAD_QUALITY_AUTO = "auto";
 
     public static final String STORAGE_INTERNAL = "internal";
     public static final String STORAGE_SDCARD = "sdcard";
@@ -169,6 +173,32 @@ public class AppSettings {
         if (sp != null) {
             sp.edit().putString(KEY_DOWNLOAD_STORAGE_TYPE,
                     STORAGE_SDCARD.equals(storageType) ? STORAGE_SDCARD : STORAGE_INTERNAL).apply();
+        }
+    }
+
+    /** Kualitas unduhan: "auto", "1080p", "720p", atau "480p". */
+    public static String getDownloadQuality(Context context) {
+        SharedPreferences sp = getPrefs(context);
+        return sp != null ? sp.getString(KEY_DOWNLOAD_QUALITY, DOWNLOAD_QUALITY_AUTO) : DOWNLOAD_QUALITY_AUTO;
+    }
+
+    public static void setDownloadQuality(Context context, String quality) {
+        SharedPreferences sp = getPrefs(context);
+        if (sp != null) {
+            sp.edit().putString(KEY_DOWNLOAD_QUALITY,
+                    quality != null && !quality.trim().isEmpty() ? quality.trim() : DOWNLOAD_QUALITY_AUTO).apply();
+        }
+    }
+
+    public static boolean isWifiOnlyDownload(Context context) {
+        SharedPreferences sp = getPrefs(context);
+        return sp != null && sp.getBoolean(KEY_DOWNLOAD_WIFI_ONLY, false);
+    }
+
+    public static void setWifiOnlyDownload(Context context, boolean enabled) {
+        SharedPreferences sp = getPrefs(context);
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_DOWNLOAD_WIFI_ONLY, enabled).apply();
         }
     }
 

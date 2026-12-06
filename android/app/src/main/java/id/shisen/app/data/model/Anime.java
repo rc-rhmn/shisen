@@ -37,6 +37,8 @@ public class Anime implements Serializable {
     public int lastPlayedEp = 0;
     public long lastPlayedProgressMs = 0;
     public String lastPlayedAt = "";
+    /** Item di lane "Lanjut Tonton": klik kartu langsung membuka pemutaran. */
+    public boolean isContinueItem = false;
 
     // Dual-Lane Header & Long-Running support
     public boolean isHeader = false;
@@ -244,6 +246,7 @@ public class Anime implements Serializable {
                 this.nextAiringEpisode == o.nextAiringEpisode &&
                 this.isHeader == o.isHeader &&
                 this.isLongRunning == o.isLongRunning &&
+                this.isContinueItem == o.isContinueItem &&
                 java.util.Objects.equals(this.slug, o.slug) &&
                 java.util.Objects.equals(this.title, o.title) &&
                 java.util.Objects.equals(this.poster, o.poster) &&

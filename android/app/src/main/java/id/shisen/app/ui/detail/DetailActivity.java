@@ -15,11 +15,14 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -49,6 +52,7 @@ import id.shisen.app.ui.adapter.RelatedAnimeAdapter;
 import id.shisen.app.ui.player.PlaybackDataHolder;
 import id.shisen.app.ui.player.PlayerActivity;
 import id.shisen.app.util.AnimeThemeManager;
+import id.shisen.app.util.AppSettings;
 import id.shisen.app.util.HapticHelper;
 import id.shisen.app.util.ImageLoader;
 import id.shisen.app.util.LocaleHelper;
@@ -78,6 +82,7 @@ public class DetailActivity extends AppCompatActivity {
     private Button btnPlayPrimary;
     private Button btnBookmark;
     private ProgressBar pbEpisodesLoading;
+    private TextView btnDownloadAll;
     private RecyclerView rvEpisodes;
 
     private View layoutRelatedSeasons;
@@ -205,6 +210,14 @@ public class DetailActivity extends AppCompatActivity {
         btnPlayPrimary = findViewById(R.id.btn_play_primary);
         btnBookmark = findViewById(R.id.btn_toggle_bookmark);
         pbEpisodesLoading = findViewById(R.id.pb_episodes_loading);
+        btnDownloadAll = findViewById(R.id.btn_download_all_episodes);
+        if (btnDownloadAll != null) {
+            btnDownloadAll.setVisibility(View.GONE);
+            btnDownloadAll.setOnClickListener(v -> {
+                HapticHelper.performClick(v);
+                showBatchDownloadDialog();
+            });
+        }
         scrollEpisodeRanges = findViewById(R.id.scroll_episode_ranges);
         layoutEpisodeRanges = findViewById(R.id.layout_episode_ranges);
         rvEpisodes = findViewById(R.id.rv_detail_episodes);
@@ -959,6 +972,72 @@ public class DetailActivity extends AppCompatActivity {
                 .show();
     }
 
+    /** Dialog unduh massal untuk episode yang sedang tampil di rentang aktif. */
+    private void showBatchDownloadDialog() {
+        if (anime == null || isFinishing() || isDestroyed()) return;
+
+        final List<Episode> targets = new ArrayList<>();
+        MenatapDatabase db = MenatapDatabase.getInstance(this);
+        for (Episode ep : episodeList) {
+            if (ep == null) continue;
+            String dlId = MenatapDatabase.buildDownloadId(anime.slug, ep.number);
+            MenatapDatabase.DownloadRecord rec = db.getDownloadById(dlId);
+            if (rec != null && rec.status == MenatapDatabase.DownloadRecord.STATUS_COMPLETED) continue;
+            targets.add(ep);
+        }
+        if (targets.isEmpty()) {
+            Toast.makeText(this, R.string.download_batch_none, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        View view = getLayoutInflater().inflate(R.layout.dialog_batch_download, null);
+        TextView tvSummary = view.findViewById(R.id.tv_batch_summary);
+        tvSummary.setText(getString(R.string.download_batch_summary, targets.size()));
+
+        RadioGroup rgQuality = view.findViewById(R.id.rg_batch_quality);
+        SwitchCompat swWifiOnly = view.findViewById(R.id.switch_batch_wifi_only);
+
+        String quality = AppSettings.getDownloadQuality(this);
+        int checkedId = R.id.rb_batch_quality_auto;
+        if ("1080p".equals(quality)) checkedId = R.id.rb_batch_quality_1080;
+        else if ("720p".equals(quality)) checkedId = R.id.rb_batch_quality_720;
+        else if ("480p".equals(quality)) checkedId = R.id.rb_batch_quality_480;
+        ((RadioButton) view.findViewById(checkedId)).setChecked(true);
+        swWifiOnly.setChecked(AppSettings.isWifiOnlyDownload(this));
+
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.download_batch_dialog_title)
+                .setView(view)
+                .setPositiveButton(R.string.download_batch_button, (d, which) -> {
+                    int selected = rgQuality.getCheckedRadioButtonId();
+                    String chosenQuality = "auto";
+                    if (selected == R.id.rb_batch_quality_1080) chosenQuality = "1080p";
+                    else if (selected == R.id.rb_batch_quality_720) chosenQuality = "720p";
+                    else if (selected == R.id.rb_batch_quality_480) chosenQuality = "480p";
+                    AppSettings.setDownloadQuality(this, chosenQuality);
+                    AppSettings.setWifiOnlyDownload(this, swWifiOnly.isChecked());
+
+                    id.shisen.app.data.download.EpisodeDownloadManager manager =
+                            id.shisen.app.data.download.EpisodeDownloadManager.getInstance(this);
+                    manager.applyDownloadRequirements();
+                    manager.enqueueBatch(anime, targets, (started, skipped, failed, lastError) ->
+                            mainHandler.post(() -> {
+                                if (isFinishing() || isDestroyed()) return;
+                                if (started > 0) {
+                                    Toast.makeText(this, getString(R.string.download_batch_started, started),
+                                            Toast.LENGTH_SHORT).show();
+                                } else if (failed > 0 && lastError != null) {
+                                    Toast.makeText(this, lastError, Toast.LENGTH_LONG).show();
+                                } else {
+                                    Toast.makeText(this, R.string.download_batch_none,
+                                            Toast.LENGTH_SHORT).show();
+                                }
+                            }));
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
     @Override
     public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
@@ -1073,6 +1152,9 @@ public class DetailActivity extends AppCompatActivity {
             }
             renderRangeTabs(chunkCount);
             applyDisplayedEpisodesForRange(selectedRangeIndex);
+        }
+        if (btnDownloadAll != null) {
+            btnDownloadAll.setVisibility(episodeList.isEmpty() ? View.GONE : View.VISIBLE);
         }
     }
 

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="22dp"
+    android:paddingTop="6dp"
+    android:paddingBottom="4dp">
+
+    <TextView
+        android:id="@+id/tv_batch_summary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/text_frost_subtle"
+        android:textSize="13sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:fontFamily="sans-serif-bold"
+        android:text="@string/download_batch_quality"
+        android:textColor="@color/text_frost_bright"
+        android:textSize="13sp" />
+
+    <RadioGroup
+        android:id="@+id/rg_batch_quality"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="vertical">
+
+        <RadioButton
+            android:id="@+id/rb_batch_quality_auto"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:text="Auto"
+            android:textColor="@color/text_frost_bright"
+            android:textSize="14sp" />
+
+        <RadioButton
+            android:id="@+id/rb_batch_quality_1080"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:text="1080p"
+            android:textColor="@color/text_frost_bright"
+            android:textSize="14sp" />
+
+        <RadioButton
+            android:id="@+id/rb_batch_quality_720"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:text="720p"
+            android:textColor="@color/text_frost_bright"
+            android:textSize="14sp" />
+
+        <RadioButton
+            android:id="@+id/rb_batch_quality_480"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:text="480p"
+            android:textColor="@color/text_frost_bright"
+            android:textSize="14sp" />
+    </RadioGroup>
+
+    <androidx.appcompat.widget.SwitchCompat
+        android:id="@+id/switch_batch_wifi_only"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="8dp"
+        android:fontFamily="sans-serif-medium"
+        android:text="@string/download_batch_wifi_only"
+        android:textColor="@color/text_frost_bright"
+        android:textSize="14sp" />
+</LinearLayout>

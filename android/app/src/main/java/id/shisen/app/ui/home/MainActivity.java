@@ -1961,9 +1961,9 @@ public class MainActivity extends AppCompatActivity {
             if (shouldShowHero()) {
                 Anime hero = result.get(0);
                 List<Anime> gridList = (result.size() > 1) ? result.subList(1, result.size()) : new ArrayList<>();
-                gridAdapter.updateFeed(hero, gridList);
+                applyFeedWithContinueLane(hero, gridList);
             } else {
-                gridAdapter.updateFeed(null, result);
+                applyFeedWithContinueLane(null, result);
             }
 
             if (currentTab != MainTab.JADWAL) {
@@ -2049,9 +2049,9 @@ public class MainActivity extends AppCompatActivity {
                             if (currentPage == 1) {
                                 Anime hero = result.get(0);
                                 List<Anime> gridList = (result.size() > 1) ? result.subList(1, result.size()) : new ArrayList<>();
-                                gridAdapter.updateFeed(hero, gridList);
+                                applyFeedWithContinueLane(hero, gridList);
                             } else {
-                                gridAdapter.updateFeed(null, result);
+                                applyFeedWithContinueLane(null, result);
                             }
                             if (!hasStaleData) {
                                 rvGrid.scrollToPosition(0);
@@ -2423,6 +2423,52 @@ public class MainActivity extends AppCompatActivity {
     private boolean shouldShowHero() {
         return currentTab == MainTab.MUSIM && currentPage == 1
                 && (etSearch == null || etSearch.getText().toString().trim().isEmpty());
+    }
+
+    /** Menyisipkan lane "Lanjut Tonton" di atas katalog home (khusus tab MUSIM, halaman 1). */
+    private void applyFeedWithContinueLane(Anime hero, List<Anime> items) {
+        gridAdapter.updateFeed(hero, withContinueLane(hero, items));
+    }
+
+    private List<Anime> withContinueLane(Anime hero, List<Anime> items) {
+        if (currentTab != MainTab.MUSIM || currentPage != 1) return items;
+        if (etSearch != null && !etSearch.getText().toString().trim().isEmpty()) return items;
+        if (items == null) return items;
+
+        List<Anime> cont;
+        try {
+            cont = MenatapDatabase.getInstance(this)
+                    .getContinueWatchingList(Math.max(2, calculateGridSpan()));
+        } catch (Throwable t) {
+            return items;
+        }
+        if (cont.isEmpty()) return items;
+
+        if (hero != null) {
+            List<Anime> filtered = new ArrayList<>();
+            for (Anime a : cont) {
+                if (a != null && (hero.slug == null || !hero.slug.equals(a.slug))) {
+                    filtered.add(a);
+                }
+            }
+            cont = filtered;
+        }
+        if (cont.isEmpty()) return items;
+
+        Set<String> contSlugs = new HashSet<>();
+        for (Anime a : cont) {
+            if (a.slug != null) contSlugs.add(a.slug);
+        }
+
+        List<Anime> out = new ArrayList<>(items.size() + cont.size() + 1);
+        out.add(Anime.createHeader(getString(R.string.lane_header_continue),
+                getString(R.string.lane_header_continue_sub)));
+        out.addAll(cont);
+        for (Anime a : items) {
+            if (a != null && contSlugs.contains(a.slug)) continue;
+            out.add(a);
+        }
+        return out;
     }
 
     private View getActiveNavView() {

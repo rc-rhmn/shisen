@@ -390,6 +390,8 @@
     <string name="lane_header_prev_season">前期アニメ (%1$s %2$d)</string>
     <string name="lane_tag_prev_season">前期枠</string>
     <string name="lane_header_long_running">長期連載枠</string>
+    <string name="lane_header_continue">続きを見る</string>
+    <string name="lane_header_continue_sub">前回の続きから再生</string>
     <string name="lane_tag_long_running">定番作品</string>
 
     <!-- Player Subtitle Options & Labels -->
@@ -513,6 +515,13 @@
     <string name="download_action_delete">削除</string>
     <string name="download_action_play">オフライン再生</string>
     <string name="download_batch_button">保存</string>
+    <string name="download_batch_dialog_title">エピソードを保存</string>
+    <string name="download_batch_quality">保存画質</string>
+    <string name="download_batch_wifi_only">Wi-Fiのみ</string>
+    <string name="download_batch_summary">%d話を保存します</string>
+    <string name="download_batch_started">%d話をキューに追加しました</string>
+    <string name="download_batch_none">保存するエピソードがありません</string>
+    <string name="download_wifi_required">Wi-Fiのみモードが有効です。Wi-Fiに接続してください。</string>
     <string name="download_status_queued">待機中…</string>
     <string name="download_status_downloading">ダウンロード中 %1$d%%</string>
     <string name="download_status_paused">一時停止 (%1$d%%)</string>

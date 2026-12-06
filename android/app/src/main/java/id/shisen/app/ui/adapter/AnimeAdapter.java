@@ -531,6 +531,9 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             HapticHelper.performClick(v);
             Intent intent = new Intent(context, DetailActivity.class);
             intent.putExtra("anime", anime);
+            if (anime.isContinueItem) {
+                intent.putExtra("autoPlay", true);
+            }
             context.startActivity(intent);
         };
 
