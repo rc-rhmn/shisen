@@ -1634,6 +1634,18 @@ public class AnimeThemeManager {
         return wrapFocusRipple(normal, focused, withAlpha(accent, 0x40), radius);
     }
 
+    /** Background baris setting fokus TV (transparan normal, glow+border aksen saat menerima fokus D-pad). */
+    public static Drawable createTvSettingsRowFocusDrawable(Context context) {
+        int accent = getPrimaryAccentColor(context);
+        float d = density(context);
+        Drawable normal = new GradientDrawable();
+        Drawable focused = createPillDrawable(context, withAlpha(accent, 0x26), accent, 1.5f, 10f);
+        android.graphics.drawable.StateListDrawable sld = new android.graphics.drawable.StateListDrawable();
+        sld.addState(new int[]{android.R.attr.state_focused}, focused);
+        sld.addState(new int[]{}, normal);
+        return wrapRipple(sld, withAlpha(accent, 0x33), 10f * d);
+    }
+
     public static Drawable createFrostedGlassButtonDrawable(Context context, boolean isPrimaryAccent) {
         return createFrostedGlassButtonDrawable(context, isPrimaryAccent, isPrimaryAccent);
     }

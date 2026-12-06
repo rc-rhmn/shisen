@@ -120,4 +120,87 @@ public class InternetArchiveClientTest {
         assertEquals(1, agIds.size());
         assertEquals("stitchix-pokemon-pocket-monsters-advanced-generation-ag-001-193-raw", agIds.get(0));
     }
+
+    @Test
+    public void bakugan2007_mapsAll52EpisodesAcrossJapaneseDvdVolumes() {
+        Anime bakugan2007 = new Anime();
+        bakugan2007.title = "Bakugan Battle Brawlers";
+        bakugan2007.romajiTitle = "Bakugan Battle Brawlers";
+        assertTrue(InternetArchiveClient.isBakugan2007(bakugan2007));
+        assertTrue(InternetArchiveClient.shouldPreferRawArchiveOverAggregator(bakugan2007));
+
+        assertEquals("bakugan-japan-dvd-1", InternetArchiveClient.getCuratedIdentifiersForAnime(bakugan2007, 1).get(0));
+        assertEquals("bakugan-japan-dvd-5", InternetArchiveClient.getCuratedIdentifiersForAnime(bakugan2007, 18).get(0));
+        assertEquals("bakugan-japan-dvd-13", InternetArchiveClient.getCuratedIdentifiersForAnime(bakugan2007, 52).get(0));
+
+        Anime sequel = new Anime();
+        sequel.title = "Bakugan Battle Brawlers: New Vestroia";
+        assertFalse(InternetArchiveClient.isBakugan2007(sequel));
+        assertFalse(InternetArchiveClient.shouldPreferRawArchiveOverAggregator(sequel));
+
+        String dvd5Meta = "{\"files\":["
+                + "{\"name\":\"爆丸 バトルブローラーズ (DVD 5)/爆丸 バトルブローラーズ (DVD 5).mp4\",\"length\":\"5662.0\"},"
+                + "{\"name\":\"爆丸 バトルブローラーズ (DVD 5)/爆丸 バトルブローラーズ (DVD 5)2.mp4\",\"length\":\"1416.5\"},"
+                + "{\"name\":\"爆丸 バトルブローラーズ (DVD 5)/爆丸 バトルブローラーズ (DVD 5)3.mp4\",\"length\":\"1416.5\"},"
+                + "{\"name\":\"爆丸 バトルブローラーズ (DVD 5)/爆丸 バトルブローラーズ (DVD 5)4.mp4\",\"length\":\"1416.5\"},"
+                + "{\"name\":\"爆丸 バトルブローラーズ (DVD 5)/爆丸 バトルブローラーズ (DVD 5)5.mp4\",\"length\":\"1417.0\"}"
+                + "]}";
+        StreamSource ep18 = InternetArchiveClient.resolveEpisodeFromMetadata("bakugan-japan-dvd-5", dvd5Meta, 18);
+        assertNotNull(ep18);
+        assertEquals("raw", ep18.audioType);
+        assertEquals("DVD", ep18.quality);
+        assertTrue(ep18.url.endsWith("%28DVD%205%293.mp4"));
+
+        StreamSource ep52 = InternetArchiveClient.resolveEpisodeFromMetadata("bakugan-japan-dvd-13", dvd5Meta.replace("DVD 5", "DVD 13"), 52);
+        assertNotNull(ep52);
+        assertTrue(ep52.url.endsWith("%28DVD%2013%295.mp4"));
+    }
+
+    @Test
+    public void extractEpisodeNumber_parsesJapaneseAndHashFormats() {
+        assertEquals(1, InternetArchiveClient.extractEpisodeNumber("第01話 冒険の始まり.mp4"));
+        assertEquals(12, InternetArchiveClient.extractEpisodeNumber("アニメ 第12話.mkv"));
+        assertEquals(1, InternetArchiveClient.extractEpisodeNumber("Idaten Jump #01.mp4"));
+        assertEquals(101, InternetArchiveClient.extractEpisodeNumber("Series #101.mp4"));
+    }
+
+    @Test
+    public void resolveEpisodeFromMetadata_prefersOriginalMp4OverIaAndFiltersNonEnIdJaSubs() {
+        String meta = "{"
+                + "\"server\":\"ia600001.us.archive.org\","
+                + "\"dir\":\"/1/items/gakkou-no-kaidan_202306\","
+                + "\"files\":["
+                + "{\"name\":\"01. Ghost Stories.ia.mp4\",\"format\":\"MPEG4\"},"
+                + "{\"name\":\"01. Ghost Stories.mp4\",\"format\":\"MPEG4\"},"
+                + "{\"name\":\"01. Ghost Stories [dual-audio][kuchikirukia].BIG5.ass\",\"format\":\"Unknown\"}"
+                + "]"
+                + "}";
+        StreamSource source = InternetArchiveClient.resolveEpisodeFromMetadata("gakkou-no-kaidan_202306", meta, 1);
+        assertNotNull(source);
+        assertTrue(source.url.endsWith("01.%20Ghost%20Stories.mp4"));
+        assertTrue("Non-EN/ID/JA subtitles like .BIG5.ass must be filtered out", source.subtitles.isEmpty());
+    }
+
+    @Test
+    public void getCuratedIdentifiers_mapsAddedJapaneseRawSeries() {
+        id.shisen.app.data.model.Anime mushrambo = new id.shisen.app.data.model.Anime();
+        mushrambo.title = "Mushrambo";
+        assertTrue(InternetArchiveClient.getCuratedIdentifiersForAnime(mushrambo)
+                .contains("tv-japan-mushrambo-02-raw-dvd-640x-480-x-264-ac-3"));
+
+        id.shisen.app.data.model.Anime dino = new id.shisen.app.data.model.Anime();
+        dino.title = "Dinosaur King";
+        assertTrue(InternetArchiveClient.getCuratedIdentifiersForAnime(dino)
+                .contains("kodai-ouja-kyouryuu-king"));
+
+        id.shisen.app.data.model.Anime chrono = new id.shisen.app.data.model.Anime();
+        chrono.title = "Pokemon Chronicles";
+        assertTrue(InternetArchiveClient.getCuratedIdentifiersForAnime(chrono)
+                .contains("winx-bloom-1980-pocket-monsters-side-story-raw-480p"));
+
+        id.shisen.app.data.model.Anime idaten = new id.shisen.app.data.model.Anime();
+        idaten.title = "Idaten Jump";
+        assertTrue(InternetArchiveClient.getCuratedIdentifiersForAnime(idaten)
+                .contains("r-raws-idaten-jump-20-dvd-640x-480-x-264-10bit-aac-0-fe-1844-e_202110"));
+    }
 }

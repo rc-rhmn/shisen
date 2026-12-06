@@ -33,7 +33,8 @@ public class SubtitleTrack implements Serializable {
             "turkish", "hindi", "czech", "danish", "dutch", "finnish", "greek",
             "hungarian", "norwegian", "polish", "romanian", "slovak", "swedish",
             "malay", "tagalog", "filipino", "ukrainian", "bulgarian", "croatian",
-            "japanese", "japan", "sub jp", "[jp]", "jpn", "日本語"
+            "japanese", "japan", "sub jp", "[jp]", "jpn", "日本語",
+            "big5", "gbk", "chs", "cht", "hant", "hans", "krsub", "학교"
     );
 
     public static String inferLanguage(String label, String rawLang) {
@@ -82,8 +83,10 @@ public class SubtitleTrack implements Serializable {
         if (lab.contains("french") || lab.contains("français") || lab.contains("francais") || lab.startsWith("fra") || lab.startsWith("fre") || lab.equals("fr")) return "fr";
         if (lab.contains("german") || lab.contains("deutsch") || lab.startsWith("ger") || lab.startsWith("deu") || lab.equals("de")) return "de";
         if (lab.contains("italian") || lab.contains("italiano") || lab.startsWith("ita") || lab.equals("it")) return "it";
-        if (lab.contains("korean") || lab.startsWith("kor") || lab.equals("ko")) return "ko";
-        if (lab.contains("chinese") || lab.startsWith("chi") || lab.startsWith("zho") || lab.equals("zh")) return "zh";
+        if (lab.contains("korean") || lab.startsWith("kor") || lab.equals("ko")
+                || lab.contains("krsub") || lab.matches(".*[\\uAC00-\\uD7AF]+.*")) return "ko";
+        if (lab.contains("chinese") || lab.startsWith("chi") || lab.startsWith("zho") || lab.equals("zh")
+                || lab.matches(".*(?:^|[^a-z])(big5|gbk|chs|cht|hant|hans)(?:[^a-z]|$).*")) return "zh";
         if (lab.contains("russian") || lab.startsWith("rus") || lab.equals("ru")) return "ru";
         if (lab.contains("thai") || lab.startsWith("tha") || lab.equals("th")) return "th";
         if (lab.contains("vietnamese") || lab.startsWith("vie") || lab.equals("vi")) return "vi";

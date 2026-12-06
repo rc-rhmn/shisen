@@ -15,6 +15,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:paddingHorizontal="16dp"
         android:paddingTop="12dp">
 
@@ -103,6 +105,8 @@
             android:id="@+id/card_group_appearance"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:background="@drawable/bg_chip_frost_inactive"
             android:orientation="vertical">
 
@@ -290,6 +294,8 @@
             android:id="@+id/card_group_playback_sub"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:background="@drawable/bg_chip_frost_inactive"
             android:orientation="vertical">
 
@@ -739,6 +745,8 @@
             android:id="@+id/card_group_storage"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:background="@drawable/bg_chip_frost_inactive"
             android:orientation="vertical">
 
@@ -863,6 +871,8 @@
             android:id="@+id/card_group_safety_app"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:background="@drawable/bg_chip_frost_inactive"
             android:orientation="vertical">
 

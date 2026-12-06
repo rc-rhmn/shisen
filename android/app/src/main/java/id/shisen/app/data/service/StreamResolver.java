@@ -55,7 +55,21 @@ public class StreamResolver {
             return;
         }
 
-        if ("hianimes_se".equalsIgnoreCase(preferredServer)) {
+        if ("archive".equalsIgnoreCase(preferredServer)
+                || (("hianime".equalsIgnoreCase(preferredServer) || preferredServer == null)
+                    && InternetArchiveClient.shouldPreferRawArchiveOverAggregator(anime))) {
+            tryInternetArchive(anime, episode, new Callback() {
+                @Override
+                public void onSuccess(StreamSource source) {
+                    callback.onSuccess(source);
+                }
+
+                @Override
+                public void onError(Throwable tArchive) {
+                    resolveDefaultAggregatorChain(anime, episode, tArchive, callback);
+                }
+            });
+        } else if ("hianimes_se".equalsIgnoreCase(preferredServer)) {
             Callback archiveNext = withArchiveFallback(anime, episode, callback);
             tryHianimesSe(anime, episode, new Callback() {
                 @Override
@@ -135,72 +149,88 @@ public class StreamResolver {
                 }
             });
         } else {
-            // TIER 1: HiAnime mode SUB ketat (prioritaskan audio Jepang + subtitle)
-            tryHiAnime(anime, episode, false, new Callback() {
-                @Override
-                public void onSuccess(StreamSource source) {
-                    callback.onSuccess(source);
-                }
-
-                @Override
-                public void onError(Throwable t1) {
-                    // TIER 1.5: HiAnimes.se (Direct MAL / Alternative Embed Fallback SUB)
-                    tryHianimesSe(anime, episode, new Callback() {
-                        @Override
-                        public void onSuccess(StreamSource source) {
-                            callback.onSuccess(source);
-                        }
-
-                        @Override
-                        public void onError(Throwable t1b) {
-                            // TIER 2: AniChan (Direct HLS Fallback SUB)
-                            tryAniChan(anime, episode, new Callback() {
-                                @Override
-                                public void onSuccess(StreamSource source) {
-                                    callback.onSuccess(source);
-                                }
-
-                                @Override
-                                public void onError(Throwable t2) {
-                                    // TIER 3: Otakudesu (Safety Net Indo Sub)
-                                    tryOtakudesu(anime, episode, new Callback() {
-                                        @Override
-                                        public void onSuccess(StreamSource source) {
-                                            callback.onSuccess(source);
-                                        }
-
-                                        @Override
-                                        public void onError(Throwable t3) {
-                                            // TIER 4: Internet Archive (Raw Original JP + Subtitle Eksternal)
-                                            tryInternetArchive(anime, episode, new Callback() {
-                                                @Override
-                                                public void onSuccess(StreamSource source) {
-                                                    callback.onSuccess(source);
-                                                }
-
-                                                @Override
-                                                public void onError(Throwable t4) {
-                                                    IOException allFailedErr = new IOException(
-                                                            "Seluruh sumber stream gagal:\n" +
-                                                            "1. HiAnime: " + t1.getMessage() + "\n" +
-                                                            "2. HiAnimes.se: " + t1b.getMessage() + "\n" +
-                                                            "3. AniChan: " + t2.getMessage() + "\n" +
-                                                            "4. Otakudesu: " + t3.getMessage() + "\n" +
-                                                            "5. Archive.org: " + t4.getMessage()
-                                                    );
-                                                    // TIER 5: Darurat fallback ke DUB hanya jika seluruh sumber SUB/RAW gagal
-                                                    tryHiAnimeDubLastResort(episode, allFailedErr, callback);
-                                                }
-                                            });
-                                        }
-                                    });
-                                }
-                            });
-                        }
-                    });
-                }
-            });
+            resolveDefaultAggregatorChain(anime, episode, null, callback);
         }
+    }
+
+    private static void resolveDefaultAggregatorChain(Anime anime, Episode episode, Throwable priorArchiveErr, Callback callback) {
+        // TIER 1: HiAnime mode SUB ketat (prioritaskan audio Jepang + subtitle)
+        tryHiAnime(anime, episode, false, new Callback() {
+            @Override
+            public void onSuccess(StreamSource source) {
+                callback.onSuccess(source);
+            }
+
+            @Override
+            public void onError(Throwable t1) {
+                // TIER 1.5: HiAnimes.se (Direct MAL / Alternative Embed Fallback SUB)
+                tryHianimesSe(anime, episode, new Callback() {
+                    @Override
+                    public void onSuccess(StreamSource source) {
+                        callback.onSuccess(source);
+                    }
+
+                    @Override
+                    public void onError(Throwable t1b) {
+                        // TIER 2: AniChan (Direct HLS Fallback SUB)
+                        tryAniChan(anime, episode, new Callback() {
+                            @Override
+                            public void onSuccess(StreamSource source) {
+                                callback.onSuccess(source);
+                            }
+
+                            @Override
+                            public void onError(Throwable t2) {
+                                // TIER 3: Otakudesu (Safety Net Indo Sub)
+                                tryOtakudesu(anime, episode, new Callback() {
+                                    @Override
+                                    public void onSuccess(StreamSource source) {
+                                        callback.onSuccess(source);
+                                    }
+
+                                    @Override
+                                    public void onError(Throwable t3) {
+                                        if (priorArchiveErr != null) {
+                                            IOException allFailedErr = new IOException(
+                                                    "Seluruh sumber stream gagal:\n" +
+                                                    "0. Archive.org: " + priorArchiveErr.getMessage() + "\n" +
+                                                    "1. HiAnime: " + t1.getMessage() + "\n" +
+                                                    "2. HiAnimes.se: " + t1b.getMessage() + "\n" +
+                                                    "3. AniChan: " + t2.getMessage() + "\n" +
+                                                    "4. Otakudesu: " + t3.getMessage()
+                                            );
+                                            tryHiAnimeDubLastResort(episode, allFailedErr, callback);
+                                            return;
+                                        }
+                                        // TIER 4: Internet Archive (Raw Original JP + Subtitle Eksternal)
+                                        tryInternetArchive(anime, episode, new Callback() {
+                                            @Override
+                                            public void onSuccess(StreamSource source) {
+                                                callback.onSuccess(source);
+                                            }
+
+                                            @Override
+                                            public void onError(Throwable t4) {
+                                                IOException allFailedErr = new IOException(
+                                                        "Seluruh sumber stream gagal:\n" +
+                                                        "1. HiAnime: " + t1.getMessage() + "\n" +
+                                                        "2. HiAnimes.se: " + t1b.getMessage() + "\n" +
+                                                        "3. AniChan: " + t2.getMessage() + "\n" +
+                                                        "4. Otakudesu: " + t3.getMessage() + "\n" +
+                                                        "5. Archive.org: " + t4.getMessage()
+                                                );
+                                                // TIER 5: Darurat fallback ke DUB hanya jika seluruh sumber SUB/RAW gagal
+                                                tryHiAnimeDubLastResort(episode, allFailedErr, callback);
+                                            }
+                                        });
+                                    }
+                                });
+                            }
+                        });
+                    }
+                });
+            }
+        });
     }
 
     private static Callback withArchiveFallback(Anime anime, Episode episode, Callback callback) {

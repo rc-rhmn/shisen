@@ -33,6 +33,7 @@ public class InternetArchiveClient {
     private static final Pattern BRACKET_TAG_RE = Pattern.compile("\\[[^\\]]*]|\\([^)]*\\)");
     private static final Pattern YEAR_RE = Pattern.compile("\\b(?:19|20)\\d{2}\\b");
     private static final Pattern EXPLICIT_EP_RE = Pattern.compile("(?i)(?:ep(?:isode)?|e)[\\s._-]*0*(\\d{1,4})\\b");
+    private static final Pattern JP_HASH_EP_RE = Pattern.compile("(?:第0*(\\d{1,4})話|#0*(\\d{1,4})(?=[\\s._\\]-]|$))");
     private static final Pattern SEPARATOR_EP_RE = Pattern.compile("(?:^|[\\s._-])0*(\\d{1,4})(?:v\\d+)?(?=[\\s._-]|$)");
 
     /** Pemetaan kurasi Archive.org Raw Original (audio Jepang) untuk judul yang sering hanya tersedia English Dub. */
@@ -48,10 +49,17 @@ public class InternetArchiveClient {
             {"bistro recipe", "bistro-recipe"},
             {"kakutou ryouri densetsu", "bistro-recipe"},
             {"deltora quest", "deltoraquesttoransubs", "deltora-quest-episode-14-english-subbed_202306"},
-            {"digimon adventure 02", "digimon-adventure-02-web-dl"},
+            {"digimon adventure 02", "digimon-adventure-02-web-dl", "digimon-adventure-02-vol-1-12-2000-2001-japanese-vhs"},
             {"bakugan battle brawlers", "bakugan-japan-dvd-1"},
             {"bakugan", "bakugan-japan-dvd-1"},
             {"tenkai knights", "tenkai_knights_2014_japanese_dub"},
+            {"mushrambo", "tv-japan-mushrambo-02-raw-dvd-640x-480-x-264-ac-3"},
+            {"shinzo", "tv-japan-mushrambo-02-raw-dvd-640x-480-x-264-ac-3"},
+            {"dinosaur king", "kodai-ouja-kyouryuu-king"},
+            {"kodai ouja kyouryuu king", "kodai-ouja-kyouryuu-king"},
+            {"idaten jump", "r-raws-idaten-jump-20-dvd-640x-480-x-264-10bit-aac-0-fe-1844-e_202110"},
+            {"pokemon chronicles", "winx-bloom-1980-pocket-monsters-side-story-raw-480p"},
+            {"pocket monsters side story", "winx-bloom-1980-pocket-monsters-side-story-raw-480p"},
             {"advanced generation", "stitchix-pokemon-pocket-monsters-advanced-generation-ag-001-193-raw"},
             {"diamond pearl", "nyaa-199859"},
             {"pocket monsters", "stitchix-pokemon-pocket-monsters-001-276-raw_202107"},
@@ -67,6 +75,10 @@ public class InternetArchiveClient {
             {"monster rancher", "Monster Farm"},
             {"dinosaur king", "Kodai Ouja Kyouryuu King"},
             {"zatch bell", "Konjiki no Gash Bell"},
+            {"shinzo", "Mushrambo"},
+            {"pokemon chronicles", "Pocket Monsters Side Story"},
+            {"digimon adventure 02", "Digimon Adventure Zero Two"},
+            {"yu gi oh", "Yu-Gi-Oh! Duel Monsters"},
             {"pokemon", "Pocket Monsters"}
     };
 
@@ -83,9 +95,9 @@ public class InternetArchiveClient {
         HttpClientProvider.execute(() -> {
             try {
                 List<String> terms = collectSearchTerms(anime);
-                Set<String> identifiers = new LinkedHashSet<>(getCuratedIdentifiersForAnime(anime));
+                Set<String> identifiers = new LinkedHashSet<>(getCuratedIdentifiersForAnime(anime, episode.number));
 
-                if (!terms.isEmpty()) {
+                if (!terms.isEmpty() && !(isBakugan2007(anime) && !identifiers.isEmpty())) {
                     StringBuilder q = new StringBuilder("(");
                     for (int i = 0; i < terms.size(); i++) {
                         if (i > 0) q.append(" OR ");
@@ -126,8 +138,33 @@ public class InternetArchiveClient {
         });
     }
 
+    public static boolean isBakugan2007(Anime anime) {
+        if (anime == null) return false;
+        String combined = ((anime.title != null ? anime.title : "") + " "
+                + (anime.romajiTitle != null ? anime.romajiTitle : "") + " "
+                + (anime.nativeTitle != null ? anime.nativeTitle : "")).toLowerCase(Locale.US);
+        if (!combined.contains("bakugan") && !combined.contains("爆丸")) return false;
+        return !combined.contains("new vestroia") && !combined.contains("gundalian")
+                && !combined.contains("mechtanium") && !combined.contains("battle planet")
+                && !combined.contains("geogan") && !combined.contains("armored alliance")
+                && !combined.contains("evolutions") && !combined.contains("legends");
+    }
+
+    /** True jika sumber aggregator cenderung memutar English Dub padahal koleksi DVD Raw JP lengkap tersedia di Archive.org. */
+    public static boolean shouldPreferRawArchiveOverAggregator(Anime anime) {
+        return isBakugan2007(anime);
+    }
+
     public static List<String> getCuratedIdentifiersForAnime(Anime anime) {
+        return getCuratedIdentifiersForAnime(anime, 1);
+    }
+
+    public static List<String> getCuratedIdentifiersForAnime(Anime anime, int episodeNumber) {
         if (anime == null) return Collections.emptyList();
+        if (isBakugan2007(anime) && episodeNumber >= 1 && episodeNumber <= 52) {
+            int dvdIndex = ((episodeNumber - 1) / 4) + 1;
+            return Collections.singletonList("bakugan-japan-dvd-" + dvdIndex);
+        }
         String combined = ((anime.title != null ? anime.title : "") + " "
                 + (anime.romajiTitle != null ? anime.romajiTitle : "") + " "
                 + (anime.nativeTitle != null ? anime.nativeTitle : "")).toLowerCase(Locale.US)
@@ -137,8 +174,12 @@ public class InternetArchiveClient {
         Set<String> matched = new LinkedHashSet<>();
         boolean isAg = combined.contains("advanced generation");
         boolean isDp = combined.contains("diamond pearl");
+        boolean isSide = combined.contains("chronicles") || combined.contains("side story");
         for (String[] entry : CURATED_RAW_ARCHIVES) {
-            if ((isAg || isDp) && ("pocket monsters".equals(entry[0]) || "pokemon".equals(entry[0]))) {
+            if ((isAg || isDp || isSide) && ("pocket monsters".equals(entry[0]) || "pokemon".equals(entry[0]))) {
+                continue;
+            }
+            if ("bakugan".equals(entry[0]) || "bakugan battle brawlers".equals(entry[0])) {
                 continue;
             }
             if (combined.contains(entry[0])) {
@@ -215,11 +256,14 @@ public class InternetArchiveClient {
                 if (low.contains("japanese audio") || low.contains("jp audio") || low.contains("japanese raw")) pref += 75;
                 else if (low.contains("japanese")) pref += 55;
                 if (low.contains("[raw]") || low.matches(".*\\braw\\b.*")) pref += 45;
+                if (low.contains("undub")) pref += 45;
                 if (low.contains("subbed") || low.contains("w/subs") || low.contains("dual audio")) pref += 25;
 
                 // Penalti berat untuk rilisan dubbing Inggris / bahasa lain agar audio Jepang asli selalu didahulukan
                 if (low.contains("english dub") || low.contains("eng dub") || low.contains("english language series")
                         || low.contains("4kids") || low.contains("southeast english") || low.contains("dubbing")
+                        || low.contains("cartoon network") || low.contains("nelvana")
+                        || low.contains("bakuganbattlebrawlerss1e51") || low.contains("norsk tale")
                         || low.contains("arabic dub") || low.contains("cantonese dub")
                         || low.contains("german dub") || low.contains("spanish dub") || low.contains("valencian dub")
                         || low.matches(".*\\bdubbed\\b.*")) {
@@ -262,45 +306,87 @@ public class InternetArchiveClient {
             int bestVideoScore = Integer.MIN_VALUE;
             List<String> subFiles = new ArrayList<>();
 
-            for (int i = 0; i < files.length(); i++) {
-                JSONObject f = files.optJSONObject(i);
-                if (f == null) continue;
-                String name = f.optString("name", "");
-                if (name.isEmpty() || name.contains(".thumbs/")) continue;
-                String low = name.toLowerCase(Locale.US);
-
-                if (low.endsWith(".srt") || low.endsWith(".vtt") || low.endsWith(".ass")) {
-                    int subEp = extractEpisodeNumber(name);
-                    if (subEp == targetEp || (targetEp == 1 && subEp <= 0)) {
+            // Pola khusus volume R2J bakugan-japan-dvd-1..13 (4 episode per DVD pada track 2..5 berdurasi ~23m)
+            if (identifier.startsWith("bakugan-japan-dvd-") && targetEp >= 1 && targetEp <= 52) {
+                int targetTrack = ((targetEp - 1) % 4) + 2;
+                String trackSuffix = ")" + targetTrack + ".mp4";
+                List<String> epLengthMp4s = new ArrayList<>();
+                for (int i = 0; i < files.length(); i++) {
+                    JSONObject f = files.optJSONObject(i);
+                    if (f == null) continue;
+                    String name = f.optString("name", "");
+                    if (name.isEmpty() || name.contains(".thumbs/")) continue;
+                    String low = name.toLowerCase(Locale.US);
+                    if (low.endsWith(".srt") || low.endsWith(".vtt") || low.endsWith(".ass")) {
                         subFiles.add(name);
+                        continue;
                     }
-                    continue;
+                    if (!low.endsWith(".mp4")) continue;
+                    if (low.endsWith(trackSuffix)) {
+                        bestVideoName = name;
+                        break;
+                    }
+                    try {
+                        double len = Double.parseDouble(f.optString("length", "0"));
+                        if (len >= 1200.0 && len <= 1650.0) {
+                            epLengthMp4s.add(name);
+                        }
+                    } catch (NumberFormatException ignored) {}
                 }
+                if (bestVideoName == null && !epLengthMp4s.isEmpty()) {
+                    Collections.sort(epLengthMp4s);
+                    int localIdx = (targetEp - 1) % 4;
+                    if (localIdx < epLengthMp4s.size()) {
+                        bestVideoName = epLengthMp4s.get(localIdx);
+                    }
+                }
+            }
 
-                boolean isMp4 = low.endsWith(".mp4");
-                boolean isMkv = low.endsWith(".mkv");
-                if (!isMp4 && !isMkv) continue;
+            if (bestVideoName == null) {
+                for (int i = 0; i < files.length(); i++) {
+                    JSONObject f = files.optJSONObject(i);
+                    if (f == null) continue;
+                    String name = f.optString("name", "");
+                    if (name.isEmpty() || name.contains(".thumbs/")) continue;
+                    String low = name.toLowerCase(Locale.US);
 
-                int epNum = extractEpisodeNumber(name);
-                if (epNum != targetEp) continue;
+                    if (low.endsWith(".srt") || low.endsWith(".vtt") || low.endsWith(".ass")) {
+                        int subEp = extractEpisodeNumber(name);
+                        if (subEp == targetEp || (targetEp == 1 && subEp <= 0)) {
+                            subFiles.add(name);
+                        }
+                        continue;
+                    }
 
-                int score = isMp4 ? 100 : 50;
-                if ("original".equalsIgnoreCase(f.optString("source", ""))) score += 20;
-                if (score > bestVideoScore) {
-                    bestVideoScore = score;
-                    bestVideoName = name;
+                    boolean isMp4 = low.endsWith(".mp4");
+                    boolean isMkv = low.endsWith(".mkv");
+                    if (!isMp4 && !isMkv) continue;
+
+                    int epNum = extractEpisodeNumber(name);
+                    if (epNum != targetEp) continue;
+
+                    int score = isMp4 ? 100 : 50;
+                    if (isMp4 && low.endsWith(".ia.mp4")) score -= 5;
+                    if ("original".equalsIgnoreCase(f.optString("source", ""))) score += 20;
+                    if (score > bestVideoScore) {
+                        bestVideoScore = score;
+                        bestVideoName = name;
+                    }
                 }
             }
 
             if (bestVideoName == null) return null;
             String videoUrl = buildDownloadUrl(identifier, bestVideoName);
-            StreamSource source = new StreamSource(videoUrl, "SD", "Internet Archive (" + identifier + ")", false);
+            String qualityLabel = identifier.startsWith("bakugan-japan-dvd-") ? "DVD" : "SD";
+            StreamSource source = new StreamSource(videoUrl, qualityLabel, "Internet Archive (" + identifier + ")", false);
             source.provider = "archive";
             source.audioType = "raw";
             for (String subName : subFiles) {
                 String subUrl = buildDownloadUrl(identifier, subName);
                 String lang = SubtitleTrack.inferLanguage(subName, "");
-                source.subtitles.add(new SubtitleTrack(subUrl, lang, subName, false, ARCHIVE_BASE + "/"));
+                if ("id".equals(lang) || "en".equals(lang) || "ja".equals(lang)) {
+                    source.subtitles.add(new SubtitleTrack(subUrl, lang, subName, false, ARCHIVE_BASE + "/"));
+                }
             }
             return source;
         } catch (Exception e) {
@@ -359,6 +445,7 @@ public class InternetArchiveClient {
             int slash = displayName.lastIndexOf('/');
             if (slash >= 0) displayName = displayName.substring(slash + 1);
             String lang = SubtitleTrack.inferLanguage((archiveName != null ? archiveName : "") + " " + displayName, "");
+            if (!"id".equals(lang) && !"en".equals(lang) && !"ja".equals(lang)) continue;
             String prefix = "ja".equals(lang) ? "[JA] " : "id".equals(lang) ? "[ID] " : "[EN] ";
             tracks.add(new SubtitleTrack(fullUrl, lang, prefix + displayName, false, ARCHIVE_BASE + "/"));
         }
@@ -389,6 +476,17 @@ public class InternetArchiveClient {
         Matcher mExp = EXPLICIT_EP_RE.matcher(cleaned);
         if (mExp.find()) {
             try { return Integer.parseInt(mExp.group(1)); } catch (NumberFormatException ignored) {}
+        }
+
+        Matcher mJpHash = JP_HASH_EP_RE.matcher(cleaned);
+        if (mJpHash.find()) {
+            String g = mJpHash.group(1) != null ? mJpHash.group(1) : mJpHash.group(2);
+            if (g != null) {
+                try {
+                    int val = Integer.parseInt(g);
+                    if (val > 0 && val < 1900) return val;
+                } catch (NumberFormatException ignored) {}
+            }
         }
 
         Matcher mSep = SEPARATOR_EP_RE.matcher(cleaned);

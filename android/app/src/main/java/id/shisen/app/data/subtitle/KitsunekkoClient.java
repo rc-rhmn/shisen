@@ -147,26 +147,40 @@ public class KitsunekkoClient {
 
     static DirItem pickBestAnimeDir(List<DirItem> dirs, String title) {
         if (dirs == null || dirs.isEmpty() || title == null || title.trim().isEmpty()) return null;
-        Anime queryAnime = new Anime();
-        queryAnime.title = title.trim();
-        queryAnime.romajiTitle = title.trim();
+        List<String> variants = new ArrayList<>();
+        variants.add(title.trim());
+        for (String alias : id.shisen.app.data.service.InternetArchiveClient.getRawSearchAliases(title)) {
+            if (!variants.contains(alias)) variants.add(alias);
+        }
+        String wordReplaced = title.trim().replaceAll("(?i)\\b0?2\\b", "Zero Two");
+        if (!variants.contains(wordReplaced)) variants.add(wordReplaced);
 
         DirItem best = null;
         int bestScore = 0;
-        String cleanQuery = TitleMatcher.cleanSearchQuery(title);
-        String normQuery = TitleMatcher.normalize(cleanQuery);
+        for (String v : variants) {
+            Anime queryAnime = new Anime();
+            queryAnime.title = v;
+            queryAnime.romajiTitle = v;
+            String cleanQuery = TitleMatcher.cleanSearchQuery(v);
+            String normQuery = TitleMatcher.normalize(cleanQuery);
 
-        for (DirItem d : dirs) {
-            Anime cand = new Anime();
-            cand.title = d.name;
-            cand.romajiTitle = d.name;
-            int score = TitleMatcher.matchScore(queryAnime, cand, title, title);
-            if (score < 60 && !normQuery.isEmpty() && TitleMatcher.normalize(d.name).equals(normQuery)) {
-                score = 95;
-            }
-            if (score > bestScore && score >= 65) {
-                bestScore = score;
-                best = d;
+            for (DirItem d : dirs) {
+                Anime cand = new Anime();
+                cand.title = d.name;
+                cand.romajiTitle = d.name;
+                int score = TitleMatcher.matchScore(queryAnime, cand, v, v);
+                if (score < 65 && !normQuery.isEmpty()) {
+                    String normDir = TitleMatcher.normalize(d.name);
+                    if (normDir.equals(normQuery)) {
+                        score = 95;
+                    } else if (normQuery.length() >= 8 && normDir.contains(normQuery)) {
+                        score = 78;
+                    }
+                }
+                if (score > bestScore && score >= 65) {
+                    bestScore = score;
+                    best = d;
+                }
             }
         }
         return best;
@@ -320,8 +334,8 @@ public class KitsunekkoClient {
 
     private static String fetchString(String url) throws IOException {
         OkHttpClient client = HttpClientProvider.getClient().newBuilder()
-                .connectTimeout(5, TimeUnit.SECONDS)
-                .readTimeout(8, TimeUnit.SECONDS)
+                .connectTimeout(6, TimeUnit.SECONDS)
+                .readTimeout(18, TimeUnit.SECONDS)
                 .build();
         Request req = new Request.Builder()
                 .url(url)

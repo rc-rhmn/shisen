@@ -977,6 +977,29 @@ public class SettingsViewController {
 
         applyDividerColorRecursive(root.findViewById(R.id.layout_settings_content), dividerColor);
 
+        if (PlayerKeys.isTv()) {
+            int[] tvRowIds = {
+                    R.id.card_setting_theme,
+                    R.id.card_setting_default_sub,
+                    R.id.card_setting_sub_style,
+                    R.id.row_settings_ai_toggle,
+                    R.id.btn_toggle_prompt_box,
+                    R.id.btn_settings_ai_reset_prompt,
+                    R.id.card_setting_storage,
+                    R.id.btn_settings_manage_downloads,
+                    R.id.btn_settings_clear_cache,
+                    R.id.btn_settings_check_update,
+                    R.id.row_settings_system_toggle
+            };
+            for (int rowId : tvRowIds) {
+                View row = root.findViewById(rowId);
+                if (row != null) {
+                    AnimeThemeManager.applyBackgroundPreservingPadding(
+                            row, AnimeThemeManager.createTvSettingsRowFocusDrawable(host));
+                }
+            }
+        }
+
         if (switchSafeMode != null) switchSafeMode.setThumbTintList(accentTint);
         if (switchHaptic != null) switchHaptic.setThumbTintList(accentTint);
         if (switchAutoSkip != null) switchAutoSkip.setThumbTintList(accentTint);

@@ -66,16 +66,20 @@ public class AnimeToshoClient {
                     }
                 }
                 List<String> queries = new ArrayList<>();
+                String epTwo = String.format(Locale.US, "%02d", episode);
+                if (!isMovie && includeEnglish && isBakuganSeason1Title(cleanTitle)) {
+                    queries.add("HnY Bakugan Battle Brawlers " + epTwo);
+                }
                 for (String tv : titleVariants) {
                     if (isMovie) {
                         queries.add(tv);
                     } else {
                         if (season > 1) {
-                            queries.add(tv + " S" + String.format(Locale.US, "%02d", season) + "E" + String.format(Locale.US, "%02d", episode));
+                            queries.add(tv + " S" + String.format(Locale.US, "%02d", season) + "E" + epTwo);
                         } else {
-                            queries.add(tv + " S01E" + String.format(Locale.US, "%02d", episode));
+                            queries.add(tv + " S01E" + epTwo);
                         }
-                        queries.add(tv + " " + String.format(Locale.US, "%02d", episode));
+                        queries.add(tv + " " + epTwo);
                     }
                 }
 
@@ -99,8 +103,10 @@ public class AnimeToshoClient {
                         String body = resp.body().string();
                         JSONArray items = new JSONArray(body);
 
-                        int viewsFetched = 0;
-                        for (int i = 0; i < Math.min(items.length(), 15); i++) {
+                        // Prioritaskan rilis per-episode (non-BATCH) karena attachment .ass/.srt episode lebih terjamin
+                        List<String[]> singleEntries = new ArrayList<>();
+                        List<String[]> batchEntries = new ArrayList<>();
+                        for (int i = 0; i < Math.min(items.length(), 20); i++) {
                             JSONObject it = items.getJSONObject(i);
                             String torrentTitle = it.optString("article_title", it.optString("title", it.optString("torrent_name", "")));
                             String tId = it.optString("id", "");
@@ -109,8 +115,21 @@ public class AnimeToshoClient {
                             if (!isMatchingTorrent(torrentTitle, cleanTitle, season, episode, isMovie, includeEnglish)) {
                                 continue;
                             }
+                            if (torrentTitle.toLowerCase(Locale.US).contains("batch")) {
+                                batchEntries.add(new String[]{tId, torrentTitle});
+                            } else {
+                                singleEntries.add(new String[]{tId, torrentTitle});
+                            }
+                        }
+                        List<String[]> orderedEntries = new ArrayList<>(singleEntries.size() + batchEntries.size());
+                        orderedEntries.addAll(singleEntries);
+                        orderedEntries.addAll(batchEntries);
 
-                            if (viewsFetched >= 2) break;
+                        int viewsFetched = 0;
+                        for (String[] entry : orderedEntries) {
+                            String tId = entry[0];
+                            String torrentTitle = entry[1];
+                            if (viewsFetched >= 4 || !idResults.isEmpty() || (includeEnglish && !enResults.isEmpty())) break;
                             viewsFetched++;
                             String viewUrl = "https://animetosho.net/view/" + tId;
                             Request viewReq = new Request.Builder().url(viewUrl).build();
@@ -127,7 +146,7 @@ public class AnimeToshoClient {
 
                                     if (isIndonesianLabel(label)) {
                                         idResults.add(new SubtitleSearchResult("at_" + fileId, "[ID] " + label, dlUrl, "AnimeTosho", 0));
-                                    } else if (includeEnglish && isEnglishLabel(label) && !isSignsOnlyLabel(label)) {
+                                    } else if (includeEnglish && isFallbackEnglishOrUndLabel(label, torrentTitle) && !isSignsOnlyLabel(label)) {
                                         enResults.add(new SubtitleSearchResult("at_" + fileId, "[EN] " + label, dlUrl, "AnimeTosho", 0));
                                     }
                                 }
@@ -146,9 +165,32 @@ public class AnimeToshoClient {
         }).start();
     }
 
+    private static boolean isBakuganSeason1Title(String cleanTitle) {
+        if (cleanTitle == null) return false;
+        String low = cleanTitle.toLowerCase(Locale.US);
+        return (low.contains("bakugan") || low.contains("爆丸")) && !hasSequelTag(low);
+    }
+
+    private static boolean hasSequelTag(String textLow) {
+        return textLow.contains("mechtanium") || textLow.contains("new vestroia")
+                || textLow.contains("gundalian") || textLow.contains("battle planet")
+                || textLow.contains("geogan") || textLow.contains("armored alliance")
+                || textLow.contains("legends");
+    }
+
     static boolean isMatchingTorrent(String torrentTitle, String cleanTitle, int season, int episode, boolean isMovie, boolean includeEnglish) {
         if (torrentTitle == null || torrentTitle.isEmpty()) return false;
         String tLow = torrentTitle.toLowerCase(Locale.US);
+        String cLow = cleanTitle != null ? cleanTitle.toLowerCase(Locale.US) : "";
+        String[] sequels = {"mechtanium", "new vestroia", "gundalian", "battle planet", "geogan", "armored alliance", "legends"};
+        for (String seq : sequels) {
+            if (tLow.contains(seq) && !cLow.contains(seq)) {
+                return false;
+            }
+        }
+        if ((tLow.contains(".dubbed.") || tLow.contains(" dub]") || tLow.contains(" eng dub")) && !tLow.contains(" sub")) {
+            return false;
+        }
         if (isMovie) {
             if (Pattern.compile("\\bs\\d+e\\d+\\b|\\bep(?:isode)?\\s*\\d+\\b", Pattern.CASE_INSENSITIVE).matcher(tLow).find()) {
                 return false;
@@ -264,6 +306,18 @@ public class AnimeToshoClient {
         String l = label.toLowerCase(Locale.US);
         return l.contains("[eng,") || l.contains("[eng]") || l.contains("[enm,")
                 || l.contains("[en]") || l.contains("english");
+    }
+
+    static boolean isFallbackEnglishOrUndLabel(String label, String torrentTitle) {
+        if (isEnglishLabel(label)) return true;
+        if (label == null) return false;
+        String l = label.toLowerCase(Locale.US).trim();
+        if (!(l.startsWith("und") || l.contains("[und"))) return false;
+        String tLow = torrentTitle != null ? torrentTitle.toLowerCase(Locale.US) : "";
+        boolean hasFansubHint = tLow.contains("subs") || tLow.contains(" sub");
+        boolean nonEnRelease = tLow.contains("raws") || tLow.contains("esp") || tLow.contains("french")
+                || tLow.contains("chs") || tLow.contains("cht") || tLow.contains("rus") || tLow.contains("arabic");
+        return hasFansubHint && !nonEnRelease;
     }
 
     static boolean isSignsOnlyLabel(String label) {

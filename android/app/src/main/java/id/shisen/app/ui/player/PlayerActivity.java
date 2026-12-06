@@ -387,6 +387,9 @@ public class PlayerActivity extends AppCompatActivity {
         setupBackHandler();
         applySubtitleStyle();
         updateOrientationLayout(getResources().getConfiguration().orientation);
+        if (id.shisen.app.data.service.InternetArchiveClient.shouldPreferRawArchiveOverAggregator(anime)) {
+            preferredServer = "archive";
+        }
         playEpisodeWithServer(currentIndex, preferredServer, initialResumePos);
     }
 
@@ -2995,9 +2998,10 @@ public class PlayerActivity extends AppCompatActivity {
                 getString(R.string.player_server_hianime_item),
                 getString(R.string.player_server_hianimes_se_item),
                 getString(R.string.player_server_anichan_item),
-                getString(R.string.player_server_otakudesu_item)
+                getString(R.string.player_server_otakudesu_item),
+                getString(R.string.player_server_archive_item)
         };
-        String[] serverKeys = {"hianime", "hianimes_se", "anichan", "otakudesu"};
+        String[] serverKeys = {"hianime", "hianimes_se", "anichan", "otakudesu", "archive"};
 
         int selectedIdx = 0;
         for (int i = 0; i < serverKeys.length; i++) {

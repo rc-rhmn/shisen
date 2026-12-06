@@ -423,6 +423,7 @@
     <string name="player_server_hianime_item">HiAnime (Primary · Multi-Audio &amp; Subtitle HD)</string>
     <string name="player_server_anichan_item">AniChan (Fast · Direct HLS Stream)</string>
     <string name="player_server_otakudesu_item">Otakudesu (Backup · Indonesian Hardsub)</string>
+    <string name="player_server_archive_item">Archive.org (JP RAW Original + External Sub)</string>
 
     <!-- Player Unified Settings Menu -->
     <string name="player_settings_item_sub">Subtitles &amp; Translation (%s)</string>
