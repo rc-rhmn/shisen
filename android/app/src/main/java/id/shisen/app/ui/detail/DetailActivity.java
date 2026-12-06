@@ -215,7 +215,7 @@ public class DetailActivity extends AppCompatActivity {
             btnDownloadAll.setVisibility(View.GONE);
             btnDownloadAll.setOnClickListener(v -> {
                 HapticHelper.performClick(v);
-                showBatchDownloadDialog();
+                showEpisodePickerDialog();
             });
         }
         scrollEpisodeRanges = findViewById(R.id.scroll_episode_ranges);
@@ -972,20 +972,82 @@ public class DetailActivity extends AppCompatActivity {
                 .show();
     }
 
-    /** Dialog unduh massal untuk episode yang sedang tampil di rentang aktif. */
-    private void showBatchDownloadDialog() {
+    /** Pilih episode tertentu (multi-select) sebelum masuk dialog kualitas unduhan. */
+    private void showEpisodePickerDialog() {
         if (anime == null || isFinishing() || isDestroyed()) return;
 
-        final List<Episode> targets = new ArrayList<>();
+        final List<Episode> candidates = new ArrayList<>();
         MenatapDatabase db = MenatapDatabase.getInstance(this);
         for (Episode ep : episodeList) {
             if (ep == null) continue;
             String dlId = MenatapDatabase.buildDownloadId(anime.slug, ep.number);
             MenatapDatabase.DownloadRecord rec = db.getDownloadById(dlId);
-            if (rec != null && rec.status == MenatapDatabase.DownloadRecord.STATUS_COMPLETED) continue;
-            targets.add(ep);
+            if (rec != null && (rec.status == MenatapDatabase.DownloadRecord.STATUS_COMPLETED
+                    || rec.status == MenatapDatabase.DownloadRecord.STATUS_QUEUED
+                    || rec.status == MenatapDatabase.DownloadRecord.STATUS_DOWNLOADING
+                    || rec.status == MenatapDatabase.DownloadRecord.STATUS_PAUSED)) {
+                continue;
+            }
+            candidates.add(ep);
         }
-        if (targets.isEmpty()) {
+        if (candidates.isEmpty()) {
+            Toast.makeText(this, R.string.download_batch_none, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        final String[] labels = new String[candidates.size()];
+        final boolean[] checked = new boolean[candidates.size()];
+        String epWord = getString(R.string.detail_episode_word);
+        for (int i = 0; i < candidates.size(); i++) {
+            Episode ep = candidates.get(i);
+            String title = ep.title != null && !ep.title.trim().isEmpty()
+                    && !"null".equalsIgnoreCase(ep.title) ? " — " + ep.title.trim() : "";
+            labels[i] = epWord + " " + ep.number + title;
+        }
+
+        final androidx.appcompat.app.AlertDialog dialog = new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.download_pick_episodes)
+                .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> checked[which] = isChecked)
+                .setPositiveButton(R.string.download_batch_button, null)
+                .setNeutralButton(R.string.download_select_all, null)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        dialog.setOnShowListener(d -> {
+            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                List<Episode> selected = new ArrayList<>();
+                for (int i = 0; i < checked.length; i++) {
+                    if (checked[i]) selected.add(candidates.get(i));
+                }
+                if (selected.isEmpty()) {
+                    Toast.makeText(this, R.string.download_pick_at_least_one, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                dialog.dismiss();
+                showBatchDownloadDialog(selected);
+            });
+            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+                boolean selectAll = false;
+                for (boolean c : checked) {
+                    if (!c) {
+                        selectAll = true;
+                        break;
+                    }
+                }
+                for (int i = 0; i < checked.length; i++) {
+                    checked[i] = selectAll;
+                    dialog.getListView().setItemChecked(i, selectAll);
+                }
+                dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL)
+                        .setText(selectAll ? R.string.download_clear_selection : R.string.download_select_all);
+            });
+        });
+        dialog.show();
+    }
+
+    /** Dialog kualitas + Wi-Fi untuk daftar episode yang sudah dipilih. */
+    private void showBatchDownloadDialog(List<Episode> targets) {
+        if (anime == null || isFinishing() || isDestroyed()) return;
+        if (targets == null || targets.isEmpty()) {
             Toast.makeText(this, R.string.download_batch_none, Toast.LENGTH_SHORT).show();
             return;
         }

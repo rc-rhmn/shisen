@@ -213,6 +213,12 @@ public class PlayerActivity extends AppCompatActivity {
     private TextView tvPortraitEpCount;
     private Button btnPortraitSort;
     private RecyclerView rvPortraitEpisodes;
+    private LinearLayout layoutPortraitSeek;
+    private DefaultTimeBar portraitTimeBar;
+    private TextView tvPortraitSeekPos;
+    private TextView tvPortraitSeekDur;
+    private boolean isPortraitSeekScrubbing = false;
+    private long portraitScrubPosition = 0;
     private boolean isPortraitSynopsisExpanded = false;
     private int portraitTopInset = 0;
     private int portraitSynopsisSeq = 0;
@@ -469,6 +475,11 @@ public class PlayerActivity extends AppCompatActivity {
         tvPortraitEpCount = findViewById(R.id.tv_portrait_ep_count);
         btnPortraitSort = findViewById(R.id.btn_portrait_sort);
         rvPortraitEpisodes = findViewById(R.id.rv_portrait_episodes);
+        layoutPortraitSeek = findViewById(R.id.layout_portrait_seek);
+        portraitTimeBar = findViewById(R.id.portrait_time_bar);
+        tvPortraitSeekPos = findViewById(R.id.tv_portrait_seek_pos);
+        tvPortraitSeekDur = findViewById(R.id.tv_portrait_seek_dur);
+        setupPortraitSeekBar();
 
         setupClickListeners();
         setupWindowInsets();
@@ -541,6 +552,78 @@ public class PlayerActivity extends AppCompatActivity {
                 if (tvPortraitSynopsisToggle != null) tvPortraitSynopsisToggle.setVisibility(View.GONE);
             }
         }
+    }
+
+    /** Seek bar persisten khusus Portrait Video Mode (di luar controller Exo yang auto-hide). */
+    private void setupPortraitSeekBar() {
+        if (portraitTimeBar == null) return;
+        int accent = AnimeThemeManager.getPrimaryAccentColor(this);
+        portraitTimeBar.setPlayedColor(accent);
+        portraitTimeBar.setScrubberColor(accent);
+        portraitTimeBar.setBufferedColor(AnimeThemeManager.withAlpha(accent, 0x66));
+        portraitTimeBar.setUnplayedColor(0x33FFFFFF);
+        portraitTimeBar.setKeyTimeIncrement(10000);
+        portraitTimeBar.addListener(new TimeBar.OnScrubListener() {
+            @Override
+            public void onScrubStart(TimeBar timeBar, long position) {
+                isPortraitSeekScrubbing = true;
+                portraitScrubPosition = position;
+                HapticHelper.performClick(portraitTimeBar);
+                if (tvPortraitSeekPos != null) tvPortraitSeekPos.setText(formatSeekTime(position));
+            }
+
+            @Override
+            public void onScrubMove(TimeBar timeBar, long position) {
+                portraitScrubPosition = position;
+                if (tvPortraitSeekPos != null) tvPortraitSeekPos.setText(formatSeekTime(position));
+            }
+
+            @Override
+            public void onScrubStop(TimeBar timeBar, long position, boolean canceled) {
+                isPortraitSeekScrubbing = false;
+                if (!canceled && player != null) {
+                    player.seekTo(position);
+                }
+                updatePortraitSeekBar();
+            }
+        });
+    }
+
+    private void updatePortraitSeekBar() {
+        if (layoutPortraitSeek == null) return;
+        boolean portrait = !PlayerKeys.isTv()
+                && getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
+        if (!portrait || player == null || portraitTimeBar == null) {
+            layoutPortraitSeek.setVisibility(View.GONE);
+            return;
+        }
+        long duration = player.getDuration();
+        boolean seekable = player.isCurrentMediaItemSeekable()
+                && duration > 0 && duration != C.TIME_UNSET;
+        layoutPortraitSeek.setVisibility(seekable ? View.VISIBLE : View.GONE);
+        if (!seekable) return;
+
+        long position = player.getCurrentPosition();
+        portraitTimeBar.setDuration(duration);
+        if (!isPortraitSeekScrubbing) {
+            portraitTimeBar.setPosition(position);
+        }
+        portraitTimeBar.setBufferedPosition(player.getBufferedPosition());
+        long displayPosition = isPortraitSeekScrubbing ? portraitScrubPosition : position;
+        if (tvPortraitSeekPos != null) tvPortraitSeekPos.setText(formatSeekTime(displayPosition));
+        if (tvPortraitSeekDur != null) tvPortraitSeekDur.setText(formatSeekTime(duration));
+    }
+
+    private static String formatSeekTime(long ms) {
+        if (ms < 0 || ms == C.TIME_UNSET) ms = 0;
+        long totalSeconds = ms / 1000;
+        long hours = totalSeconds / 3600;
+        long minutes = (totalSeconds % 3600) / 60;
+        long seconds = totalSeconds % 60;
+        if (hours > 0) {
+            return String.format(java.util.Locale.US, "%d:%02d:%02d", hours, minutes, seconds);
+        }
+        return String.format(java.util.Locale.US, "%02d:%02d", minutes, seconds);
     }
 
     /** Menyelaraskan seluruh elemen Portrait Video Mode dan overlay HUD video dengan tema aktif. */
@@ -1212,6 +1295,7 @@ public class PlayerActivity extends AppCompatActivity {
                 if (playerView != null) {
                     playerView.post(PlayerActivity.this::enforceExoSubButtonReady);
                 }
+                updatePortraitSeekBar();
             }
 
             @Override
@@ -2453,6 +2537,7 @@ public class PlayerActivity extends AppCompatActivity {
             @Override
             public void run() {
                 try {
+                    updatePortraitSeekBar();
                     if (player != null && player.isPlaying()) {
                         checkSkipTimes();
                         saveCurrentPlayback(false);
@@ -4216,6 +4301,7 @@ public class PlayerActivity extends AppCompatActivity {
 
         if (useLandscapeLayout) {
             layoutPortraitBottom.setVisibility(View.GONE);
+            if (layoutPortraitSeek != null) layoutPortraitSeek.setVisibility(View.GONE);
             if (viewPlayerSeamDivider != null) viewPlayerSeamDivider.setVisibility(View.GONE);
             boolean isInPip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode();
             if (!isScreenLocked && !isInPip) {
@@ -4246,6 +4332,7 @@ public class PlayerActivity extends AppCompatActivity {
             }
             if (viewPlayerSeamDivider != null) viewPlayerSeamDivider.setVisibility(View.VISIBLE);
             layoutPortraitBottom.setVisibility(View.VISIBLE);
+            updatePortraitSeekBar();
             hideTopBar(false);
             btnPortraitFullscreen.setText(R.string.player_fullscreen);
 
@@ -4293,6 +4380,7 @@ public class PlayerActivity extends AppCompatActivity {
             }
             hideTopBar(false);
             if (layoutPortraitBottom != null) layoutPortraitBottom.setVisibility(View.GONE);
+            if (layoutPortraitSeek != null) layoutPortraitSeek.setVisibility(View.GONE);
             if (btnScreenLock != null) btnScreenLock.setVisibility(View.GONE);
             if (hudOsd != null) hudOsd.setVisibility(View.GONE);
             if (hudHoldSpeed != null) hudHoldSpeed.setVisibility(View.GONE);

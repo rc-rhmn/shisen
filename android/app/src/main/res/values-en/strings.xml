@@ -521,6 +521,10 @@
     <string name="download_batch_summary">%d episodes will be downloaded</string>
     <string name="download_batch_started">%d episodes queued</string>
     <string name="download_batch_none">No new episodes to download</string>
+    <string name="download_pick_episodes">Select Episodes</string>
+    <string name="download_select_all">Select all</string>
+    <string name="download_clear_selection">Clear</string>
+    <string name="download_pick_at_least_one">Select at least one episode</string>
     <string name="download_wifi_required">Wi-Fi-only mode is on. Connect to Wi-Fi first.</string>
     <string name="download_status_queued">Queued…</string>
     <string name="download_status_downloading">Downloading %1$d%%</string>

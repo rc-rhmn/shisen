@@ -521,6 +521,10 @@
     <string name="download_batch_summary">%d話を保存します</string>
     <string name="download_batch_started">%d話をキューに追加しました</string>
     <string name="download_batch_none">保存するエピソードがありません</string>
+    <string name="download_pick_episodes">エピソードを選択</string>
+    <string name="download_select_all">すべて選択</string>
+    <string name="download_clear_selection">選択解除</string>
+    <string name="download_pick_at_least_one">エピソードを1つ以上選択してください</string>
     <string name="download_wifi_required">Wi-Fiのみモードが有効です。Wi-Fiに接続してください。</string>
     <string name="download_status_queued">待機中…</string>
     <string name="download_status_downloading">ダウンロード中 %1$d%%</string>

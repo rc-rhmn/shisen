@@ -382,6 +382,56 @@
         </LinearLayout>
     </FrameLayout>
 
+    <!-- Portrait Mode Persistent Seek Bar -->
+    <LinearLayout
+        android:id="@+id/layout_portrait_seek"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="14dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="2dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tv_portrait_seek_pos"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="42dp"
+            android:gravity="end"
+            android:fontFamily="sans-serif-medium"
+            android:fontFeatureSettings="tnum"
+            android:includeFontPadding="false"
+            android:text="00:00"
+            android:textColor="#FFF5F5F7"
+            android:textSize="12sp" />
+
+        <androidx.media3.ui.DefaultTimeBar
+            android:id="@+id/portrait_time_bar"
+            android:layout_width="0dp"
+            android:layout_height="28dp"
+            android:layout_weight="1"
+            android:layout_marginHorizontal="10dp"
+            app:bar_height="3dp"
+            app:scrubber_disabled_size="0dp"
+            app:scrubber_dragged_size="16dp"
+            app:scrubber_enabled_size="12dp"
+            app:touch_target_height="28dp" />
+
+        <TextView
+            android:id="@+id/tv_portrait_seek_dur"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="42dp"
+            android:fontFamily="sans-serif-medium"
+            android:fontFeatureSettings="tnum"
+            android:includeFontPadding="false"
+            android:text="00:00"
+            android:textColor="#FFA1A1A6"
+            android:textSize="12sp" />
+    </LinearLayout>
+
     <!-- Accent Glow Seam Divider antara Video Stage & Portrait Panel -->
     <View
         android:id="@+id/view_player_seam_divider"
