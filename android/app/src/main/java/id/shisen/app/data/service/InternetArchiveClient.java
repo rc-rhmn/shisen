@@ -33,7 +33,42 @@ public class InternetArchiveClient {
     private static final Pattern BRACKET_TAG_RE = Pattern.compile("\\[[^\\]]*]|\\([^)]*\\)");
     private static final Pattern YEAR_RE = Pattern.compile("\\b(?:19|20)\\d{2}\\b");
     private static final Pattern EXPLICIT_EP_RE = Pattern.compile("(?i)(?:ep(?:isode)?|e)[\\s._-]*0*(\\d{1,4})\\b");
-    private static final Pattern SEPARATOR_EP_RE = Pattern.compile("(?:^|[\\s._-])0*(\\d{1,4})(?=[\\s._-]|$)");
+    private static final Pattern SEPARATOR_EP_RE = Pattern.compile("(?:^|[\\s._-])0*(\\d{1,4})(?:v\\d+)?(?=[\\s._-]|$)");
+
+    /** Pemetaan kurasi Archive.org Raw Original (audio Jepang) untuk judul yang sering hanya tersedia English Dub. */
+    private static final String[][] CURATED_RAW_ARCHIVES = {
+            {"tekken chinmi", "1988-chinmi__tv", "SubRoroTekkenChinmi15MASSIUploadTeam"},
+            {"iron fist chinmi", "1988-chinmi__tv", "SubRoroTekkenChinmi15MASSIUploadTeam"},
+            {"ghost stories", "gakkou-no-kaidan_202306"},
+            {"gakkou no kaidan", "gakkou-no-kaidan_202306"},
+            {"chousoku spinner", "18-d-chousoku-spinner-super-yo-yo"},
+            {"super yoyo", "18-d-chousoku-spinner-super-yo-yo"},
+            {"super yo yo", "18-d-chousoku-spinner-super-yo-yo"},
+            {"fighting foodons", "bistro-recipe"},
+            {"bistro recipe", "bistro-recipe"},
+            {"kakutou ryouri densetsu", "bistro-recipe"},
+            {"deltora quest", "deltoraquesttoransubs", "deltora-quest-episode-14-english-subbed_202306"},
+            {"digimon adventure 02", "digimon-adventure-02-web-dl"},
+            {"bakugan battle brawlers", "bakugan-japan-dvd-1"},
+            {"bakugan", "bakugan-japan-dvd-1"},
+            {"tenkai knights", "tenkai_knights_2014_japanese_dub"},
+            {"advanced generation", "stitchix-pokemon-pocket-monsters-advanced-generation-ag-001-193-raw"},
+            {"diamond pearl", "nyaa-199859"},
+            {"pocket monsters", "stitchix-pokemon-pocket-monsters-001-276-raw_202107"},
+            {"pokemon", "stitchix-pokemon-pocket-monsters-001-276-raw_202107"},
+            {"crayon shin chan", "158_20231208", "anime-time-crayon-shin-chan-movie-01-1993", "anime-time-crayon-shin-chan-movie-28-2020"}
+    };
+
+    private static final String[][] RAW_SEARCH_ALIASES = {
+            {"ghost stories", "Gakkou no Kaidan"},
+            {"super yoyo", "Chousoku Spinner"},
+            {"super yo yo", "Chousoku Spinner"},
+            {"fighting foodons", "Bistro Recipe"},
+            {"monster rancher", "Monster Farm"},
+            {"dinosaur king", "Kodai Ouja Kyouryuu King"},
+            {"zatch bell", "Konjiki no Gash Bell"},
+            {"pokemon", "Pocket Monsters"}
+    };
 
     public interface Callback<T> {
         void onSuccess(T result);
@@ -48,22 +83,24 @@ public class InternetArchiveClient {
         HttpClientProvider.execute(() -> {
             try {
                 List<String> terms = collectSearchTerms(anime);
-                if (terms.isEmpty()) {
-                    callback.onError(new IOException("Judul tidak valid untuk Internet Archive"));
-                    return;
+                Set<String> identifiers = new LinkedHashSet<>(getCuratedIdentifiersForAnime(anime));
+
+                if (!terms.isEmpty()) {
+                    StringBuilder q = new StringBuilder("(");
+                    for (int i = 0; i < terms.size(); i++) {
+                        if (i > 0) q.append(" OR ");
+                        q.append("\"").append(terms.get(i).replace("\"", "")).append("\"");
+                    }
+                    q.append(") AND mediatype:movies");
+
+                    String searchUrl = ARCHIVE_BASE + "/advancedsearch.php?q=" + URLEncoder.encode(q.toString(), "UTF-8")
+                            + "&fl[]=identifier,title,description,downloads&sort[]=downloads+desc&rows=8&output=json";
+                    try {
+                        String searchBody = fetchString(searchUrl);
+                        identifiers.addAll(parseCandidateIdentifiers(searchBody, anime));
+                    } catch (Exception ignored) {}
                 }
 
-                StringBuilder q = new StringBuilder("(");
-                for (int i = 0; i < terms.size(); i++) {
-                    if (i > 0) q.append(" OR ");
-                    q.append("\"").append(terms.get(i).replace("\"", "")).append("\"");
-                }
-                q.append(") AND mediatype:movies");
-
-                String searchUrl = ARCHIVE_BASE + "/advancedsearch.php?q=" + URLEncoder.encode(q.toString(), "UTF-8")
-                        + "&fl[]=identifier,title,description,downloads&sort[]=downloads+desc&rows=8&output=json";
-                String searchBody = fetchString(searchUrl);
-                List<String> identifiers = parseCandidateIdentifiers(searchBody, anime);
                 if (identifiers.isEmpty()) {
                     callback.onError(new IOException("Anime tidak ditemukan di Internet Archive"));
                     return;
@@ -89,25 +126,63 @@ public class InternetArchiveClient {
         });
     }
 
+    public static List<String> getCuratedIdentifiersForAnime(Anime anime) {
+        if (anime == null) return Collections.emptyList();
+        String combined = ((anime.title != null ? anime.title : "") + " "
+                + (anime.romajiTitle != null ? anime.romajiTitle : "") + " "
+                + (anime.nativeTitle != null ? anime.nativeTitle : "")).toLowerCase(Locale.US)
+                .replaceAll("[-_:]+", " ").replaceAll("\\s+", " ").trim();
+        if (combined.isEmpty()) return Collections.emptyList();
+
+        Set<String> matched = new LinkedHashSet<>();
+        boolean isAg = combined.contains("advanced generation");
+        boolean isDp = combined.contains("diamond pearl");
+        for (String[] entry : CURATED_RAW_ARCHIVES) {
+            if ((isAg || isDp) && ("pocket monsters".equals(entry[0]) || "pokemon".equals(entry[0]))) {
+                continue;
+            }
+            if (combined.contains(entry[0])) {
+                for (int i = 1; i < entry.length; i++) {
+                    matched.add(entry[i]);
+                }
+            }
+        }
+        return new ArrayList<>(matched);
+    }
+
+    /** Mengembalikan alias judul Jepang/Romaji terkurasi untuk judul anime Barat/dub-heavy. */
+    public static List<String> getRawSearchAliases(String raw) {
+        if (raw == null || raw.trim().isEmpty()) return Collections.emptyList();
+        String norm = raw.toLowerCase(Locale.US).replaceAll("[-_:]+", " ").replaceAll("\\s+", " ").trim();
+        Set<String> aliases = new LinkedHashSet<>();
+        for (String[] pair : RAW_SEARCH_ALIASES) {
+            if (norm.contains(pair[0])) {
+                aliases.add(pair[1]);
+            }
+        }
+        return new ArrayList<>(aliases);
+    }
+
     static List<String> collectSearchTerms(Anime anime) {
         Set<String> set = new LinkedHashSet<>();
-        addTerm(set, anime.romajiTitle);
-        addTerm(set, anime.title);
+        addTermWithAliases(set, anime.romajiTitle);
+        addTermWithAliases(set, anime.title);
         if (anime.nativeTitle != null && !anime.nativeTitle.trim().isEmpty() && !"null".equalsIgnoreCase(anime.nativeTitle)) {
             set.add(anime.nativeTitle.trim());
         }
         return new ArrayList<>(set);
     }
 
-    private static void addTerm(Set<String> out, String raw) {
+    private static void addTermWithAliases(Set<String> out, String raw) {
         if (raw == null) return;
         String clean = TitleMatcher.cleanSearchQuery(raw).trim();
         if (!clean.isEmpty() && !"null".equalsIgnoreCase(clean)) {
             out.add(clean);
+            out.addAll(getRawSearchAliases(clean));
         }
     }
 
-    /** Urutkan identifier kandidat: cocokkan judul & prioritaskan rilis asli/Inggris di atas dub/sub non-EN/ID. */
+    /** Urutkan identifier kandidat: prioritaskan rilis Raw/Audio Jepang & tolak berat rilisan Eng/Non-JP Dub. */
     public static List<String> parseCandidateIdentifiers(String searchJson, Anime anime) {
         List<ScoredId> scored = new ArrayList<>();
         try {
@@ -137,7 +212,19 @@ public class InternetArchiveClient {
 
                 String low = combined.toLowerCase(Locale.US);
                 int pref = match * 10;
-                if (low.contains("japanese") || low.contains("english")) pref += 40;
+                if (low.contains("japanese audio") || low.contains("jp audio") || low.contains("japanese raw")) pref += 75;
+                else if (low.contains("japanese")) pref += 55;
+                if (low.contains("[raw]") || low.matches(".*\\braw\\b.*")) pref += 45;
+                if (low.contains("subbed") || low.contains("w/subs") || low.contains("dual audio")) pref += 25;
+
+                // Penalti berat untuk rilisan dubbing Inggris / bahasa lain agar audio Jepang asli selalu didahulukan
+                if (low.contains("english dub") || low.contains("eng dub") || low.contains("english language series")
+                        || low.contains("4kids") || low.contains("southeast english") || low.contains("dubbing")
+                        || low.contains("arabic dub") || low.contains("cantonese dub")
+                        || low.contains("german dub") || low.contains("spanish dub") || low.contains("valencian dub")
+                        || low.matches(".*\\bdubbed\\b.*")) {
+                    pref -= 250;
+                }
                 if (low.contains("sub-roro") || low.contains("arabic") || low.contains("kor")) pref -= 30;
                 scored.add(new ScoredId(ident, pref));
             }
@@ -209,6 +296,7 @@ public class InternetArchiveClient {
             String videoUrl = buildDownloadUrl(identifier, bestVideoName);
             StreamSource source = new StreamSource(videoUrl, "SD", "Internet Archive (" + identifier + ")", false);
             source.provider = "archive";
+            source.audioType = "raw";
             for (String subName : subFiles) {
                 String subUrl = buildDownloadUrl(identifier, subName);
                 String lang = SubtitleTrack.inferLanguage(subName, "");

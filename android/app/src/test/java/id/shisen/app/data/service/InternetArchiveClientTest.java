@@ -74,4 +74,50 @@ public class InternetArchiveClientTest {
         assertTrue(tracks.get(0).url.startsWith("https://archive.org/download/"));
         assertTrue(tracks.get(0).label.startsWith("[JA]"));
     }
+
+    @Test
+    public void parseCandidateIdentifiers_penalizesEngDubBelowJapaneseRaw() {
+        Anime anime = new Anime();
+        anime.title = "Super Yo-Yo";
+        anime.romajiTitle = "Chousoku Spinner";
+
+        String json = "{\"response\":{\"docs\":["
+                + "{\"identifier\":\"superyoyo\",\"title\":\"Chousoku Spinner (Super YoYo) eng dub\",\"description\":\"English dub upload\"},"
+                + "{\"identifier\":\"18-d-chousoku-spinner-super-yo-yo\",\"title\":\"Super YoYo / Chousoku Spinner Anime [RAW, JP Audio]\",\"description\":\"Japanese audio raw\"}"
+                + "]}}";
+
+        List<String> ids = InternetArchiveClient.parseCandidateIdentifiers(json, anime);
+        assertEquals(2, ids.size());
+        assertEquals("18-d-chousoku-spinner-super-yo-yo", ids.get(0));
+        assertEquals("superyoyo", ids.get(1));
+    }
+
+    @Test
+    public void extractEpisodeNumber_parsesJapanesePrefixAndSetsRawAudioType() {
+        assertEquals(1, InternetArchiveClient.extractEpisodeNumber("超速スピナー 01 ヨーヨーとの出会い (Chousoku Spinner) (Super YoYo).mp4"));
+        assertEquals(12, InternetArchiveClient.extractEpisodeNumber("Gakkou_no_Kaidan_12v2_[RAW].mkv"));
+
+        String meta = "{\"files\":[{\"name\":\"超速スピナー 01 ヨーヨーとの出会い (Chousoku Spinner).mp4\",\"source\":\"original\"}]}";
+        StreamSource src = InternetArchiveClient.resolveEpisodeFromMetadata("18-d-chousoku-spinner-super-yo-yo", meta, 1);
+        assertNotNull(src);
+        assertEquals("raw", src.audioType);
+        assertEquals("archive", src.provider);
+    }
+
+    @Test
+    public void getCuratedIdentifiersForAnime_mapsDubHeavyTitlesCleanly() {
+        Anime ghost = new Anime();
+        ghost.title = "Ghost Stories";
+        assertTrue(InternetArchiveClient.getCuratedIdentifiersForAnime(ghost).contains("gakkou-no-kaidan_202306"));
+
+        Anime bistro = new Anime();
+        bistro.title = "Fighting Foodons";
+        assertTrue(InternetArchiveClient.getCuratedIdentifiersForAnime(bistro).contains("bistro-recipe"));
+
+        Anime ag = new Anime();
+        ag.title = "Pokemon: Advanced Generation";
+        List<String> agIds = InternetArchiveClient.getCuratedIdentifiersForAnime(ag);
+        assertEquals(1, agIds.size());
+        assertEquals("stitchix-pokemon-pocket-monsters-advanced-generation-ag-001-193-raw", agIds.get(0));
+    }
 }

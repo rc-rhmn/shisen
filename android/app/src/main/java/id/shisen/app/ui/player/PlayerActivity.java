@@ -2177,8 +2177,11 @@ public class PlayerActivity extends AppCompatActivity {
                 runOnUiThread(() -> {
                     if (reqSeq != streamLoadSeq || isFinishing() || isDestroyed()) return;
                     currentStreamSource = source;
-                    tvPortraitCurrentEp.setText("Episode " + ep.number + " · " + source.server);
-                    tvSubStatus.setText("Server: " + source.server + (source.subtitles.isEmpty() ? " (Hardsub)" : " (Multi-Sub)"));
+                    String audioLabel = "dub".equalsIgnoreCase(source.audioType)
+                            ? " [ENG DUB]"
+                            : ("raw".equalsIgnoreCase(source.audioType) ? " [JP RAW]" : "");
+                    tvPortraitCurrentEp.setText("Episode " + ep.number + " · " + source.server + audioLabel);
+                    tvSubStatus.setText("Server: " + source.server + audioLabel + (source.subtitles.isEmpty() ? " (Hardsub/Ext)" : " (Multi-Sub)"));
 
                     // Sinkronkan daftar episode lokal dari PlaybackDataHolder jika sudah diperkaya
                     if (PlaybackDataHolder.hasData()) {
@@ -2232,7 +2235,8 @@ public class PlayerActivity extends AppCompatActivity {
     }
 
     private boolean isCurrentRawProvider() {
-        return currentStreamSource != null && "archive".equalsIgnoreCase(currentStreamSource.provider);
+        return currentStreamSource != null && ("archive".equalsIgnoreCase(currentStreamSource.provider)
+                || "raw".equalsIgnoreCase(currentStreamSource.audioType));
     }
 
     private void loadLocalOfflineSubtitleIfPresent(String subtitlePath) {

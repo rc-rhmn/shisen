@@ -58,16 +58,25 @@ public class AnimeToshoClient {
             try {
                 int season = TitleMatcher.extractSeasonNumber(title);
                 String cleanTitle = cleanAnimeTitle(title);
-                List<String> queries = new ArrayList<>();
-                if (isMovie) {
-                    queries.add(cleanTitle);
-                } else {
-                    if (season > 1) {
-                        queries.add(cleanTitle + " S" + String.format(Locale.US, "%02d", season) + "E" + String.format(Locale.US, "%02d", episode));
-                    } else {
-                        queries.add(cleanTitle + " S01E" + String.format(Locale.US, "%02d", episode));
+                List<String> titleVariants = new ArrayList<>();
+                titleVariants.add(cleanTitle);
+                for (String alias : id.shisen.app.data.service.InternetArchiveClient.getRawSearchAliases(cleanTitle)) {
+                    if (!titleVariants.contains(alias)) {
+                        titleVariants.add(alias);
                     }
-                    queries.add(cleanTitle + " " + String.format(Locale.US, "%02d", episode));
+                }
+                List<String> queries = new ArrayList<>();
+                for (String tv : titleVariants) {
+                    if (isMovie) {
+                        queries.add(tv);
+                    } else {
+                        if (season > 1) {
+                            queries.add(tv + " S" + String.format(Locale.US, "%02d", season) + "E" + String.format(Locale.US, "%02d", episode));
+                        } else {
+                            queries.add(tv + " S01E" + String.format(Locale.US, "%02d", episode));
+                        }
+                        queries.add(tv + " " + String.format(Locale.US, "%02d", episode));
+                    }
                 }
 
                 OkHttpClient client = HttpClientProvider.getClient().newBuilder()
@@ -163,18 +172,30 @@ public class AnimeToshoClient {
         Set<String> cleanTokens = TitleMatcher.cleanTitleTokens(cleanTitle);
         if (!cleanTokens.isEmpty()) {
             Set<String> torrentTokens = TitleMatcher.cleanTitleTokens(torrentTitle);
-            int matchedTokens = 0;
-            for (String tok : cleanTokens) {
-                if (torrentTokens.contains(tok)) {
-                    matchedTokens++;
+            boolean matched = hasTokenOverlap(cleanTokens, torrentTokens);
+            if (!matched) {
+                for (String alias : id.shisen.app.data.service.InternetArchiveClient.getRawSearchAliases(cleanTitle)) {
+                    if (hasTokenOverlap(TitleMatcher.cleanTitleTokens(alias), torrentTokens)) {
+                        matched = true;
+                        break;
+                    }
                 }
             }
-            if ((double) matchedTokens / cleanTokens.size() < 0.6) {
+            if (!matched) {
                 return false;
             }
         }
 
         return includeEnglish || isLikelyIndonesianTorrent(tLow);
+    }
+
+    private static boolean hasTokenOverlap(Set<String> targetTokens, Set<String> torrentTokens) {
+        if (targetTokens.isEmpty()) return true;
+        int matchedTokens = 0;
+        for (String tok : targetTokens) {
+            if (torrentTokens.contains(tok)) matchedTokens++;
+        }
+        return (double) matchedTokens / targetTokens.size() >= 0.6;
     }
 
     public static void downloadAndParseAsync(String downloadUrl, DownloadCallback callback) {
