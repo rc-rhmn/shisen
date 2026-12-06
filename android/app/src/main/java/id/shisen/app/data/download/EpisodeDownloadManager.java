@@ -142,7 +142,24 @@ public class EpisodeDownloadManager {
 
     private EpisodeDownloadManager(Context context) {
         this.appContext = context;
-        initLocked();
+        ensureInitializedAsync();
+    }
+
+    /** Memastikan Media3 SimpleCache & DownloadManager diinisialisasi di background thread tanpa memblokir UI. */
+    public void ensureInitializedAsync() {
+        if (initialized) return;
+        ioExecutor.execute(() -> {
+            boolean didInit = false;
+            synchronized (this) {
+                if (!initialized) {
+                    initLocked();
+                    didInit = true;
+                }
+            }
+            if (didInit) {
+                notifyListeners();
+            }
+        });
     }
 
     private synchronized void initLocked() {
@@ -270,6 +287,7 @@ public class EpisodeDownloadManager {
         if (listener != null && !listeners.contains(listener)) {
             listeners.add(listener);
         }
+        ensureInitializedAsync();
     }
 
     public void removeListener(DownloadListener listener) {
@@ -343,21 +361,23 @@ public class EpisodeDownloadManager {
         String resolvedQuality = AppSettings.normalizeDownloadQuality(targetQuality);
         MenatapDatabase db = MenatapDatabase.getInstance(appContext);
         List<Episode> eligible = new ArrayList<>();
-        int skipped = 0;
-
-        for (Episode ep : episodes) {
-            if (ep == null) continue;
-            String id = MenatapDatabase.buildDownloadId(anime.slug, ep.number);
-            DownloadRecord existing = db.getDownloadById(id);
-            if (existing != null && (existing.status == DownloadRecord.STATUS_COMPLETED
-                    || existing.status == DownloadRecord.STATUS_DOWNLOADING
-                    || existing.status == DownloadRecord.STATUS_QUEUED)) {
-                skipped++;
-                continue;
+        final int[] skippedArr = {0};
+        db.runInTransaction(() -> {
+            for (Episode ep : episodes) {
+                if (ep == null) continue;
+                String id = MenatapDatabase.buildDownloadId(anime.slug, ep.number);
+                DownloadRecord existing = db.getDownloadById(id);
+                if (existing != null && (existing.status == DownloadRecord.STATUS_COMPLETED
+                        || existing.status == DownloadRecord.STATUS_DOWNLOADING
+                        || existing.status == DownloadRecord.STATUS_QUEUED)) {
+                    skippedArr[0]++;
+                    continue;
+                }
+                upsertPendingRecord(anime, ep, id);
+                eligible.add(ep);
             }
-            upsertPendingRecord(anime, ep, id);
-            eligible.add(ep);
-        }
+        });
+        int skipped = skippedArr[0];
         if (!eligible.isEmpty()) {
             notifyListeners();
         }
@@ -558,9 +578,11 @@ public class EpisodeDownloadManager {
      */
     private void enqueueHlsSingleVariantDownload(String id, Uri uri, String targetQuality, EnqueueCallback callback) {
         final int targetHeight = parseResolutionHeight(targetQuality);
+        synchronized (this) {
+            if (!initialized) initLocked();
+        }
         mainHandler.post(() -> {
             try {
-                if (!initialized) initLocked();
                 MediaItem mediaItem = new MediaItem.Builder()
                         .setUri(uri)
                         .setMimeType(MimeTypes.APPLICATION_M3U8)
@@ -842,17 +864,20 @@ public class EpisodeDownloadManager {
 
     public void removeDownload(String id) {
         if (id == null) return;
-        DownloadRecord rec = MenatapDatabase.getInstance(appContext).getDownloadById(id);
-        if (rec != null && rec.subtitlePath != null && !rec.subtitlePath.isEmpty()) {
-            File f = new File(rec.subtitlePath);
-            if (f.exists()) {
-                //noinspection ResultOfMethodCallIgnored
-                f.delete();
-            }
-        }
         DownloadService.sendRemoveDownload(appContext, EpisodeDownloadService.class, id, false);
-        MenatapDatabase.getInstance(appContext).deleteDownload(id);
-        notifyListeners();
+        ioExecutor.execute(() -> {
+            DownloadRecord rec = MenatapDatabase.getInstance(appContext).getDownloadById(id);
+            if (rec != null && rec.subtitlePath != null && !rec.subtitlePath.isEmpty()) {
+                File f = new File(rec.subtitlePath);
+                if (f.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    f.delete();
+                }
+            }
+            MenatapDatabase.getInstance(appContext).deleteDownload(id);
+            DownloadStorageHelper.invalidateUsedBytesCache();
+            notifyListeners();
+        });
     }
 
     private void syncDownloadToDb(Download d) {
@@ -882,15 +907,20 @@ public class EpisodeDownloadManager {
                 : (mappedStatus == DownloadRecord.STATUS_COMPLETED ? 100 : 0);
         long bytes = d.getBytesDownloaded();
         long total = d.contentLength > 0 ? d.contentLength : bytes;
+        if (mappedStatus == DownloadRecord.STATUS_COMPLETED) {
+            DownloadStorageHelper.invalidateUsedBytesCache();
+        }
         MenatapDatabase.getInstance(appContext).updateDownloadState(
                 d.request.id, mappedStatus, pct, bytes, total);
     }
 
     private void syncAllExistingFromMedia3() {
         try (DownloadCursor cursor = media3DownloadManager.getDownloadIndex().getDownloads()) {
-            while (cursor.moveToNext()) {
-                syncDownloadToDb(cursor.getDownload());
-            }
+            MenatapDatabase.getInstance(appContext).runInTransaction(() -> {
+                while (cursor.moveToNext()) {
+                    syncDownloadToDb(cursor.getDownload());
+                }
+            });
         } catch (Throwable e) {
             Log.w(TAG, "Sinkronisasi awal download gagal: " + e.getMessage());
         }
@@ -954,6 +984,7 @@ public class EpisodeDownloadManager {
             }
         }
         MenatapDatabase.getInstance(appContext).updateAllDownloadsStorageType(newStorageType);
+        DownloadStorageHelper.invalidateUsedBytesCache();
         initLocked();
         notifyListeners();
     }

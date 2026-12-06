@@ -687,6 +687,19 @@ public class MenatapDatabase extends SQLiteOpenHelper {
         db.delete("downloads", "id = ?", new String[]{id});
     }
 
+    /** Menjalankan operasi tulis berulang dalam satu transaksi SQLite untuk menghindari overhead fsync per baris. */
+    public void runInTransaction(Runnable work) {
+        if (work == null) return;
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            work.run();
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
     private DownloadRecord readDownloadCursor(Cursor c) {
         DownloadRecord rec = new DownloadRecord();
         rec.id = c.getString(c.getColumnIndexOrThrow("id"));

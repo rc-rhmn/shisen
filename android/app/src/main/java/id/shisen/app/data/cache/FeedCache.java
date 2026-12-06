@@ -144,6 +144,31 @@ public class FeedCache {
         }
     }
 
+    /** Membaca cache feed dari RAM LruCache saja (0ms, tanpa SQLite/JSON di UI thread). */
+    public CachePayload getMemoryImmediate(String key) {
+        if (key == null || key.isEmpty()) return null;
+        CachePayload mem = memoryCache.get(key);
+        if (mem != null) {
+            syncAiringList(mem.items);
+            return mem;
+        }
+        return null;
+    }
+
+    public interface DiskCacheCallback {
+        void onResult(CachePayload payload);
+    }
+
+    /** Membaca & mem-parse cache SQLite di background ioExecutor agar perpindahan tab tetap mulus. */
+    public void getDiskAsync(String key, DiskCacheCallback callback) {
+        if (callback == null) return;
+        if (key == null || key.isEmpty()) {
+            callback.onResult(null);
+            return;
+        }
+        ioExecutor.execute(() -> callback.onResult(getImmediate(key)));
+    }
+
     /**
      * Ambil data feed secara instan (RAM LruCache terlebih dahulu, lalu SQLite).
      * Tidak memblokir UI thread lebih dari beberapa milidetik.

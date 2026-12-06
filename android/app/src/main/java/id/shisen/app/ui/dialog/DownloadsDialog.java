@@ -2,6 +2,8 @@ package id.shisen.app.ui.dialog;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -86,20 +88,29 @@ public class DownloadsDialog {
         rv.setLayoutManager(new LinearLayoutManager(activity));
         rv.setAdapter(adapter);
 
-        Runnable refresh = () -> {
-            List<DownloadRecord> items = MenatapDatabase.getInstance(activity).getAllDownloads();
-            adapter.setData(items);
-            boolean empty = items.isEmpty();
-            tvEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
-            rv.setVisibility(empty ? View.GONE : View.VISIBLE);
+        tvStorageInfo.setText(SettingsDialog.formatActiveStorageSummaryQuick(activity));
 
-            String storageType = DownloadStorageHelper.getEffectiveStorageType(activity);
-            String storageLabel = AppSettings.STORAGE_SDCARD.equals(storageType)
-                    ? activity.getString(R.string.storage_sdcard)
-                    : activity.getString(R.string.storage_internal);
-            String free = DownloadStorageHelper.formatBytes(DownloadStorageHelper.getAvailableFreeBytes(activity));
-            String used = DownloadStorageHelper.formatBytes(DownloadStorageHelper.getUsedDownloadBytes(activity));
-            tvStorageInfo.setText(storageLabel + " · " + activity.getString(R.string.storage_free_format, free, used));
+        final int[] refreshSeq = {0};
+        final Handler uiHandler = new Handler(Looper.getMainLooper());
+        Runnable refresh = () -> {
+            final int seq = ++refreshSeq[0];
+            DownloadStorageHelper.runOnStorageIo(() -> {
+                List<DownloadRecord> items = MenatapDatabase.getInstance(activity).getAllDownloads();
+                String storageType = DownloadStorageHelper.getEffectiveStorageType(activity);
+                long freeBytes = DownloadStorageHelper.getAvailableFreeBytes(activity);
+                long usedBytes = DownloadStorageHelper.getUsedDownloadBytes(activity);
+                String summary = SettingsDialog.formatStorageSummary(activity, storageType, freeBytes, usedBytes);
+                uiHandler.post(() -> {
+                    if (seq != refreshSeq[0] || activity.isFinishing() || activity.isDestroyed() || !dialog.isShowing()) {
+                        return;
+                    }
+                    adapter.setData(items);
+                    boolean empty = items.isEmpty();
+                    tvEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
+                    rv.setVisibility(empty ? View.GONE : View.VISIBLE);
+                    tvStorageInfo.setText(summary);
+                });
+            });
         };
 
         EpisodeDownloadManager.DownloadListener listener = () -> {
@@ -111,8 +122,8 @@ public class DownloadsDialog {
         EpisodeDownloadManager.getInstance(activity).addListener(listener);
         dialog.setOnDismissListener(d -> EpisodeDownloadManager.getInstance(activity).removeListener(listener));
 
-        refresh.run();
         dialog.show();
+        refresh.run();
     }
 
     private static class DownloadAdapter extends RecyclerView.Adapter<DownloadAdapter.VH> {

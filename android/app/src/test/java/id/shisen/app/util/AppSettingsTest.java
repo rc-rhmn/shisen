@@ -181,4 +181,18 @@ public class AppSettingsTest {
         empty.synopsis = "null";
         assertEquals("", empty.getPlainSynopsis());
     }
+
+    @Test
+    public void testStorageStatsCacheTtlAndInvalidation() {
+        assertFalse(DownloadStorageHelper.isStatsCacheFresh(1000L, 0L, -1L));
+        assertTrue(DownloadStorageHelper.isStatsCacheFresh(
+                10_000L, 1_000L, 1024L));
+        assertFalse(DownloadStorageHelper.isStatsCacheFresh(
+                1_000L + DownloadStorageHelper.USED_CACHE_TTL_MS, 1_000L, 1024L));
+
+        DownloadStorageHelper.invalidateUsedBytesCache();
+        assertEquals(-1L, DownloadStorageHelper.getCachedUsedBytes());
+        assertEquals(-1L, DownloadStorageHelper.getCachedFreeBytes());
+        assertEquals(null, DownloadStorageHelper.getCachedActiveTypeIfReady());
+    }
 }

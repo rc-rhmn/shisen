@@ -42,6 +42,8 @@ public class SettingsViewController {
 
     private final MainActivity host;
     private final View root;
+    private int lastAppliedThemeVersion = -1;
+    private int storageSummarySeq = 0;
 
     // Section 1: Tema Tampilan & Tata Letak UI
     private View cardSettingTheme;
@@ -1025,7 +1027,14 @@ public class SettingsViewController {
         }
 
         if (tvCurrentStorageName != null) {
-            tvCurrentStorageName.setText(SettingsDialog.formatActiveStorageSummary(host));
+            final int seq = ++storageSummarySeq;
+            tvCurrentStorageName.setText(SettingsDialog.formatActiveStorageSummaryQuick(host));
+            SettingsDialog.loadActiveStorageSummaryAsync(host, summary -> {
+                if (seq == storageSummarySeq && tvCurrentStorageName != null
+                        && !host.isFinishing() && !host.isDestroyed()) {
+                    tvCurrentStorageName.setText(summary);
+                }
+            });
         }
 
         applyTheme();
@@ -1033,6 +1042,11 @@ public class SettingsViewController {
 
     public void applyTheme() {
         if (host == null || root == null) return;
+        int currentVersion = AnimeThemeManager.getThemeVersion();
+        if (lastAppliedThemeVersion == currentVersion) {
+            return;
+        }
+        lastAppliedThemeVersion = currentVersion;
 
         int accent = AnimeThemeManager.getPrimaryAccentColor(host);
         int dividerColor = AnimeThemeManager.withAlpha(AnimeThemeManager.getBorderColor(host), 0x70);
