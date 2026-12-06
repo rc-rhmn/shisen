@@ -273,6 +273,7 @@ public class PlayerActivity extends AppCompatActivity {
     private String preferredServer = "hianime";
     private boolean isActivityRunning = false;
     private boolean startedInLandscape = false;
+    private int lastAppliedOrientation = Configuration.ORIENTATION_UNDEFINED;
 
     private StreamSource currentStreamSource = null;
     private String lastAppliedQualityKey = "";
@@ -367,8 +368,10 @@ public class PlayerActivity extends AppCompatActivity {
         }
 
         long initialResumePos = -1;
+        int initialOrientation = getResources().getConfiguration().orientation;
+        lastAppliedOrientation = initialOrientation;
         startedInLandscape = getIntent().getBooleanExtra("startedInLandscape", false)
-                || getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+                || initialOrientation == Configuration.ORIENTATION_LANDSCAPE;
         if (savedInstanceState != null) {
             initialResumePos = savedInstanceState.getLong("saved_position", -1);
             startedInLandscape = savedInstanceState.getBoolean("saved_started_in_landscape", startedInLandscape);
@@ -386,7 +389,7 @@ public class PlayerActivity extends AppCompatActivity {
         setupGestureControls();
         setupBackHandler();
         applySubtitleStyle();
-        updateOrientationLayout(getResources().getConfiguration().orientation);
+        updateOrientationLayout(initialOrientation);
         if (id.shisen.app.data.service.InternetArchiveClient.shouldPreferRawArchiveOverAggregator(anime)) {
             preferredServer = "archive";
         }
@@ -760,13 +763,47 @@ public class PlayerActivity extends AppCompatActivity {
         }
     }
 
+    private boolean isLandscapeLayoutActive() {
+        if (PlayerKeys.isTv() || startedInLandscape) return true;
+        int orientation = lastAppliedOrientation != Configuration.ORIENTATION_UNDEFINED
+                ? lastAppliedOrientation
+                : getResources().getConfiguration().orientation;
+        return orientation == Configuration.ORIENTATION_LANDSCAPE;
+    }
+
+    private int calculatePortraitPlayerHeight(@Nullable View root) {
+        int screenWidth = (root != null && root.getWidth() > 0)
+                ? root.getWidth()
+                : Math.min(getResources().getDisplayMetrics().widthPixels, getResources().getDisplayMetrics().heightPixels);
+        int playerHeight = (int) (screenWidth * 9f / 16f);
+        return playerHeight > 0 ? playerHeight : (int) dpToPx(220);
+    }
+
     private void setupWindowInsets() {
         View root = findViewById(R.id.layout_player_root);
         if (root == null) return;
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, windowInsets) -> {
             Insets insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
-            int orientation = getResources().getConfiguration().orientation;
-            if (orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            if (isLandscapeLayoutActive()) {
+                if (layoutPortraitBottom != null && layoutPortraitBottom.getVisibility() != View.GONE) {
+                    layoutPortraitBottom.setVisibility(View.GONE);
+                }
+                if (viewPlayerSeamDivider != null && viewPlayerSeamDivider.getVisibility() != View.GONE) {
+                    viewPlayerSeamDivider.setVisibility(View.GONE);
+                }
+                if (flPlayerWrapper != null) {
+                    if (flPlayerWrapper.getPaddingLeft() != 0 || flPlayerWrapper.getPaddingTop() != 0
+                            || flPlayerWrapper.getPaddingRight() != 0 || flPlayerWrapper.getPaddingBottom() != 0) {
+                        flPlayerWrapper.setPadding(0, 0, 0, 0);
+                    }
+                    ViewGroup.LayoutParams flp = flPlayerWrapper.getLayoutParams();
+                    if (flp != null && (flp.width != ViewGroup.LayoutParams.MATCH_PARENT
+                            || flp.height != ViewGroup.LayoutParams.MATCH_PARENT)) {
+                        flp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                        flp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                        flPlayerWrapper.setLayoutParams(flp);
+                    }
+                }
                 int padH = PlayerKeys.isTv() ? (int) dpToPx(32) : (int) dpToPx(16);
                 int padTop = PlayerKeys.isTv() ? (int) dpToPx(24) : (int) dpToPx(14);
                 int padBottom = (int) dpToPx(20);
@@ -785,9 +822,7 @@ public class PlayerActivity extends AppCompatActivity {
                 portraitTopInset = insets.top;
                 if (flPlayerWrapper != null) {
                     flPlayerWrapper.setPadding(0, portraitTopInset, 0, 0);
-                    int screenWidth = getResources().getDisplayMetrics().widthPixels;
-                    int playerHeight = (int) (screenWidth * 9f / 16f);
-                    if (playerHeight <= 0) playerHeight = (int) dpToPx(220);
+                    int playerHeight = calculatePortraitPlayerHeight(v);
                     ViewGroup.LayoutParams lp = flPlayerWrapper.getLayoutParams();
                     if (lp != null && lp.height != playerHeight + portraitTopInset) {
                         lp.height = playerHeight + portraitTopInset;
@@ -803,6 +838,36 @@ public class PlayerActivity extends AppCompatActivity {
                 }
             }
             return windowInsets;
+        });
+
+        // Safeguard untuk perangkat yang mengubah bounds window ke landscape tanpa update Configuration.orientation tepat waktu
+        root.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode()) return;
+            int w = right - left;
+            int h = bottom - top;
+            if (w <= 0 || h <= 0) return;
+            if (w > h) {
+                boolean wrapperMismatch = flPlayerWrapper != null && flPlayerWrapper.getHeight() < h - (int) dpToPx(8);
+                boolean portraitPanelVisible = layoutPortraitBottom != null && layoutPortraitBottom.getVisibility() == View.VISIBLE;
+                if (!isLandscapeLayoutActive() || wrapperMismatch || portraitPanelVisible) {
+                    v.post(() -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode()) return;
+                        if (v.getWidth() <= v.getHeight()) return;
+                        updateOrientationLayout(Configuration.ORIENTATION_LANDSCAPE);
+                        v.requestApplyInsets();
+                    });
+                }
+            } else if (w < h && !startedInLandscape && !PlayerKeys.isTv() && isLandscapeLayoutActive()) {
+                v.post(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode()) return;
+                    if (v.getWidth() >= v.getHeight()) return;
+                    updateOrientationLayout(Configuration.ORIENTATION_PORTRAIT);
+                    v.requestApplyInsets();
+                });
+            }
         });
     }
 
@@ -858,8 +923,7 @@ public class PlayerActivity extends AppCompatActivity {
 
         btnPlayerBack.setOnClickListener(v -> {
             HapticHelper.performClick(v);
-            int orient = getResources().getConfiguration().orientation;
-            if (!PlayerKeys.isTv() && orient == Configuration.ORIENTATION_LANDSCAPE && !startedInLandscape) {
+            if (!PlayerKeys.isTv() && isLandscapeLayoutActive() && !startedInLandscape) {
                 setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
             } else {
                 finish();
@@ -1318,7 +1382,7 @@ public class PlayerActivity extends AppCompatActivity {
                     }
                 }
             }
-            boolean isLandscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+            boolean isLandscape = isLandscapeLayoutActive();
             if (isLandscape && !isScreenLocked) {
                 if (visibility == View.VISIBLE) {
                     showTopBar(false, true);
@@ -1372,7 +1436,7 @@ public class PlayerActivity extends AppCompatActivity {
     }
 
     private void showTopBar(boolean animate) {
-        showTopBar(animate, getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE);
+        showTopBar(animate, isLandscapeLayoutActive());
     }
 
     private void updateTopClock() {
@@ -1579,8 +1643,7 @@ public class PlayerActivity extends AppCompatActivity {
                         btnExoFullscreen, AnimeThemeManager.createExoButtonDrawable(this, false));
                 btnExoFullscreen.setOnClickListener(v -> {
                     HapticHelper.performClick(v);
-                    int orient = getResources().getConfiguration().orientation;
-                    if (PlayerKeys.isTv() || orient == Configuration.ORIENTATION_LANDSCAPE || startedInLandscape) {
+                    if (isLandscapeLayoutActive()) {
                         cycleAspectRatio();
                     } else {
                         toggleFullscreen();
@@ -1901,8 +1964,7 @@ public class PlayerActivity extends AppCompatActivity {
                     hideTopBar(false);
                 } else {
                     if (playerView != null) playerView.showController();
-                    boolean isLandscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
-                    if (isLandscape) {
+                    if (isLandscapeLayoutActive()) {
                         showTopBar(false, true);
                     }
                 }
@@ -1956,7 +2018,7 @@ public class PlayerActivity extends AppCompatActivity {
                 if (viewHeight <= 0 || viewWidth <= 0) return false;
 
                 // Exclusion zones: cegah swipe saat menyentuh status bar atau navigation bar
-                boolean isLandscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+                boolean isLandscape = isLandscapeLayoutActive();
                 float topExclusion = isLandscape ? Math.max(dpToPx(50), viewHeight * 0.12f) : dpToPx(24);
                 float bottomExclusion = viewHeight - (isLandscape ? Math.max(dpToPx(40), viewHeight * 0.10f) : dpToPx(24));
                 if (e1.getY() < topExclusion || e1.getY() > bottomExclusion) {
@@ -2771,8 +2833,7 @@ public class PlayerActivity extends AppCompatActivity {
     }
 
     private void toggleFullscreen() {
-        int orientation = getResources().getConfiguration().orientation;
-        if (orientation == Configuration.ORIENTATION_PORTRAIT) {
+        if (!isLandscapeLayoutActive()) {
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         } else {
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
@@ -4280,7 +4341,7 @@ public class PlayerActivity extends AppCompatActivity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode()) {
             return;
         }
-        if (getResources().getConfiguration().orientation != Configuration.ORIENTATION_LANDSCAPE) {
+        if (!isLandscapeLayoutActive()) {
             Toast.makeText(this, R.string.player_toast_lock_fullscreen_only, Toast.LENGTH_SHORT).show();
             return;
         }
@@ -4309,7 +4370,7 @@ public class PlayerActivity extends AppCompatActivity {
         }
         if (btnScreenLock != null) {
             btnScreenLock.setImageResource(R.drawable.ic_lock_open);
-            boolean isLandscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+            boolean isLandscape = isLandscapeLayoutActive();
             boolean isInPip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode();
             btnScreenLock.setVisibility(isLandscape && !isInPip ? View.VISIBLE : View.GONE);
         }
@@ -4317,7 +4378,7 @@ public class PlayerActivity extends AppCompatActivity {
             playerView.setUseController(true);
             playerView.showController();
         }
-        if (getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) {
+        if (isLandscapeLayoutActive()) {
             showTopBar(false, true);
         }
         if (showFeedback) {
@@ -4346,7 +4407,7 @@ public class PlayerActivity extends AppCompatActivity {
                 if (PlayerKeys.handleBack(PlayerActivity.this)) {
                     return;
                 }
-                if (getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE && !startedInLandscape) {
+                if (isLandscapeLayoutActive() && !startedInLandscape) {
                     setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
                     return;
                 }
@@ -4427,8 +4488,10 @@ public class PlayerActivity extends AppCompatActivity {
     }
 
     private void updateOrientationLayout(int orientation) {
-        boolean useLandscapeLayout = orientation == Configuration.ORIENTATION_LANDSCAPE
-                || (startedInLandscape && !PlayerKeys.isTv());
+        if (orientation != Configuration.ORIENTATION_UNDEFINED) {
+            lastAppliedOrientation = orientation;
+        }
+        boolean useLandscapeLayout = isLandscapeLayoutActive();
         WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -4476,9 +4539,8 @@ public class PlayerActivity extends AppCompatActivity {
             hideTopBar(false);
             btnPortraitFullscreen.setText(R.string.player_fullscreen);
 
-            int screenWidth = getResources().getDisplayMetrics().widthPixels;
-            int playerHeight = (int) (screenWidth * 9f / 16f);
-            if (playerHeight <= 0) playerHeight = (int) (220 * getResources().getDisplayMetrics().density);
+            View root = findViewById(R.id.layout_player_root);
+            int playerHeight = calculatePortraitPlayerHeight(root);
 
             flPlayerWrapper.setPadding(0, portraitTopInset, 0, 0);
             flPlayerWrapper.setLayoutParams(new LinearLayout.LayoutParams(
@@ -4533,8 +4595,14 @@ public class PlayerActivity extends AppCompatActivity {
             }
             applySubtitleStyle();
 
-            int orientation = getResources().getConfiguration().orientation;
+            int orientation = (newConfig != null && newConfig.orientation != Configuration.ORIENTATION_UNDEFINED)
+                    ? newConfig.orientation
+                    : getResources().getConfiguration().orientation;
             updateOrientationLayout(orientation);
+            View root = findViewById(R.id.layout_player_root);
+            if (root != null) {
+                root.requestApplyInsets();
+            }
             updatePipParams();
         }
     }
@@ -4655,9 +4723,11 @@ public class PlayerActivity extends AppCompatActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        int newOrient = getResources().getConfiguration().orientation;
+        lastAppliedOrientation = newOrient;
         startedInLandscape = (intent != null && intent.getBooleanExtra("startedInLandscape", false))
-                || getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
-        updateOrientationLayout(getResources().getConfiguration().orientation);
+                || newOrient == Configuration.ORIENTATION_LANDSCAPE;
+        updateOrientationLayout(newOrient);
         if (PlaybackDataHolder.hasData()) {
             anime = PlaybackDataHolder.getAnime();
             episodeList.clear();

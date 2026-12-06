@@ -2,6 +2,14 @@
 
 Semua perubahan pada Menatap didokumentasikan di berkas ini mengikuti kaidah [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.2.6] - 2026-12-06
+
+### Diperbaiki
+- **Sinkronisasi Layout Fullscreen Landscape Player (`PlayerActivity.java`):**
+  - Menyatukan deteksi mode landscape via `isLandscapeLayoutActive()` agar `setupWindowInsets()`, `updateOrientationLayout()`, `ControllerVisibilityListener`, `showTopBar()`, kontrol gesture, dan kunci layar menggunakan sumber kebenaran yang sama.
+  - Mencegah `setupWindowInsets()` menimpa tinggi `fl_player_wrapper` kembali ke tinggi portrait (`9:16`) saat `layout_portrait_bottom` berstatus `GONE` akibat desinkronisasi `Configuration.orientation` atau transisi rotasi/PiP.
+  - Menambahkan safeguard `OnLayoutChangeListener` pada `layout_player_root`, perbaikan pembacaan `newConfig.orientation` saat keluar dari mode PiP, serta perhitungan lebar portrait berbasis bounds aktual root view (`calculatePortraitPlayerHeight`).
+
 ## [1.2.1-beta.1] - 2026-11-29
 
 ### Ditingkatkan
