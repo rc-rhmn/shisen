@@ -57,8 +57,8 @@
 
     <!-- Hero Card Actions & Badges -->
     <string name="hero_trending_today">TENDENCIAS HOY</string>
-    <string name="hero_play_now">▶ Reproducir Ahora</string>
-    <string name="hero_info_detail">ℹ Detalles</string>
+    <string name="hero_play_now">Reproducir Ahora</string>
+    <string name="hero_info_detail">Detalles</string>
 
     <!-- Anime Card Badges & Counters -->
     <string name="badge_not_yet_aired">Aún no emitido</string>

@@ -57,8 +57,8 @@
 
     <!-- Hero Card Actions & Badges -->
     <string name="hero_trending_today">本日のトレンド</string>
-    <string name="hero_play_now">▶ 今すぐ再生</string>
-    <string name="hero_info_detail">ℹ 詳細情報</string>
+    <string name="hero_play_now">今すぐ再生</string>
+    <string name="hero_info_detail">詳細情報</string>
 
     <!-- Anime Card Badges & Counters -->
     <string name="badge_not_yet_aired">未放送</string>

@@ -356,7 +356,7 @@ public class DetailActivity extends AppCompatActivity {
         }
         if (btnPlayPrimary != null) {
             btnPlayPrimary.setBackgroundTintList(null);
-            int playFg = (sao || tensura) ? 0xFF051224 : Color.WHITE;
+            int playFg = (sao || tensura || classic) ? 0xFF051224 : Color.WHITE;
             if (sao || tensura || liquidGlass) {
                 btnPlayPrimary.setStateListAnimator(null);
                 if (btnPlayPrimary instanceof com.google.android.material.button.MaterialButton) {

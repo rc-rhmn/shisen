@@ -993,6 +993,14 @@ public class AnimeThemeManager {
         );
     }
 
+    /** Scrim vignette bawah halus agar teks metadata & tombol Hero tetap kontras di tema Tensura/Liquid Glass. */
+    public static Drawable createFrostedHeroBottomScrimDrawable() {
+        return new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x00071122, 0x80071122, 0xD9071122}
+        );
+    }
+
     /** Menerapkan frame rounded translucent azure glass + stroke cyan ala tema Tensura pada MaterialCardView. */
     public static void applyTensuraCardFrame(
             com.google.android.material.card.MaterialCardView card,
@@ -1585,18 +1593,34 @@ public class AnimeThemeManager {
             }
             return wrapRipple(gd, withAlpha(accent, 0x40), r);
         }
+        if (!id.shisen.app.ui.player.PlayerKeys.isTv() && isClassicTheme(context)) {
+            float r = 22f * d;
+            if (isPrimaryAccent) {
+                GradientDrawable gd = new GradientDrawable();
+                gd.setCornerRadius(r);
+                gd.setColor(accent);
+                return wrapRipple(gd, 0x40FFFFFF, r);
+            }
+            Drawable pill = createPillDrawable(
+                    context,
+                    isActiveState ? withAlpha(accent, 0x26) : 0xE610162A,
+                    isActiveState ? accent : 0xFF233252,
+                    isActiveState ? 1.2f : 1f,
+                    22f);
+            return wrapRipple(pill, withAlpha(accent, 0x38), r);
+        }
         int surface = getSurfaceColor(context);
         float radius = 24f * d;
 
         LayerDrawable normal = buildGlassLayer(
                 radius,
                 isPrimaryAccent
-                        ? new int[]{withAlpha(accent, 0x52), withAlpha(accent, 0x26)}
+                        ? new int[]{withAlpha(accent, 0x78), withAlpha(accent, 0x42)}
                         : (isActiveState
-                        ? new int[]{withAlpha(accent, 0x38), withAlpha(surface, 0x88)}
-                        : new int[]{withAlpha(surface, 0x8C), withAlpha(0xFF0A0D18, 0x73)}),
+                        ? new int[]{withAlpha(accent, 0x38), withAlpha(surface, 0x99)}
+                        : new int[]{withAlpha(surface, 0x99), withAlpha(0xFF0A0D18, 0x88)}),
                 Math.max(2, (int) (1.2f * d)),
-                isPrimaryAccent ? withAlpha(accent, 0xCC) : (isActiveState ? withAlpha(accent, 0xAA) : 0x4DFFFFFF)
+                isPrimaryAccent ? withAlpha(accent, 0xE6) : (isActiveState ? withAlpha(accent, 0xAA) : 0x59FFFFFF)
         );
         LayerDrawable focused = buildGlassLayer(
                 radius,

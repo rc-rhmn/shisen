@@ -586,27 +586,26 @@ public class PlayerActivity extends AppCompatActivity {
             }
         }
         if (layoutPortraitHeaderCard != null) {
-            if (sao) {
-                AnimeThemeManager.applyBackgroundPreservingPadding(
-                        layoutPortraitHeaderCard,
-                        new android.graphics.drawable.GradientDrawable(
-                                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                                new int[]{surface, 0x00111317}));
-            } else if (tensura || liquidGlass) {
-                AnimeThemeManager.applyBackgroundPreservingPadding(
-                        layoutPortraitHeaderCard,
-                        AnimeThemeManager.createPillDrawable(
-                                this,
-                                AnimeThemeManager.withAlpha(surface, liquidGlass ? 0x8C : 0xCC),
-                                AnimeThemeManager.withAlpha(border, 0xAA),
-                                1f, 0f));
-            } else {
-                AnimeThemeManager.applyBackgroundPreservingPadding(
-                        layoutPortraitHeaderCard,
-                        new android.graphics.drawable.GradientDrawable(
-                                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                                new int[]{surface, AnimeThemeManager.withAlpha(voidColor, 0xF2)}));
-            }
+            int topColor = (tensura || liquidGlass)
+                    ? AnimeThemeManager.withAlpha(surface, liquidGlass ? 0x7A : 0xB8)
+                    : surface;
+            int bottomColor = sao
+                    ? 0x00111317
+                    : ((tensura || liquidGlass)
+                        ? AnimeThemeManager.withAlpha(voidColor, 0x33)
+                        : AnimeThemeManager.withAlpha(voidColor, 0xF2));
+            AnimeThemeManager.applyBackgroundPreservingPadding(
+                    layoutPortraitHeaderCard,
+                    new android.graphics.drawable.GradientDrawable(
+                            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                            new int[]{topColor, bottomColor}));
+        }
+        View portraitHeaderDivider = findViewById(R.id.view_portrait_header_divider);
+        if (portraitHeaderDivider != null) {
+            int midColor = AnimeThemeManager.withAlpha(sao ? accent : border, sao ? 0x80 : 0x99);
+            portraitHeaderDivider.setBackground(new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                    new int[]{0x00000000, midColor, 0x00000000}));
         }
         if (cardPortraitPoster != null) {
             cardPortraitPoster.setRadius(sao ? 0f : (liquidGlass ? 10f * d : 8f * d));
