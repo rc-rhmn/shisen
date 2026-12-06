@@ -32,11 +32,11 @@ public class InternetArchiveClient {
     public static final String ARCHIVE_BASE = "https://archive.org";
     private static final Pattern BRACKET_TAG_RE = Pattern.compile("\\[[^\\]]*]|\\([^)]*\\)");
     private static final Pattern YEAR_RE = Pattern.compile("\\b(?:19|20)\\d{2}\\b");
-    private static final Pattern EXPLICIT_EP_RE = Pattern.compile("(?i)(?:ep(?:isode)?|e)[\\s._-]*0*(\\d{1,4})\\b");
+    private static final Pattern EXPLICIT_EP_RE = Pattern.compile("(?i)(?:^|[\\s._-]|(?<=\\bs\\d)|(?<=\\bs\\d\\d))(?:ep(?:isode)?|e|dp)[\\s._-]*0*(\\d{1,4})(?=[\\s._-]|$)");
     private static final Pattern JP_HASH_EP_RE = Pattern.compile("(?:第0*(\\d{1,4})話|#0*(\\d{1,4})(?=[\\s._\\]-]|$))");
     private static final Pattern SEPARATOR_EP_RE = Pattern.compile("(?:^|[\\s._-])0*(\\d{1,4})(?:v\\d+)?(?=[\\s._-]|$)");
 
-    /** Pemetaan kurasi Archive.org Raw Original (audio Jepang) untuk judul yang sering hanya tersedia English Dub. */
+    /** Pemetaan kurasi Archive.org Raw Original (audio Jepang) untuk judul, sequel, movie, dan side story. */
     private static final String[][] CURATED_RAW_ARCHIVES = {
             {"tekken chinmi", "1988-chinmi__tv", "SubRoroTekkenChinmi15MASSIUploadTeam"},
             {"iron fist chinmi", "1988-chinmi__tv", "SubRoroTekkenChinmi15MASSIUploadTeam"},
@@ -49,21 +49,70 @@ public class InternetArchiveClient {
             {"bistro recipe", "bistro-recipe"},
             {"kakutou ryouri densetsu", "bistro-recipe"},
             {"deltora quest", "deltoraquesttoransubs", "deltora-quest-episode-14-english-subbed_202306"},
+            {"battle of adventurers", "digimon-tamers-battle-of-adventurers-2002-japanese-vhs"},
+            {"boukensha tachi no tatakai", "digimon-tamers-battle-of-adventurers-2002-japanese-vhs"},
+            {"runaway locomon", "digimon-tamers-runaway-digimon-express-2002-japanese-vhs"},
+            {"bousou digimon", "digimon-tamers-runaway-digimon-express-2002-japanese-vhs"},
+            {"digimon adventure tri", "digimon-adventure-tri."},
+            {"last evolution kizuna", "digimon-adventure-last-evolution-kizuna-sub-indo", "digimon.-adventure.-last.-evolution.-kizuna.-2020.-japanese.-1080p.-blu-ray.x-265-vxt"},
+            {"digimon xros wars", "digimon-xros-wars"},
+            {"digimon fusion", "digimon-xros-wars"},
+            {"digimon tamers", "digimon-tamers-vol-1-12-2001-2002-japanese-vhs"},
+            {"digimon frontier", "digimon-frontier-vol-1-12-2002-2003-japanese-vhs"},
             {"digimon adventure 02", "digimon-adventure-02-web-dl", "digimon-adventure-02-vol-1-12-2000-2001-japanese-vhs"},
             {"bakugan battle brawlers", "bakugan-japan-dvd-1"},
             {"bakugan", "bakugan-japan-dvd-1"},
             {"tenkai knights", "tenkai_knights_2014_japanese_dub"},
             {"mushrambo", "tv-japan-mushrambo-02-raw-dvd-640x-480-x-264-ac-3"},
             {"shinzo", "tv-japan-mushrambo-02-raw-dvd-640x-480-x-264-ac-3"},
+            {"yokuryuu densetsu", "httpsarchive.orgdetailsalfansubdinosaurkingpljapanese"},
+            {"pterosaur", "httpsarchive.orgdetailsalfansubdinosaurkingpljapanese"},
+            {"dinosaur king season 2", "httpsarchive.orgdetailsalfansubdinosaurkingpljapanese"},
             {"dinosaur king", "kodai-ouja-kyouryuu-king"},
             {"kodai ouja kyouryuu king", "kodai-ouja-kyouryuu-king"},
-            {"idaten jump", "r-raws-idaten-jump-20-dvd-640x-480-x-264-10bit-aac-0-fe-1844-e_202110"},
+            {"idaten jump", "r-raws-idaten-jump-20-dvd-640x-480-x-264-10bit-aac-0-fe-1844-e_20211022"},
             {"pokemon chronicles", "winx-bloom-1980-pocket-monsters-side-story-raw-480p"},
             {"pocket monsters side story", "winx-bloom-1980-pocket-monsters-side-story-raw-480p"},
+            {"mewtwo returns", "pokemon-specials-1"},
+            {"ware wa koko ni ari", "pokemon-specials-1"},
+            {"legend of thunder", "pokemon-specials-1"},
+            {"raikou ikazuchi", "pokemon-specials-1"},
+            {"winter vacation", "pokemon-specials-1"},
+            {"fuyuyasumi", "pokemon-specials-1"},
+            {"pichu", "pikachu-short-pichu-brothers-jpn", "pokemon-specials-1"},
+            {"secrets of the jungle", "some-stuffs-pocket-monsters-movie-23-koko-1080p-hevc-10-bit-flac-5.1-23-f-0263-d"},
+            {"koko", "some-stuffs-pocket-monsters-movie-23-koko-1080p-hevc-10-bit-flac-5.1-23-f-0263-d"},
+            {"mewtwo no gyakushuu", "movie-4-celebi-an-encounter-beyond-time-extended-version-2001", "PokemonMovie1Japanese"},
+            {"lugia bakutan", "movie-4-celebi-an-encounter-beyond-time-extended-version-2001"},
+            {"kesshoutou no teiou", "movie-4-celebi-an-encounter-beyond-time-extended-version-2001"},
+            {"celebi", "movie-4-celebi-an-encounter-beyond-time-extended-version-2001"},
+            {"latias", "movie-4-celebi-an-encounter-beyond-time-extended-version-2001"},
+            {"nanayo", "movie-4-celebi-an-encounter-beyond-time-extended-version-2001"},
+            {"jirachi", "movie-4-celebi-an-encounter-beyond-time-extended-version-2001"},
+            {"deoxys", "movie-4-celebi-an-encounter-beyond-time-extended-version-2001"},
+            {"lucario", "movie-4-celebi-an-encounter-beyond-time-extended-version-2001"},
+            {"manaphy", "movie-4-celebi-an-encounter-beyond-time-extended-version-2001"},
+            {"best wishes season 2", "pm-pocket-monsters-best-wishes-season-2-001-024-h-264-720-p", "pm-pocket-monsters-best-wishes-season-2-episode-n-h-264-720-p"},
+            {"best wishes", "pm-pocket-monsters-best-wishes-h-264-720-p-2"},
             {"advanced generation", "stitchix-pokemon-pocket-monsters-advanced-generation-ag-001-193-raw"},
-            {"diamond pearl", "nyaa-199859"},
+            {"diamond pearl", "nyaa-199859", "pm-pocket-monsters-diamond-pearl-614-660-dp-145-dp-191-sub-720-p-h-264", "pm-pocket-monsters-diamond-pearl-601-dp-132-full-battle-shinji-vs-satoshi-part-2", "pocket-monsters-diamond-pearl-516-dp-047-eng-fansub-480p_20250806"},
             {"pocket monsters", "stitchix-pokemon-pocket-monsters-001-276-raw_202107"},
             {"pokemon", "stitchix-pokemon-pocket-monsters-001-276-raw_202107"},
+            {"metal fight beyblade zero g", "metal-fight-beyblade-zerog-tv-rips"},
+            {"shogun steel", "metal-fight-beyblade-zerog-tv-rips"},
+            {"sol blaze", "metal-fight-beyblade-vs-the-sun-sol-blaze-the-scorching-hot-invader"},
+            {"shakunetsu no shinryakusha", "metal-fight-beyblade-vs-the-sun-sol-blaze-the-scorching-hot-invader"},
+            {"duel monsters gx", "yu-gi-oh-duel-monsters-generation-x"},
+            {"yu gi oh gx", "yu-gi-oh-duel-monsters-generation-x"},
+            {"yu gi oh 5d", "NW-sartiend-Yu-Gi-Oh-5Ds"},
+            {"yu gi oh zexal", "yu-gi-oh-zexal-sub"},
+            {"bonds beyond time", "yu-gi-oh-bonds-beyond-time-jpn-subbed-final"},
+            {"jikuu wo koeta omoi", "yu-gi-oh-bonds-beyond-time-jpn-subbed-final"},
+            {"battle city special", "yu-gi-oh-duel-monsters-new-years-special-2002"},
+            {"ougon no chichi", "Gash-Bell-OVA"},
+            {"ubawareta umagon", "Gash-Bell-OVA"},
+            {"konjiki no gash bell", "KalaacomKonjikiNoGashBellDVD"},
+            {"zatch bell", "KalaacomKonjikiNoGashBellDVD"},
             {"crayon shin chan", "158_20231208", "anime-time-crayon-shin-chan-movie-01-1993", "anime-time-crayon-shin-chan-movie-28-2020"}
     };
 
@@ -73,11 +122,24 @@ public class InternetArchiveClient {
             {"super yo yo", "Chousoku Spinner"},
             {"fighting foodons", "Bistro Recipe"},
             {"monster rancher", "Monster Farm"},
+            {"yokuryuu densetsu", "Kodai Ouja Kyouryuu King - Dinosaur King"},
             {"dinosaur king", "Kodai Ouja Kyouryuu King"},
-            {"zatch bell", "Konjiki no Gash Bell"},
+            {"zatch bell", "Konjiki no Gash Bell!!"},
             {"shinzo", "Mushrambo"},
             {"pokemon chronicles", "Pocket Monsters Side Story"},
+            {"pokemon diamond", "Pokemon Diamond And Perl"},
+            {"pokemon black", "Pocket Monsters Best Wishes"},
+            {"best wishes", "Pokemon Best Wishes"},
+            {"pokemon journeys", "Pocket Monsters 2019"},
             {"digimon adventure 02", "Digimon Adventure Zero Two"},
+            {"digimon fusion", "Digimon Xros Wars"},
+            {"metal fusion", "Metal Fight Beyblade"},
+            {"metal masters", "Metal Fight Beyblade Baku"},
+            {"metal fury", "Metal Fight Beyblade 4D"},
+            {"shogun steel", "Metal Fight Beyblade Zero-G"},
+            {"medabots", "Medarot"},
+            {"b daman crossfire", "Cross Fight B-Daman"},
+            {"b daman fireblast", "Cross Fight B-Daman eS"},
             {"yu gi oh", "Yu-Gi-Oh! Duel Monsters"},
             {"pokemon", "Pocket Monsters"}
     };
@@ -121,7 +183,7 @@ public class InternetArchiveClient {
                 for (String ident : identifiers) {
                     try {
                         String metaBody = fetchString(ARCHIVE_BASE + "/metadata/" + URLEncoder.encode(ident, "UTF-8"));
-                        StreamSource source = resolveEpisodeFromMetadata(ident, metaBody, episode.number);
+                        StreamSource source = resolveEpisodeFromMetadata(ident, metaBody, episode.number, anime);
                         if (source != null && !source.url.isEmpty()) {
                             if (source.subtitles.isEmpty()) {
                                 attachArchiveBundleSubtitles(ident, metaBody, episode.number, source);
@@ -159,6 +221,15 @@ public class InternetArchiveClient {
         return getCuratedIdentifiersForAnime(anime, 1);
     }
 
+    private static boolean isMovieOrSpecial(Anime anime, String combined) {
+        if (anime == null) return combined != null && combined.contains("movie");
+        return "MOVIE".equalsIgnoreCase(anime.format)
+                || "OVA".equalsIgnoreCase(anime.format)
+                || "SPECIAL".equalsIgnoreCase(anime.format)
+                || anime.episodesCount == 1
+                || (combined != null && combined.contains("movie"));
+    }
+
     public static List<String> getCuratedIdentifiersForAnime(Anime anime, int episodeNumber) {
         if (anime == null) return Collections.emptyList();
         if (isBakugan2007(anime) && episodeNumber >= 1 && episodeNumber <= 52) {
@@ -168,21 +239,53 @@ public class InternetArchiveClient {
         String combined = ((anime.title != null ? anime.title : "") + " "
                 + (anime.romajiTitle != null ? anime.romajiTitle : "") + " "
                 + (anime.nativeTitle != null ? anime.nativeTitle : "")).toLowerCase(Locale.US)
-                .replaceAll("[-_:]+", " ").replaceAll("\\s+", " ").trim();
+                .replaceAll("[-_:☆★!'.]+", " ").replaceAll("\\s+", " ").trim();
         if (combined.isEmpty()) return Collections.emptyList();
 
         Set<String> matched = new LinkedHashSet<>();
-        boolean isAg = combined.contains("advanced generation");
-        boolean isDp = combined.contains("diamond pearl");
-        boolean isSide = combined.contains("chronicles") || combined.contains("side story");
+        boolean movieOrSpecial = isMovieOrSpecial(anime, combined);
+        if (combined.contains("crayon shin") && movieOrSpecial) {
+            if (anime.year >= 2003) {
+                matched.add("anime-time-crayon-shin-chan-movie-28-2020");
+                matched.add("anime-time-crayon-shin-chan-movie-01-1993");
+            } else {
+                matched.add("anime-time-crayon-shin-chan-movie-01-1993");
+                matched.add("anime-time-crayon-shin-chan-movie-28-2020");
+            }
+            return new ArrayList<>(matched);
+        }
+        if (anime.year == 1998 && (combined.contains("yu gi oh") || combined.contains("yugioh"))) {
+            matched.add("yu-gi-oh-season-zero-0");
+            matched.add("yugiohseason0completeandmovie");
+        } else if (movieOrSpecial && (combined.contains("yu gi oh") || combined.contains("yugioh")) && anime.year == 1999) {
+            matched.add("yugiohseason0completeandmovie");
+        }
+
+        boolean isDinoS2 = combined.contains("yokuryuu") || combined.contains("pterosaur")
+                || combined.contains("season 2") || (combined.contains("dinosaur king") && anime.year == 2008);
+        boolean isDigimonMovieOrSpin = combined.contains("battle of adventurers") || combined.contains("boukensha")
+                || combined.contains("runaway locomon") || combined.contains("bousou digimon")
+                || combined.contains("tri") || combined.contains("kizuna")
+                || combined.contains("hurricane") || combined.contains("diablomon") || combined.contains("diaboromon");
+        boolean isBw2 = combined.contains("best wishes season 2") || combined.contains("episode n") || combined.contains("decolora");
+        boolean isPokemonSub = combined.contains("advanced generation") || combined.contains("diamond pearl")
+                || combined.contains("best wishes") || combined.contains("chronicles") || combined.contains("side story")
+                || combined.contains("mewtwo") || combined.contains("legend of thunder") || combined.contains("raikou")
+                || combined.contains("winter vacation") || combined.contains("fuyuyasumi") || combined.contains("pichu")
+                || combined.contains("koko") || combined.contains("secrets of the jungle") || movieOrSpecial;
+        boolean hasGashOva = combined.contains("ougon no chichi") || combined.contains("ubawareta umagon");
+
         for (String[] entry : CURATED_RAW_ARCHIVES) {
-            if ((isAg || isDp || isSide) && ("pocket monsters".equals(entry[0]) || "pokemon".equals(entry[0]))) {
-                continue;
-            }
-            if ("bakugan".equals(entry[0]) || "bakugan battle brawlers".equals(entry[0])) {
-                continue;
-            }
-            if (combined.contains(entry[0])) {
+            String key = entry[0];
+            if (isPokemonSub && ("pocket monsters".equals(key) || "pokemon".equals(key))) continue;
+            if (isBw2 && "best wishes".equals(key)) continue;
+            if (isDinoS2 && ("dinosaur king".equals(key) || "kodai ouja kyouryuu king".equals(key))) continue;
+            if (isDigimonMovieOrSpin && ("digimon tamers".equals(key) || "digimon frontier".equals(key) || "digimon adventure 02".equals(key))) continue;
+            if (hasGashOva && ("konjiki no gash bell".equals(key) || "zatch bell".equals(key))) continue;
+            if ("bakugan".equals(key) || "bakugan battle brawlers".equals(key)) continue;
+            if ("crayon shin chan".equals(key) && movieOrSpecial) continue;
+
+            if (combined.contains(key)) {
                 for (int i = 1; i < entry.length; i++) {
                     matched.add(entry[i]);
                 }
@@ -194,7 +297,8 @@ public class InternetArchiveClient {
     /** Mengembalikan alias judul Jepang/Romaji terkurasi untuk judul anime Barat/dub-heavy. */
     public static List<String> getRawSearchAliases(String raw) {
         if (raw == null || raw.trim().isEmpty()) return Collections.emptyList();
-        String norm = raw.toLowerCase(Locale.US).replaceAll("[-_:]+", " ").replaceAll("\\s+", " ").trim();
+        String norm = raw.toLowerCase(Locale.US)
+                .replaceAll("[-_:☆★!'.]+", " ").replaceAll("\\s+", " ").trim();
         Set<String> aliases = new LinkedHashSet<>();
         for (String[] pair : RAW_SEARCH_ALIASES) {
             if (norm.contains(pair[0])) {
@@ -263,6 +367,7 @@ public class InternetArchiveClient {
                 if (low.contains("english dub") || low.contains("eng dub") || low.contains("english language series")
                         || low.contains("4kids") || low.contains("southeast english") || low.contains("dubbing")
                         || low.contains("cartoon network") || low.contains("nelvana")
+                        || low.contains("[c-w]") || low.contains("fandub")
                         || low.contains("bakuganbattlebrawlerss1e51") || low.contains("norsk tale")
                         || low.contains("arabic dub") || low.contains("cantonese dub")
                         || low.contains("german dub") || low.contains("spanish dub") || low.contains("valencian dub")
@@ -296,6 +401,11 @@ public class InternetArchiveClient {
 
     /** Ekstrak URL MP4/MKV episode target & subtitle pendamping dari respons metadata Archive.org. */
     public static StreamSource resolveEpisodeFromMetadata(String identifier, String metadataJson, int targetEp) {
+        return resolveEpisodeFromMetadata(identifier, metadataJson, targetEp, null);
+    }
+
+    /** Ekstrak URL MP4/MKV episode target / film di dalam koleksi kompilasi sesuai konteks judul & tahun Anime. */
+    public static StreamSource resolveEpisodeFromMetadata(String identifier, String metadataJson, int targetEp, Anime anime) {
         if (identifier == null || identifier.isEmpty() || metadataJson == null || metadataJson.isEmpty()) return null;
         try {
             JSONObject root = new JSONObject(metadataJson);
@@ -343,6 +453,15 @@ public class InternetArchiveClient {
             }
 
             if (bestVideoName == null) {
+                boolean isMultiWorkBundle = "movie-4-celebi-an-encounter-beyond-time-extended-version-2001".equals(identifier)
+                        || "pokemon-specials-1".equals(identifier)
+                        || "pikachu-short-pichu-brothers-jpn".equals(identifier)
+                        || identifier.startsWith("anime-time-crayon-shin-chan-movie-")
+                        || "digimon-adventure-tri.".equals(identifier)
+                        || "Gash-Bell-OVA".equals(identifier)
+                        || "yugiohseason0completeandmovie".equals(identifier);
+                boolean singleFilmOrSpecial = anime != null && targetEp == 1 && isMovieOrSpecial(anime, "");
+
                 for (int i = 0; i < files.length(); i++) {
                     JSONObject f = files.optJSONObject(i);
                     if (f == null) continue;
@@ -363,11 +482,25 @@ public class InternetArchiveClient {
                     if (!isMp4 && !isMkv) continue;
 
                     int epNum = extractEpisodeNumber(name);
-                    if (epNum != targetEp) continue;
+                    int workMatch = (anime != null && (isMultiWorkBundle || singleFilmOrSpecial))
+                            ? matchMultiWorkVideoScore(name, anime) : 0;
+
+                    if (isMultiWorkBundle && anime != null) {
+                        if (workMatch <= 0) continue;
+                    } else if (singleFilmOrSpecial) {
+                        if (epNum != 0 && epNum != targetEp && workMatch <= 0) continue;
+                    } else {
+                        if (epNum != targetEp) continue;
+                    }
 
                     int score = isMp4 ? 100 : 50;
                     if (isMp4 && low.endsWith(".ia.mp4")) score -= 5;
                     if ("original".equalsIgnoreCase(f.optString("source", ""))) score += 20;
+                    if (low.contains("/japanese/")) score += 120;
+                    if (low.contains("/english/") || low.contains("(fandub)") || low.contains("[c-w]") || low.contains("english dub")) score -= 500;
+                    if (low.contains("trailer") || low.contains("/trailers/")) score -= 600;
+                    score += workMatch * 25;
+
                     if (score > bestVideoScore) {
                         bestVideoScore = score;
                         bestVideoName = name;
@@ -392,6 +525,33 @@ public class InternetArchiveClient {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    private static int matchMultiWorkVideoScore(String fileName, Anime anime) {
+        if (fileName == null || anime == null) return 0;
+        String fileLow = fileName.toLowerCase(Locale.US);
+        int score = 0;
+        if (anime.year > 1980 && fileLow.contains(String.valueOf(anime.year))) {
+            score += 6;
+        }
+        String qCombined = ((anime.title != null ? anime.title : "") + " "
+                + (anime.romajiTitle != null ? anime.romajiTitle : "")).toLowerCase(Locale.US)
+                .replaceAll("[^a-z0-9]+", " ").trim();
+        for (String tok : qCombined.split("\\s+")) {
+            if (tok.length() < 4) continue;
+            if ("movie".equals(tok) || "anime".equals(tok) || "pokemon".equals(tok)
+                    || "pocket".equals(tok) || "monsters".equals(tok) || "crayon".equals(tok)
+                    || "shin".equals(tok) || "chan".equals(tok) || "digimon".equals(tok)
+                    || "adventure".equals(tok) || "special".equals(tok) || "specials".equals(tok)
+                    || "version".equals(tok) || "extended".equals(tok) || "original".equals(tok)
+                    || "yugioh".equals(tok) || "duel".equals(tok) || "season".equals(tok)) {
+                continue;
+            }
+            if (fileLow.contains(tok)) {
+                score += 2;
+            }
+        }
+        return score;
     }
 
     /** Ekstrak daftar subtitle dari arsip .rar/.zip via Archive.org View Archive (/download/{id}/{archive}/). */

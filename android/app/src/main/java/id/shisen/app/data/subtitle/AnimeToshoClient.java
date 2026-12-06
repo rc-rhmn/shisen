@@ -182,7 +182,7 @@ public class AnimeToshoClient {
         if (torrentTitle == null || torrentTitle.isEmpty()) return false;
         String tLow = torrentTitle.toLowerCase(Locale.US);
         String cLow = cleanTitle != null ? cleanTitle.toLowerCase(Locale.US) : "";
-        String[] sequels = {"mechtanium", "new vestroia", "gundalian", "battle planet", "geogan", "armored alliance", "legends"};
+        String[] sequels = {"mechtanium", "new vestroia", "gundalian", "battle planet", "geogan", "armored alliance", "legends", "yokuryuu", "pterosaur"};
         for (String seq : sequels) {
             if (tLow.contains(seq) && !cLow.contains(seq)) {
                 return false;

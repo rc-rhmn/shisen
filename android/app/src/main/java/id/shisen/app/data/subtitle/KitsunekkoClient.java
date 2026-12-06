@@ -173,8 +173,9 @@ public class KitsunekkoClient {
                     String normDir = TitleMatcher.normalize(d.name);
                     if (normDir.equals(normQuery)) {
                         score = 95;
-                    } else if (normQuery.length() >= 8 && normDir.contains(normQuery)) {
-                        score = 78;
+                    } else if ((normQuery.length() >= 8 && normDir.contains(normQuery))
+                            || (normDir.length() >= 12 && normQuery.contains(normDir))) {
+                        score = 76;
                     }
                 }
                 if (score > bestScore && score >= 65) {

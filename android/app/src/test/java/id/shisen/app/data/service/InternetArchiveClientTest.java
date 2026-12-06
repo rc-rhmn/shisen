@@ -201,6 +201,85 @@ public class InternetArchiveClientTest {
         id.shisen.app.data.model.Anime idaten = new id.shisen.app.data.model.Anime();
         idaten.title = "Idaten Jump";
         assertTrue(InternetArchiveClient.getCuratedIdentifiersForAnime(idaten)
-                .contains("r-raws-idaten-jump-20-dvd-640x-480-x-264-10bit-aac-0-fe-1844-e_202110"));
+                .contains("r-raws-idaten-jump-20-dvd-640x-480-x-264-10bit-aac-0-fe-1844-e_20211022"));
+    }
+
+    @Test
+    public void getCuratedAndResolve_handlesSequelsMoviesAndSideStories() {
+        // Dinosaur King S2 (Yokuryuu Densetsu) tidak boleh bertabrakan dengan S1
+        id.shisen.app.data.model.Anime dinoS2 = new id.shisen.app.data.model.Anime();
+        dinoS2.romajiTitle = "Kodai Ouja Kyouryuu King: D-Kids Adventure - Yokuryuu Densetsu";
+        dinoS2.title = "Dinosaur King Season 2";
+        dinoS2.year = 2008;
+        java.util.List<String> dinoS2Ids = InternetArchiveClient.getCuratedIdentifiersForAnime(dinoS2);
+        assertTrue(dinoS2Ids.contains("httpsarchive.orgdetailsalfansubdinosaurkingpljapanese"));
+        assertFalse(dinoS2Ids.contains("kodai-ouja-kyouryuu-king"));
+
+        // Yu-Gi-Oh! (1998 Toei), GX, dan Metal Fight Zero-G
+        id.shisen.app.data.model.Anime ygo0 = new id.shisen.app.data.model.Anime();
+        ygo0.romajiTitle = "Yu☆Gi☆Oh!";
+        ygo0.year = 1998;
+        assertTrue(InternetArchiveClient.getCuratedIdentifiersForAnime(ygo0).contains("yu-gi-oh-season-zero-0"));
+
+        id.shisen.app.data.model.Anime ygoGx = new id.shisen.app.data.model.Anime();
+        ygoGx.romajiTitle = "Yu☆Gi☆Oh! Duel Monsters GX";
+        assertTrue(InternetArchiveClient.getCuratedIdentifiersForAnime(ygoGx).contains("yu-gi-oh-duel-monsters-generation-x"));
+
+        id.shisen.app.data.model.Anime zeroG = new id.shisen.app.data.model.Anime();
+        zeroG.romajiTitle = "Metal Fight Beyblade ZERO-G";
+        assertTrue(InternetArchiveClient.getCuratedIdentifiersForAnime(zeroG).contains("metal-fight-beyblade-zerog-tv-rips"));
+
+        // Crayon Shin-chan Movie (2001) memilih bundel movie 1-10 tanpa tersangkut TV 158_20231208
+        id.shisen.app.data.model.Anime shinMovie = new id.shisen.app.data.model.Anime();
+        shinMovie.romajiTitle = "Crayon Shin-chan: Arashi wo Yobu Mouretsu! Otona Teikoku no Gyakushuu";
+        shinMovie.format = "MOVIE";
+        shinMovie.episodesCount = 1;
+        shinMovie.year = 2001;
+        java.util.List<String> shinIds = InternetArchiveClient.getCuratedIdentifiersForAnime(shinMovie);
+        assertTrue(shinIds.contains("anime-time-crayon-shin-chan-movie-01-1993"));
+        assertFalse(shinIds.contains("158_20231208"));
+
+        String shinMeta = "{\"files\":["
+                + "{\"name\":\"[Anime Time] Crayon Shin-chan - Movie 01 (1993).mp4\"},"
+                + "{\"name\":\"[Anime Time] Crayon Shin-chan - Movie 09 (2001).mp4\"}"
+                + "]}";
+        StreamSource shinSrc = InternetArchiveClient.resolveEpisodeFromMetadata(
+                "anime-time-crayon-shin-chan-movie-01-1993", shinMeta, 1, shinMovie);
+        assertNotNull(shinSrc);
+        assertTrue(shinSrc.url.contains("Movie%2009%20%282001%29.mp4"));
+
+        // Pokemon Specials: utamakan /Japanese/ daripada /English/ dan (Fandub)
+        id.shisen.app.data.model.Anime mewtwoReturns = new id.shisen.app.data.model.Anime();
+        mewtwoReturns.romajiTitle = "Pocket Monsters: Mewtwo! Ware wa Koko ni Ari";
+        mewtwoReturns.title = "Mewtwo Returns";
+        mewtwoReturns.format = "SPECIAL";
+        mewtwoReturns.episodesCount = 1;
+        String specMeta = "{\"files\":["
+                + "{\"name\":\"Pokémon Specials/Other Specials/English/Mewtwo Returns (Uncut).mkv\"},"
+                + "{\"name\":\"Pokémon Specials/Other Specials/Japanese/Mewtwo Returns.mkv\"}"
+                + "]}";
+        StreamSource specSrc = InternetArchiveClient.resolveEpisodeFromMetadata(
+                "pokemon-specials-1", specMeta, 1, mewtwoReturns);
+        assertNotNull(specSrc);
+        assertTrue(specSrc.url.contains("/Japanese/Mewtwo%20Returns.mkv"));
+
+        // Pokemon Movies 1-9: cocokkan Movie 2 Lugia berdasarkan kata kunci/tahun
+        id.shisen.app.data.model.Anime lugia = new id.shisen.app.data.model.Anime();
+        lugia.romajiTitle = "Pocket Monsters: Maboroshi no Pokémon Lugia Bakutan";
+        lugia.format = "MOVIE";
+        lugia.episodesCount = 1;
+        lugia.year = 1999;
+        String pmMovieMeta = "{\"files\":["
+                + "{\"name\":\"Movie 1 - Mewtwo's Counterstrike [1998].mp4\"},"
+                + "{\"name\":\"Pokemon Movie 02 - Revelation Lugia.mp4\"}"
+                + "]}";
+        StreamSource lugiaSrc = InternetArchiveClient.resolveEpisodeFromMetadata(
+                "movie-4-celebi-an-encounter-beyond-time-extended-version-2001", pmMovieMeta, 1, lugia);
+        assertNotNull(lugiaSrc);
+        assertTrue(lugiaSrc.url.contains("Lugia.mp4"));
+
+        // Episode DP145 pada nama berkas [PM] 614_DP145
+        assertEquals(145, InternetArchiveClient.extractEpisodeNumber(
+                "[PM]Pocket_Monsters_-_Diamond&Pearl_-_614_DP145_-_I_got_Fukamaru!![SUB_720P_H264][F4DA29DE].mp4"));
     }
 }
