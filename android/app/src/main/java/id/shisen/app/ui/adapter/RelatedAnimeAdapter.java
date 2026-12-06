@@ -55,25 +55,12 @@ public class RelatedAnimeAdapter extends RecyclerView.Adapter<RelatedAnimeAdapte
         Anime anime = items.get(position);
 
         int accent = id.shisen.app.util.AnimeThemeManager.getPrimaryAccentColor(context);
-        int surface = id.shisen.app.util.AnimeThemeManager.getSurfaceColor(context);
-        int border = id.shisen.app.util.AnimeThemeManager.getBorderColor(context);
-        boolean sao = id.shisen.app.util.AnimeThemeManager.isMobileSaoEnabled();
-        float d = context.getResources().getDisplayMetrics().density;
         if (holder.itemView instanceof com.google.android.material.card.MaterialCardView) {
-            com.google.android.material.card.MaterialCardView card =
-                    (com.google.android.material.card.MaterialCardView) holder.itemView;
-            if (sao) {
-                id.shisen.app.util.AnimeThemeManager.applySaoCardAccentFrame(card, context, surface, border, accent, false);
-            } else {
-                card.setCardBackgroundColor(surface);
-                if (!card.isFocused()) {
-                    card.setStrokeColor(border);
-                }
-            }
+            id.shisen.app.util.AnimeThemeManager.applyThemedCardFrame(
+                    (com.google.android.material.card.MaterialCardView) holder.itemView, context, false);
         }
-        if (sao && holder.viewPosterScrim != null) {
-            holder.viewPosterScrim.setBackground(id.shisen.app.util.AnimeThemeManager.createSaoPosterScrimDrawable());
-        }
+        id.shisen.app.util.AnimeThemeManager.applyThemedPosterVisuals(
+                holder.ivPoster, holder.viewPosterScrim, context, 0.40f);
 
         AnimeAdapter.bindTitles(holder.tvTitle, holder.tvAltTitle, anime, "Anime");
 
@@ -88,10 +75,8 @@ public class RelatedAnimeAdapter extends RecyclerView.Adapter<RelatedAnimeAdapte
         if (anime.relationLabel != null && !anime.relationLabel.isEmpty() && !"null".equalsIgnoreCase(anime.relationLabel)) {
             holder.tvBadge.setText(getLocalizedRelationLabel(anime.relationLabel));
             holder.tvBadge.setTextColor(accent);
-            if (sao) {
-                id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
-                        holder.tvBadge, id.shisen.app.util.AnimeThemeManager.createBadgeFrostDrawable(context));
-            }
+            id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
+                    holder.tvBadge, id.shisen.app.util.AnimeThemeManager.createBadgeFrostDrawable(context));
             holder.tvBadge.setVisibility(View.VISIBLE);
         } else {
             holder.tvBadge.setVisibility(View.GONE);

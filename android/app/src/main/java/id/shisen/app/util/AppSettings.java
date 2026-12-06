@@ -27,6 +27,12 @@ public class AppSettings {
     public static final String SUB_LANG_EN = "en";
     public static final String SUB_LANG_OFF = "off";
 
+    public static final String PLAYER_PREFS_NAME = "menatap_player_prefs";
+    public static final String KEY_AUTO_SKIP = "pref_auto_skip";
+    public static final String KEY_SUB_POS = "sub_pos";
+    public static final String KEY_SUB_BG = "sub_bg";
+    public static final String KEY_SUB_SIZE = "sub_size";
+
     private static final Set<String> ADULT_TAGS = new HashSet<>(Arrays.asList(
             "ecchi", "erotica", "magical-sex-shift", "sexual-violence", "nudity"
     ));
@@ -163,6 +169,76 @@ public class AppSettings {
         if (sp != null) {
             sp.edit().putString(KEY_DOWNLOAD_STORAGE_TYPE,
                     STORAGE_SDCARD.equals(storageType) ? STORAGE_SDCARD : STORAGE_INTERNAL).apply();
+        }
+    }
+
+    public static SharedPreferences getPlayerPrefs(Context context) {
+        if (context == null) return null;
+        Context appCtx = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        return appCtx.getSharedPreferences(PLAYER_PREFS_NAME, Context.MODE_PRIVATE);
+    }
+
+    public static String getDefaultSubtitleSizeKey(boolean isTv) {
+        return isTv ? "large" : "medium";
+    }
+
+    public static boolean isAutoSkipEnabled(Context context) {
+        SharedPreferences sp = getPlayerPrefs(context);
+        return sp != null && sp.getBoolean(KEY_AUTO_SKIP, false);
+    }
+
+    public static void setAutoSkipEnabled(Context context, boolean enabled) {
+        SharedPreferences sp = getPlayerPrefs(context);
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_AUTO_SKIP, enabled).apply();
+        }
+    }
+
+    public static String getSubtitlePos(Context context) {
+        SharedPreferences sp = getPlayerPrefs(context);
+        return sp != null ? sp.getString(KEY_SUB_POS, "low") : "low";
+    }
+
+    public static void setSubtitlePos(Context context, String pos) {
+        SharedPreferences sp = getPlayerPrefs(context);
+        if (sp != null) {
+            sp.edit().putString(KEY_SUB_POS, pos != null ? pos : "low").apply();
+        }
+    }
+
+    public static String getSubtitleBg(Context context) {
+        SharedPreferences sp = getPlayerPrefs(context);
+        return sp != null ? sp.getString(KEY_SUB_BG, "subtle") : "subtle";
+    }
+
+    public static void setSubtitleBg(Context context, String bg) {
+        SharedPreferences sp = getPlayerPrefs(context);
+        if (sp != null) {
+            sp.edit().putString(KEY_SUB_BG, bg != null ? bg : "subtle").apply();
+        }
+    }
+
+    public static String getSubtitleSize(Context context, boolean isTv) {
+        String def = getDefaultSubtitleSizeKey(isTv);
+        SharedPreferences sp = getPlayerPrefs(context);
+        return sp != null ? sp.getString(KEY_SUB_SIZE, def) : def;
+    }
+
+    public static void setSubtitleSize(Context context, String size) {
+        SharedPreferences sp = getPlayerPrefs(context);
+        if (sp != null) {
+            sp.edit().putString(KEY_SUB_SIZE, size != null ? size : "medium").apply();
+        }
+    }
+
+    public static void resetSubtitleStyle(Context context, boolean isTv) {
+        SharedPreferences sp = getPlayerPrefs(context);
+        if (sp != null) {
+            sp.edit()
+                    .putString(KEY_SUB_POS, "low")
+                    .putString(KEY_SUB_BG, "subtle")
+                    .putString(KEY_SUB_SIZE, getDefaultSubtitleSizeKey(isTv))
+                    .apply();
         }
     }
 }

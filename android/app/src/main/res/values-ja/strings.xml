@@ -57,8 +57,8 @@
 
     <!-- Hero Card Actions & Badges -->
     <string name="hero_trending_today">本日のトレンド</string>
-    <string name="hero_play_now">▶ 今すぐ再生</string>
-    <string name="hero_info_detail">ℹ 詳細情報</string>
+    <string name="hero_play_now">今すぐ再生</string>
+    <string name="hero_info_detail">詳細情報</string>
 
     <!-- Anime Card Badges & Counters -->
     <string name="badge_not_yet_aired">未放送</string>
@@ -126,6 +126,12 @@
     <string name="settings_title">設定</string>
     <string name="settings_subtitle">テーマ、言語、セーフモード、触覚、AI設定</string>
     <string name="settings_section_theme">テーマ設定</string>
+    <string name="settings_group_appearance">表示・言語</string>
+    <string name="settings_group_playback_sub">再生・字幕</string>
+    <string name="settings_group_storage">ダウンロード・保存先</string>
+    <string name="settings_group_safety_app">セーフモード・アプリ</string>
+    <string name="settings_ai_toggle_desc">個人用 AI 翻訳設定 (BYOK)</string>
+    <string name="settings_system_info_toggle">ℹ️ 端末・システム情報</string>
     <string name="settings_theme_option_title">表示テーマ</string>
     <string name="settings_theme_option_desc">アニメインターフェースのテーマ色を選択</string>
     <string name="settings_theme_picker_title">テーマを選択</string>
@@ -157,6 +163,10 @@
     <string name="settings_close">閉じる</string>
 
     <!-- Settings Dialog: テーマカード -->
+    <string name="settings_theme_neon_blue_title">ネオンブルー (標準 SAO)</string>
+    <string name="settings_theme_neon_blue_desc">ダークスチール SAO · エレクトリックブルー</string>
+    <string name="settings_theme_classic_title">Shisen クラシック (初期ビルド)</string>
+    <string name="settings_theme_classic_desc">ノルディックフロスト · 黄昏の空 · 角丸カード</string>
     <string name="settings_theme_shinkai_title">トワイライト新海 (君の名は)</string>
     <string name="settings_theme_shinkai_desc">満天の星空 · 氷河シアン · アイリス紫</string>
     <string name="settings_theme_sakura_title">サクラ・ブロッサム (氷菓)</string>
@@ -169,6 +179,8 @@
     <string name="settings_theme_aincrad_desc">ダークスチール · ゴールデンアンバー · カーディナルUI</string>
     <string name="settings_theme_tensura_title">転スラ (リムル・スライム)</string>
     <string name="settings_theme_tensura_desc">蒼氷グラス · 星夜の城 · スライムマスコット</string>
+    <string name="settings_theme_liquid_glass_title">リキッドグラス (Liquid Glass)</string>
+    <string name="settings_theme_liquid_glass_desc">透明クリスタル · スペキュラ反射 · ブラーメニュー</string>
 
     <!-- Settings Dialog: AI字幕設定 -->
     <string name="settings_ai_key_label">APIキー / エンドポイントURL</string>
@@ -207,7 +219,8 @@
     <string name="player_sub_off_short">字幕: OFF</string>
     <string name="player_provider">プロバイダー: Gemini / Groq / NVIDIA NIM / OpenRouter / OpenAI</string>
     <string name="player_minimize">最小化</string>
-    <string name="player_fullscreen">⛶ 全画面</string>
+    <string name="player_fullscreen">全画面</string>
+    <string name="player_server_label">サーバー</string>
     <string name="main_genre_select">ジャンルを選択...</string>
 
     <!-- Genre Selector Dialog -->
@@ -410,6 +423,7 @@
     <string name="player_server_hianime_item">HiAnime (メイン · マルチ音声・HD字幕)</string>
     <string name="player_server_anichan_item">AniChan (高速 · Direct HLS Stream)</string>
     <string name="player_server_otakudesu_item">Otakudesu (予備 · インドネシア語字幕付き)</string>
+    <string name="player_server_archive_item">Archive.org (日本語RAW音声 + 外部字幕)</string>
 
     <!-- Player Unified Settings Menu -->
     <string name="player_settings_item_sub">字幕と翻訳の選択 (%s)</string>
@@ -518,4 +532,16 @@
     <string name="storage_migrate_success">保存先を %1$s に変更しました</string>
     <string name="storage_migrate_failed">移動に失敗しました: %1$s</string>
     <string name="settings_manage_downloads">オフラインダウンロード管理</string>
+    <string name="settings_autoskip_title">OP/ED 自動スキップ (AniSkip v2)</string>
+    <string name="settings_autoskip_desc">オープニングとエンディングを自動でスキップします</string>
+    <string name="settings_sub_style_title">字幕の表示スタイル</string>
+    <string name="player_quick_settings_title">再生コントロール</string>
+    <string name="player_qs_sub_track">字幕と翻訳</string>
+    <string name="player_qs_sub_offset">字幕タイミング調整</string>
+    <string name="player_qs_quality">画質設定</string>
+    <string name="player_qs_server">配信サーバー</string>
+    <string name="player_qs_speed">再生速度</string>
+    <string name="player_qs_aspect">画面比率</string>
+    <string name="player_qs_episodes">エピソード選択</string>
+    <string name="player_qs_pip">ピクチャー・イン・ピクチャー</string>
 </resources>

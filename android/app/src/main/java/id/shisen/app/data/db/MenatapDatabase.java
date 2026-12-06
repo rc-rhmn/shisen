@@ -272,6 +272,24 @@ public class MenatapDatabase extends SQLiteOpenHelper {
         return new PlaybackProgress(0, 0);
     }
 
+    public java.util.Map<Integer, PlaybackProgress> getEpisodeProgressMap(String slug) {
+        java.util.Map<Integer, PlaybackProgress> map = new java.util.HashMap<>();
+        if (slug == null || slug.isEmpty()) return map;
+        Cursor c = getReadableDatabase().rawQuery(
+                "SELECT ep, progress_ms, duration_ms FROM watch_progress WHERE slug = ?",
+                new String[]{slug});
+        if (c != null) {
+            try {
+                while (c.moveToNext()) {
+                    map.put(c.getInt(0), new PlaybackProgress(c.getLong(1), c.getLong(2)));
+                }
+            } finally {
+                c.close();
+            }
+        }
+        return map;
+    }
+
     public void clearEpisodeProgress(String slug, int ep) {
         if (slug == null || slug.isEmpty()) return;
         SQLiteDatabase db = getWritableDatabase();

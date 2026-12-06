@@ -25,7 +25,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="440dp">
 
-                <ImageView
+                <id.shisen.app.ui.widget.FadingPosterImageView
                     android:id="@+id/iv_detail_backdrop"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
@@ -122,25 +122,29 @@
                             android:maxLines="2"
                             android:ellipsize="end" />
 
-                        <!-- Metadata Row (Glacial Sky chips) -->
+                        <!-- Metadata Row (Pill Chips + Hidden Fallback TextView) -->
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/chipgroup_detail_meta"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            app:chipSpacingHorizontal="6dp"
+                            app:chipSpacingVertical="6dp" />
+
                         <TextView
                             android:id="@+id/tv_detail_meta"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:text="Spring 2026 · TV · 12 Episode · 8.5 ★"
                             android:textColor="@color/accent_glacial"
                             android:textSize="12sp"
-                            android:fontFamily="sans-serif-medium"
-                            android:maxLines="2"
-                            android:ellipsize="end" />
+                            android:visibility="gone" />
 
                         <!-- Airing Schedule Row -->
                         <TextView
                             android:id="@+id/tv_detail_schedule"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
+                            android:layout_marginTop="6dp"
                             android:textColor="@color/star_gold"
                             android:textSize="11.5sp"
                             android:fontFamily="sans-serif-bold"
@@ -148,18 +152,22 @@
                             android:ellipsize="end"
                             android:visibility="gone" />
 
-                        <!-- Genres Row -->
+                        <!-- Genres Row (Pill Chips + Hidden Fallback TextView) -->
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/chipgroup_detail_genres"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            app:chipSpacingHorizontal="5dp"
+                            app:chipSpacingVertical="5dp" />
+
                         <TextView
                             android:id="@+id/tv_detail_genres"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="Fantasi • Petualangan • Sihir"
                             android:textColor="@color/text_frost_subtle"
                             android:textSize="11sp"
-                            android:fontFamily="sans-serif"
-                            android:maxLines="1"
-                            android:ellipsize="end" />
+                            android:visibility="gone" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -170,13 +178,18 @@
                     android:orientation="horizontal"
                     android:layout_marginTop="16dp">
 
-                    <Button
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_play_primary"
                         android:layout_width="0dp"
                         android:layout_height="44dp"
                         android:layout_weight="1"
                         android:text="@string/detail_play_ep1"
                         android:textColor="@color/text_frost_bright"
+                        app:icon="@drawable/ic_play"
+                        app:iconSize="16dp"
+                        app:iconPadding="8dp"
+                        app:iconGravity="textStart"
+                        app:iconTint="@color/text_frost_bright"
                         app:backgroundTint="@null"
                         app:strokeWidth="0dp"
                         android:paddingHorizontal="16dp"
@@ -185,13 +198,18 @@
                         app:cornerRadius="22dp"
                         android:stateListAnimator="@null" />
 
-                    <Button
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_toggle_bookmark"
                         android:layout_width="wrap_content"
                         android:layout_height="44dp"
                         android:layout_marginStart="10dp"
                         android:text="@string/detail_favorite"
                         android:textColor="@color/text_frost_bright"
+                        app:icon="@drawable/ic_star_outline"
+                        app:iconSize="16dp"
+                        app:iconPadding="6dp"
+                        app:iconGravity="textStart"
+                        app:iconTint="@color/text_frost_bright"
                         app:backgroundTint="@null"
                         android:textSize="13sp"
                         android:fontFamily="sans-serif-medium"
@@ -220,15 +238,36 @@
                         android:orientation="vertical"
                         android:padding="14dp">
 
-                        <TextView
-                            android:id="@+id/tv_synopsis_header"
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/detail_synopsis_title"
-                            android:textColor="@color/accent_glacial"
-                            android:textSize="11sp"
-                            android:fontFamily="sans-serif-bold"
-                            android:letterSpacing="0.06" />
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical">
+
+                            <View
+                                android:id="@+id/view_synopsis_bar"
+                                android:layout_width="3.5dp"
+                                android:layout_height="14dp"
+                                android:layout_marginEnd="8dp"
+                                android:background="@color/accent_glacial" />
+
+                            <TextView
+                                android:id="@+id/tv_synopsis_header"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/detail_synopsis_title"
+                                android:textColor="@color/accent_glacial"
+                                android:textSize="11.5sp"
+                                android:fontFamily="sans-serif-bold"
+                                android:letterSpacing="0.06" />
+                        </LinearLayout>
+
+                        <View
+                            android:id="@+id/view_synopsis_divider"
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginTop="7dp"
+                            android:background="#243859" />
 
                         <TextView
                             android:id="@+id/tv_detail_synopsis"
@@ -271,6 +310,13 @@
                         android:orientation="horizontal"
                         android:gravity="center_vertical">
 
+                        <View
+                            android:id="@+id/view_related_seasons_bar"
+                            android:layout_width="3.5dp"
+                            android:layout_height="15dp"
+                            android:layout_marginEnd="8dp"
+                            android:background="@color/accent_glacial" />
+
                         <TextView
                             android:id="@+id/tv_related_seasons_header"
                             android:layout_width="0dp"
@@ -278,9 +324,9 @@
                             android:layout_weight="1"
                             android:text="@string/detail_related_seasons_title"
                             android:textColor="@color/accent_glacial"
-                            android:textSize="11.5sp"
+                            android:textSize="12sp"
                             android:fontFamily="sans-serif-bold"
-                            android:letterSpacing="0.06" />
+                            android:letterSpacing="0.05" />
 
                         <TextView
                             android:id="@+id/tv_related_seasons_count"
@@ -290,6 +336,13 @@
                             android:textSize="10.5sp"
                             android:fontFamily="sans-serif-medium" />
                     </LinearLayout>
+
+                    <View
+                        android:id="@+id/view_related_seasons_divider"
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="7dp"
+                        android:background="#243859" />
 
                     <androidx.recyclerview.widget.RecyclerView
                         android:id="@+id/rv_detail_seasons"
@@ -306,7 +359,7 @@
                     android:id="@+id/layout_related_movies"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="18dp"
                     android:orientation="vertical"
                     android:visibility="gone">
 
@@ -316,6 +369,13 @@
                         android:orientation="horizontal"
                         android:gravity="center_vertical">
 
+                        <View
+                            android:id="@+id/view_related_movies_bar"
+                            android:layout_width="3.5dp"
+                            android:layout_height="15dp"
+                            android:layout_marginEnd="8dp"
+                            android:background="@color/accent_glacial" />
+
                         <TextView
                             android:id="@+id/tv_related_movies_header"
                             android:layout_width="0dp"
@@ -323,9 +383,9 @@
                             android:layout_weight="1"
                             android:text="@string/detail_related_movies_title"
                             android:textColor="@color/accent_glacial"
-                            android:textSize="11.5sp"
+                            android:textSize="12sp"
                             android:fontFamily="sans-serif-bold"
-                            android:letterSpacing="0.06" />
+                            android:letterSpacing="0.05" />
 
                         <TextView
                             android:id="@+id/tv_related_movies_count"
@@ -335,6 +395,13 @@
                             android:textSize="10.5sp"
                             android:fontFamily="sans-serif-medium" />
                     </LinearLayout>
+
+                    <View
+                        android:id="@+id/view_related_movies_divider"
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="7dp"
+                        android:background="#243859" />
 
                     <androidx.recyclerview.widget.RecyclerView
                         android:id="@+id/rv_detail_movies"
@@ -350,9 +417,16 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
+                    android:layout_marginTop="20dp"
                     android:orientation="horizontal"
                     android:gravity="center_vertical">
+
+                    <View
+                        android:id="@+id/view_episode_bar"
+                        android:layout_width="3.5dp"
+                        android:layout_height="15dp"
+                        android:layout_marginEnd="8dp"
+                        android:background="@color/accent_glacial" />
 
                     <TextView
                         android:id="@+id/tv_episode_header"
@@ -361,9 +435,9 @@
                         android:layout_weight="1"
                         android:text="@string/detail_episodes_title"
                         android:textColor="@color/accent_glacial"
-                        android:textSize="12sp"
+                        android:textSize="12.5sp"
                         android:fontFamily="sans-serif-bold"
-                        android:letterSpacing="0.06" />
+                        android:letterSpacing="0.05" />
 
                     <ProgressBar
                         android:id="@+id/pb_episodes_loading"
@@ -372,6 +446,13 @@
                         android:indeterminateTint="@color/accent_glacial"
                         android:visibility="gone" />
                 </LinearLayout>
+
+                <View
+                    android:id="@+id/view_episode_divider"
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginTop="7dp"
+                    android:background="#243859" />
 
                 <!-- Horizontal Episode Range Tabs (Muncul otomatis jika episode > 50) -->
                 <HorizontalScrollView

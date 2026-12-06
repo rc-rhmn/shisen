@@ -133,4 +133,18 @@ public class AppSettingsTest {
         assertFalse(AppSettings.isSafeAnime(adultHentai, true));
         assertFalse(AppSettings.isSafeAnime(adultHentai, false));
     }
+
+    @Test
+    public void testPlayerPrefsConstantsAndNullSafeDefaults() {
+        assertEquals("menatap_player_prefs", AppSettings.PLAYER_PREFS_NAME);
+        assertEquals("pref_auto_skip", AppSettings.KEY_AUTO_SKIP);
+        assertEquals("sub_pos", AppSettings.KEY_SUB_POS);
+        assertEquals("sub_bg", AppSettings.KEY_SUB_BG);
+        assertEquals("sub_size", AppSettings.KEY_SUB_SIZE);
+        assertFalse(AppSettings.isAutoSkipEnabled(null));
+        assertEquals("low", AppSettings.getSubtitlePos(null));
+        assertEquals("subtle", AppSettings.getSubtitleBg(null));
+        assertEquals("medium", AppSettings.getSubtitleSize(null, false));
+        assertEquals("large", AppSettings.getSubtitleSize(null, true));
+    }
 }

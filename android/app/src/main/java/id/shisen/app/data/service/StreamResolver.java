@@ -55,7 +55,21 @@ public class StreamResolver {
             return;
         }
 
-        if ("hianimes_se".equalsIgnoreCase(preferredServer)) {
+        if ("archive".equalsIgnoreCase(preferredServer)
+                || (("hianime".equalsIgnoreCase(preferredServer) || preferredServer == null)
+                    && InternetArchiveClient.shouldPreferRawArchiveOverAggregator(anime))) {
+            tryInternetArchive(anime, episode, new Callback() {
+                @Override
+                public void onSuccess(StreamSource source) {
+                    callback.onSuccess(source);
+                }
+
+                @Override
+                public void onError(Throwable tArchive) {
+                    resolveDefaultAggregatorChain(anime, episode, tArchive, callback);
+                }
+            });
+        } else if ("hianimes_se".equalsIgnoreCase(preferredServer)) {
             Callback archiveNext = withArchiveFallback(anime, episode, callback);
             tryHianimesSe(anime, episode, new Callback() {
                 @Override
@@ -65,7 +79,7 @@ public class StreamResolver {
 
                 @Override
                 public void onError(Throwable t1) {
-                    tryHiAnime(anime, episode, new Callback() {
+                    tryHiAnime(anime, episode, false, new Callback() {
                         @Override
                         public void onSuccess(StreamSource source) {
                             callback.onSuccess(source);
@@ -98,7 +112,7 @@ public class StreamResolver {
 
                 @Override
                 public void onError(Throwable t1) {
-                    tryHiAnime(anime, episode, new Callback() {
+                    tryHiAnime(anime, episode, false, new Callback() {
                         @Override
                         public void onSuccess(StreamSource source) {
                             callback.onSuccess(source);
@@ -121,7 +135,7 @@ public class StreamResolver {
 
                 @Override
                 public void onError(Throwable t1) {
-                    tryHiAnime(anime, episode, new Callback() {
+                    tryHiAnime(anime, episode, false, new Callback() {
                         @Override
                         public void onSuccess(StreamSource source) {
                             callback.onSuccess(source);
@@ -135,70 +149,88 @@ public class StreamResolver {
                 }
             });
         } else {
-            // TIER 1: HiAnime (Primary Stream Source)
-            tryHiAnime(anime, episode, new Callback() {
-                @Override
-                public void onSuccess(StreamSource source) {
-                    callback.onSuccess(source);
-                }
-
-                @Override
-                public void onError(Throwable t1) {
-                    // TIER 1.5: HiAnimes.se (Direct MAL / Alternative Embed Fallback)
-                    tryHianimesSe(anime, episode, new Callback() {
-                        @Override
-                        public void onSuccess(StreamSource source) {
-                            callback.onSuccess(source);
-                        }
-
-                        @Override
-                        public void onError(Throwable t1b) {
-                            // TIER 2: AniChan (Direct HLS Fallback)
-                            tryAniChan(anime, episode, new Callback() {
-                                @Override
-                                public void onSuccess(StreamSource source) {
-                                    callback.onSuccess(source);
-                                }
-
-                                @Override
-                                public void onError(Throwable t2) {
-                                    // TIER 3: Otakudesu (Safety Net Fallback)
-                                    tryOtakudesu(anime, episode, new Callback() {
-                                        @Override
-                                        public void onSuccess(StreamSource source) {
-                                            callback.onSuccess(source);
-                                        }
-
-                                        @Override
-                                        public void onError(Throwable t3) {
-                                            // TIER 4: Internet Archive (Safety Net untuk judul klasik/retro seperti Tekken Chinmi)
-                                            tryInternetArchive(anime, episode, new Callback() {
-                                                @Override
-                                                public void onSuccess(StreamSource source) {
-                                                    callback.onSuccess(source);
-                                                }
-
-                                                @Override
-                                                public void onError(Throwable t4) {
-                                                    callback.onError(new IOException(
-                                                            "Seluruh sumber stream gagal:\n" +
-                                                            "1. HiAnime: " + t1.getMessage() + "\n" +
-                                                            "2. HiAnimes.se: " + t1b.getMessage() + "\n" +
-                                                            "3. AniChan: " + t2.getMessage() + "\n" +
-                                                            "4. Otakudesu: " + t3.getMessage() + "\n" +
-                                                            "5. Archive.org: " + t4.getMessage()
-                                                    ));
-                                                }
-                                            });
-                                        }
-                                    });
-                                }
-                            });
-                        }
-                    });
-                }
-            });
+            resolveDefaultAggregatorChain(anime, episode, null, callback);
         }
+    }
+
+    private static void resolveDefaultAggregatorChain(Anime anime, Episode episode, Throwable priorArchiveErr, Callback callback) {
+        // TIER 1: HiAnime mode SUB ketat (prioritaskan audio Jepang + subtitle)
+        tryHiAnime(anime, episode, false, new Callback() {
+            @Override
+            public void onSuccess(StreamSource source) {
+                callback.onSuccess(source);
+            }
+
+            @Override
+            public void onError(Throwable t1) {
+                // TIER 1.5: HiAnimes.se (Direct MAL / Alternative Embed Fallback SUB)
+                tryHianimesSe(anime, episode, new Callback() {
+                    @Override
+                    public void onSuccess(StreamSource source) {
+                        callback.onSuccess(source);
+                    }
+
+                    @Override
+                    public void onError(Throwable t1b) {
+                        // TIER 2: AniChan (Direct HLS Fallback SUB)
+                        tryAniChan(anime, episode, new Callback() {
+                            @Override
+                            public void onSuccess(StreamSource source) {
+                                callback.onSuccess(source);
+                            }
+
+                            @Override
+                            public void onError(Throwable t2) {
+                                // TIER 3: Otakudesu (Safety Net Indo Sub)
+                                tryOtakudesu(anime, episode, new Callback() {
+                                    @Override
+                                    public void onSuccess(StreamSource source) {
+                                        callback.onSuccess(source);
+                                    }
+
+                                    @Override
+                                    public void onError(Throwable t3) {
+                                        if (priorArchiveErr != null) {
+                                            IOException allFailedErr = new IOException(
+                                                    "Seluruh sumber stream gagal:\n" +
+                                                    "0. Archive.org: " + priorArchiveErr.getMessage() + "\n" +
+                                                    "1. HiAnime: " + t1.getMessage() + "\n" +
+                                                    "2. HiAnimes.se: " + t1b.getMessage() + "\n" +
+                                                    "3. AniChan: " + t2.getMessage() + "\n" +
+                                                    "4. Otakudesu: " + t3.getMessage()
+                                            );
+                                            tryHiAnimeDubLastResort(episode, allFailedErr, callback);
+                                            return;
+                                        }
+                                        // TIER 4: Internet Archive (Raw Original JP + Subtitle Eksternal)
+                                        tryInternetArchive(anime, episode, new Callback() {
+                                            @Override
+                                            public void onSuccess(StreamSource source) {
+                                                callback.onSuccess(source);
+                                            }
+
+                                            @Override
+                                            public void onError(Throwable t4) {
+                                                IOException allFailedErr = new IOException(
+                                                        "Seluruh sumber stream gagal:\n" +
+                                                        "1. HiAnime: " + t1.getMessage() + "\n" +
+                                                        "2. HiAnimes.se: " + t1b.getMessage() + "\n" +
+                                                        "3. AniChan: " + t2.getMessage() + "\n" +
+                                                        "4. Otakudesu: " + t3.getMessage() + "\n" +
+                                                        "5. Archive.org: " + t4.getMessage()
+                                                );
+                                                // TIER 5: Darurat fallback ke DUB hanya jika seluruh sumber SUB/RAW gagal
+                                                tryHiAnimeDubLastResort(episode, allFailedErr, callback);
+                                            }
+                                        });
+                                    }
+                                });
+                            }
+                        });
+                    }
+                });
+            }
+        });
     }
 
     private static Callback withArchiveFallback(Anime anime, Episode episode, Callback callback) {
@@ -218,17 +250,36 @@ public class StreamResolver {
 
                     @Override
                     public void onError(Throwable tArchive) {
-                        callback.onError(t);
+                        tryHiAnimeDubLastResort(episode, t, callback);
                     }
                 });
             }
         };
     }
 
-    private static void tryHiAnime(Anime anime, Episode episode, Callback callback) {
+    private static void tryHiAnimeDubLastResort(Episode episode, Throwable priorError, Callback callback) {
+        if (episode != null && episode.epId != null && !episode.epId.isEmpty()
+                && "hianime".equalsIgnoreCase(episode.provider)) {
+            HiAnimeClient.resolveStream(episode.epId, true, new HiAnimeClient.Callback<StreamSource>() {
+                @Override
+                public void onSuccess(StreamSource result) {
+                    callback.onSuccess(result);
+                }
+
+                @Override
+                public void onError(Throwable tDub) {
+                    callback.onError(priorError);
+                }
+            });
+            return;
+        }
+        callback.onError(priorError);
+    }
+
+    private static void tryHiAnime(Anime anime, Episode episode, boolean allowDubFallback, Callback callback) {
         // Fast-path 1: Jika episode sudah memiliki epId HiAnime, selesaikan langsung (<500ms)
         if (episode.epId != null && !episode.epId.isEmpty() && "hianime".equalsIgnoreCase(episode.provider)) {
-            HiAnimeClient.resolveStream(episode.epId, new HiAnimeClient.Callback<StreamSource>() {
+            HiAnimeClient.resolveStream(episode.epId, allowDubFallback, new HiAnimeClient.Callback<StreamSource>() {
                 @Override
                 public void onSuccess(StreamSource result) {
                     callback.onSuccess(result);
@@ -266,7 +317,7 @@ public class StreamResolver {
                     if (PlaybackDataHolder.hasData()) {
                         PlaybackDataHolder.set(anime, cachedEps, PlaybackDataHolder.getIndex());
                     }
-                    HiAnimeClient.resolveStream(matchedCached.epId, new HiAnimeClient.Callback<StreamSource>() {
+                    HiAnimeClient.resolveStream(matchedCached.epId, allowDubFallback, new HiAnimeClient.Callback<StreamSource>() {
                         @Override
                         public void onSuccess(StreamSource result) {
                             callback.onSuccess(result);
@@ -288,14 +339,14 @@ public class StreamResolver {
             cachedSlug = getCachedSlug(String.valueOf(anime.id));
         }
         if (cachedSlug != null) {
-            fetchHiAnimeEpAndResolve(cachedSlug, anime, episode, callback);
+            fetchHiAnimeEpAndResolve(cachedSlug, anime, episode, allowDubFallback, callback);
             return;
         }
 
-        searchHiAnimeKeyword(anime, episode, callback);
+        searchHiAnimeKeyword(anime, episode, allowDubFallback, callback);
     }
 
-    private static void searchHiAnimeKeyword(Anime anime, Episode episode, Callback callback) {
+    private static void searchHiAnimeKeyword(Anime anime, Episode episode, boolean allowDubFallback, Callback callback) {
         String primaryQuery = (anime.title != null && !anime.title.isEmpty() && !"null".equalsIgnoreCase(anime.title))
                 ? anime.title : anime.romajiTitle;
         if (primaryQuery == null || primaryQuery.isEmpty() || "null".equalsIgnoreCase(primaryQuery)) {
@@ -315,7 +366,7 @@ public class StreamResolver {
                 if (pickedSlug != null) {
                     cacheSlug(anime.slug, pickedSlug);
                     if (anime.id > 0) cacheSlug(String.valueOf(anime.id), pickedSlug);
-                    fetchHiAnimeEpAndResolve(pickedSlug, anime, episode, callback);
+                    fetchHiAnimeEpAndResolve(pickedSlug, anime, episode, allowDubFallback, callback);
                 } else if (!targetTitle.equalsIgnoreCase(primarySearch)) {
                     HiAnimeClient.searchAnime(targetTitle, new HiAnimeClient.Callback<List<Anime>>() {
                         @Override
@@ -324,30 +375,30 @@ public class StreamResolver {
                             if (pickedOrig != null) {
                                 cacheSlug(anime.slug, pickedOrig);
                                 if (anime.id > 0) cacheSlug(String.valueOf(anime.id), pickedOrig);
-                                fetchHiAnimeEpAndResolve(pickedOrig, anime, episode, callback);
+                                fetchHiAnimeEpAndResolve(pickedOrig, anime, episode, allowDubFallback, callback);
                             } else {
-                                tryAltSearch(anime, episode, targetTitle, altTitle, callback);
+                                tryAltSearch(anime, episode, targetTitle, altTitle, allowDubFallback, callback);
                             }
                         }
 
                         @Override
                         public void onError(Throwable t) {
-                            tryAltSearch(anime, episode, targetTitle, altTitle, callback);
+                            tryAltSearch(anime, episode, targetTitle, altTitle, allowDubFallback, callback);
                         }
                     });
                 } else {
-                    tryAltSearch(anime, episode, targetTitle, altTitle, callback);
+                    tryAltSearch(anime, episode, targetTitle, altTitle, allowDubFallback, callback);
                 }
             }
 
             @Override
             public void onError(Throwable t) {
-                tryAltSearch(anime, episode, targetTitle, altTitle, callback);
+                tryAltSearch(anime, episode, targetTitle, altTitle, allowDubFallback, callback);
             }
         });
     }
 
-    private static void tryAltSearch(Anime anime, Episode episode, String targetTitle, String altTitle, Callback callback) {
+    private static void tryAltSearch(Anime anime, Episode episode, String targetTitle, String altTitle, boolean allowDubFallback, Callback callback) {
         if (!altTitle.isEmpty() && !altTitle.equalsIgnoreCase(targetTitle)) {
             String cleanAlt = TitleMatcher.cleanSearchQuery(altTitle);
             String altSearch = (!cleanAlt.isEmpty()) ? cleanAlt : altTitle;
@@ -358,7 +409,7 @@ public class StreamResolver {
                     if (picked2 != null) {
                         cacheSlug(anime.slug, picked2);
                         if (anime.id > 0) cacheSlug(String.valueOf(anime.id), picked2);
-                        fetchHiAnimeEpAndResolve(picked2, anime, episode, callback);
+                        fetchHiAnimeEpAndResolve(picked2, anime, episode, allowDubFallback, callback);
                     } else {
                         markHiAnimeFailed(anime);
                         callback.onError(new IOException("Judul tidak cocok di HiAnime"));
@@ -381,7 +432,7 @@ public class StreamResolver {
         return TitleMatcher.pickBestSlug(candidates, anime, target, alt);
     }
 
-    private static void fetchHiAnimeEpAndResolve(String slug, Anime anime, Episode episode, Callback callback) {
+    private static void fetchHiAnimeEpAndResolve(String slug, Anime anime, Episode episode, boolean allowDubFallback, Callback callback) {
         HiAnimeClient.getEpisodes(slug, new HiAnimeClient.Callback<List<Episode>>() {
             @Override
             public void onSuccess(List<Episode> episodes) {
@@ -419,7 +470,7 @@ public class StreamResolver {
                     if (ep.number == episode.number) {
                         episode.epId = ep.epId;
                         episode.provider = "hianime";
-                        HiAnimeClient.resolveStream(ep.epId, new HiAnimeClient.Callback<StreamSource>() {
+                        HiAnimeClient.resolveStream(ep.epId, allowDubFallback, new HiAnimeClient.Callback<StreamSource>() {
                             @Override
                             public void onSuccess(StreamSource result) {
                                 callback.onSuccess(result);

@@ -21,7 +21,7 @@
         android:layout_height="match_parent">
 
         <!-- High-Res Backdrop Image -->
-        <ImageView
+        <id.shisen.app.ui.widget.FadingPosterImageView
             android:id="@+id/iv_hero_backdrop"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
@@ -32,7 +32,7 @@
         <View
             android:id="@+id/view_hero_scrim"
             android:layout_width="match_parent"
-            android:layout_height="140dp"
+            android:layout_height="155dp"
             android:layout_gravity="bottom"
             android:background="@drawable/bg_hero_gradient_scrim" />
 
@@ -60,12 +60,12 @@
         <LinearLayout
             android:id="@+id/layout_hero_top_chip"
             android:layout_width="wrap_content"
-            android:layout_height="24dp"
+            android:layout_height="22dp"
             android:layout_gravity="top|start"
             android:layout_margin="12dp"
             android:background="@drawable/bg_badge_frost"
             android:gravity="center_vertical"
-            android:paddingHorizontal="10dp">
+            android:paddingHorizontal="9dp">
 
             <TextView
                 android:id="@+id/tv_hero_top_rank"
@@ -122,6 +122,10 @@
                 android:fontFamily="sans-serif-black"
                 android:maxLines="2"
                 android:ellipsize="end"
+                android:shadowColor="#80000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="4"
                 android:lineSpacingExtra="2dp" />
 
             <!-- English Subtitle -->
@@ -181,9 +185,13 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:text="28 Episode"
-                    android:textColor="@color/text_frost_subtle"
+                    android:textColor="#DCE6F5"
                     android:textSize="11.5sp"
-                    android:fontFamily="sans-serif" />
+                    android:fontFamily="sans-serif-medium"
+                    android:shadowColor="#B3000000"
+                    android:shadowDx="0"
+                    android:shadowDy="1"
+                    android:shadowRadius="3" />
             </LinearLayout>
 
             <!-- Dual Action CTA Buttons (Netflix Signature) -->
@@ -194,30 +202,35 @@
                 android:layout_marginTop="12dp">
 
                 <!-- Solid Play Button -->
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_hero_play"
                     android:layout_width="0dp"
                     android:layout_height="38dp"
                     android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minHeight="0dp"
                     android:text="@string/hero_play_now"
                     android:textColor="#090D16"
-                    android:backgroundTint="@color/accent_glacial"
+                    app:backgroundTint="@null"
                     android:textSize="13sp"
                     android:fontFamily="sans-serif-bold"
                     app:cornerRadius="21dp"
                     android:stateListAnimator="@null" />
 
                 <!-- Frosted Info / Favorite Button -->
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_hero_info"
                     android:layout_width="wrap_content"
                     android:layout_height="38dp"
                     android:layout_marginStart="10dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minHeight="0dp"
                     android:text="@string/hero_info_detail"
                     android:textColor="@color/text_frost_bright"
-                    android:backgroundTint="@color/frost_elevated"
-                    app:strokeColor="@color/frost_border"
-                    app:strokeWidth="1dp"
+                    app:backgroundTint="@null"
+                    app:strokeWidth="0dp"
                     android:textSize="13sp"
                     android:fontFamily="sans-serif-medium"
                     app:cornerRadius="21dp"

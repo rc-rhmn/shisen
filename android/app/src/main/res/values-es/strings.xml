@@ -57,8 +57,8 @@
 
     <!-- Hero Card Actions & Badges -->
     <string name="hero_trending_today">TENDENCIAS HOY</string>
-    <string name="hero_play_now">▶ Reproducir Ahora</string>
-    <string name="hero_info_detail">ℹ Detalles</string>
+    <string name="hero_play_now">Reproducir Ahora</string>
+    <string name="hero_info_detail">Detalles</string>
 
     <!-- Anime Card Badges & Counters -->
     <string name="badge_not_yet_aired">Aún no emitido</string>
@@ -126,6 +126,12 @@
     <string name="settings_title">Ajustes</string>
     <string name="settings_subtitle">Tema, idioma, modo seguro, tactil, ajustes IA</string>
     <string name="settings_section_theme">Ajustes de Tema</string>
+    <string name="settings_group_appearance">PANTALLA E IDIOMA</string>
+    <string name="settings_group_playback_sub">REPRODUCCIÓN Y SUBTÍTULOS</string>
+    <string name="settings_group_storage">DESCARGAS Y ALMACENAMIENTO</string>
+    <string name="settings_group_safety_app">SEGURIDAD Y APLICACIÓN</string>
+    <string name="settings_ai_toggle_desc">Configurar traductor IA propio (BYOK)</string>
+    <string name="settings_system_info_toggle">ℹ️ Info de Dispositivo y Sistema</string>
     <string name="settings_theme_option_title">Tema Visual</string>
     <string name="settings_theme_option_desc">Elige el color y estilo de la interfaz anime</string>
     <string name="settings_theme_picker_title">Seleccionar Tema</string>
@@ -157,6 +163,10 @@
     <string name="settings_close">Cerrar</string>
 
     <!-- Settings Dialog: Tema Cards -->
+    <string name="settings_theme_neon_blue_title">Azul Neón (SAO por defecto)</string>
+    <string name="settings_theme_neon_blue_desc">Acero Oscuro SAO · Azul Neón Eléctrico</string>
+    <string name="settings_theme_classic_title">Shisen Clásico (Build Inicial)</string>
+    <string name="settings_theme_classic_desc">Escarcha Nórdica · Cielo Crepuscular · Tarjetas</string>
     <string name="settings_theme_shinkai_title">Twilight Shinsei (Kimi no Na wa)</string>
     <string name="settings_theme_shinkai_desc">Cielo estrellado · Cian Glacial · Morado Iris</string>
     <string name="settings_theme_sakura_title">Sakura Blossom (Kanikoku)</string>
@@ -169,6 +179,8 @@
     <string name="settings_theme_aincrad_desc">Acero Oscuro · Ámbar Dorado · Interfaz Cardinal</string>
     <string name="settings_theme_tensura_title">Tensura Slime (転スラ)</string>
     <string name="settings_theme_tensura_desc">Cristal Azul · Castillo Nocturno · Slime Rimuru</string>
+    <string name="settings_theme_liquid_glass_title">Liquid Glass</string>
+    <string name="settings_theme_liquid_glass_desc">Obsidiana Cristal · Brillo Especular · Menú Flotante</string>
 
     <!-- Settings Dialog: AI Subtitle Settings -->
     <string name="settings_ai_key_label">API Key / Endpoint URL</string>
@@ -207,7 +219,8 @@
     <string name="player_sub_off_short">Subtítulos: OFF</string>
     <string name="player_provider">Proveedor: Gemini / Groq / NVIDIA NIM / OpenRouter / OpenAI</string>
     <string name="player_minimize">Minimizar</string>
-    <string name="player_fullscreen">⛶ Pantalla completa</string>
+    <string name="player_fullscreen">Pantalla completa</string>
+    <string name="player_server_label">Servidor</string>
     <string name="main_genre_select">Seleccionar Género...</string>
 
     <!-- Genre Selector Dialog -->
@@ -410,6 +423,7 @@
     <string name="player_server_hianime_item">HiAnime (Principal · Multi-Audio y subtítulos HD)</string>
     <string name="player_server_anichan_item">AniChan (Rápido · Direct HLS Stream)</string>
     <string name="player_server_otakudesu_item">Otakudesu (Respaldo · Subtítulos en indonesio)</string>
+    <string name="player_server_archive_item">Archive.org (Audio Original JP RAW + Sub Externo)</string>
 
     <!-- Player Unified Settings Menu -->
     <string name="player_settings_item_sub">Subtítulos y traducción (%s)</string>
@@ -518,4 +532,16 @@
     <string name="storage_migrate_success">Almacenamiento cambiado a %1$s</string>
     <string name="storage_migrate_failed">Error al mover: %1$s</string>
     <string name="settings_manage_downloads">Gestionar Descargas Offline</string>
+    <string name="settings_autoskip_title">Auto-Saltar OP/ED (AniSkip v2)</string>
+    <string name="settings_autoskip_desc">Saltar automáticamente apertura y cierre</string>
+    <string name="settings_sub_style_title">Apariencia de Subtítulos</string>
+    <string name="player_quick_settings_title">Controles de Reproducción</string>
+    <string name="player_qs_sub_track">Subtítulos y Traducción</string>
+    <string name="player_qs_sub_offset">Ajuste de Sincronización</string>
+    <string name="player_qs_quality">Calidad de Video</string>
+    <string name="player_qs_server">Servidor de Streaming</string>
+    <string name="player_qs_speed">Velocidad de Reproducción</string>
+    <string name="player_qs_aspect">Relación de Aspecto</string>
+    <string name="player_qs_episodes">Seleccionar Episodio</string>
+    <string name="player_qs_pip">Picture-in-Picture</string>
 </resources>

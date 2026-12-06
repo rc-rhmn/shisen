@@ -392,10 +392,14 @@ public class MainActivity extends AppCompatActivity {
         int surface = AnimeThemeManager.getSurfaceColor(this);
         boolean isTv = id.shisen.app.ui.player.PlayerKeys.isTv();
         boolean isTensura = !isTv && AnimeThemeManager.isTensuraTheme(this);
+        boolean isLiquidGlass = !isTv && AnimeThemeManager.isLiquidGlassTheme(this);
+        boolean isClassic = !isTv && AnimeThemeManager.isClassicTheme(this);
 
         if (layoutMainRoot != null) {
             if (!isTv && AnimeThemeManager.isMobileSaoEnabled()) {
                 layoutMainRoot.setBackground(AnimeThemeManager.createSaoCanvasDrawable(this));
+            } else if (isLiquidGlass) {
+                layoutMainRoot.setBackground(AnimeThemeManager.createLiquidGlassCanvasDrawable(this));
             } else {
                 layoutMainRoot.setBackgroundResource(AnimeThemeManager.getCanvasBackgroundResId(this));
             }
@@ -418,6 +422,25 @@ public class MainActivity extends AppCompatActivity {
                 ivHeaderEmblem.setImageTintList(null);
                 ivHeaderEmblem.setPadding(0, 0, 0, 0);
                 ivHeaderEmblem.setBackground(null);
+            } else if (isLiquidGlass || isClassic) {
+                if (lp != null) {
+                    int sz = Math.round((isLiquidGlass ? 28f : 26f) * d);
+                    if (lp.width != sz) {
+                        lp.width = sz;
+                        lp.height = sz;
+                        ivHeaderEmblem.setLayoutParams(lp);
+                    }
+                }
+                int pad = Math.round(5f * d);
+                ivHeaderEmblem.setImageResource(R.drawable.ic_sword_cross);
+                ivHeaderEmblem.setImageTintList(
+                        android.content.res.ColorStateList.valueOf(isLiquidGlass ? 0xFFEAF6FF : accent));
+                ivHeaderEmblem.setPadding(pad, pad, pad, pad);
+                AnimeThemeManager.applyBackgroundPreservingPadding(
+                        ivHeaderEmblem,
+                        isLiquidGlass
+                                ? AnimeThemeManager.createFrostedIconButtonDrawable(this)
+                                : AnimeThemeManager.createSearchCapsuleDrawable(this));
             } else {
                 if (lp != null) {
                     int sz = Math.round(24f * d);
@@ -446,7 +469,7 @@ public class MainActivity extends AppCompatActivity {
         View btnDownloads = findViewById(R.id.btn_downloads_trigger);
         if (btnDownloads instanceof ImageView && !isTv) {
             ((ImageView) btnDownloads).setImageTintList(
-                    android.content.res.ColorStateList.valueOf(isTensura ? 0xFFE2F1FF : accent));
+                    android.content.res.ColorStateList.valueOf((isTensura || isLiquidGlass) ? 0xFFE8F4FF : accent));
             AnimeThemeManager.applyBackgroundPreservingPadding(
                     btnDownloads, AnimeThemeManager.createFrostedIconButtonDrawable(this));
         }
@@ -462,7 +485,7 @@ public class MainActivity extends AppCompatActivity {
                     !isTv ? AnimeThemeManager.createSaoHeaderBadgeDrawable(this)
                           : AnimeThemeManager.createSearchCapsuleDrawable(this));
             if (!isTv) {
-                tvCurrentMenuBadge.setTextColor(isTensura ? 0xFFE8F4FF : accent);
+                tvCurrentMenuBadge.setTextColor((isTensura || isLiquidGlass) ? 0xFFE8F4FF : accent);
             }
         }
         if (pbLoading != null) {
@@ -509,9 +532,15 @@ public class MainActivity extends AppCompatActivity {
             AnimeThemeManager.applyBackgroundPreservingPadding(
                     layoutAuroraTop, AnimeThemeManager.createAuroraHeaderDrawable(this, currentHeaderTopInset));
         }
+        View topbarDivider = findViewById(R.id.view_topbar_divider);
+        if (topbarDivider != null) {
+            topbarDivider.setBackground(new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                    new int[]{0x00000000, AnimeThemeManager.withAlpha(accent, isTv ? 0x4D : 0x66), 0x00000000}));
+        }
         if (!isTv && layoutContextualBar != null) {
-            int ctxTop = isTensura ? 0xB3050E22 : AnimeThemeManager.withAlpha(AnimeThemeManager.getSaoVoidColor(), 0xB3);
-            int ctxBot = isTensura ? 0x00050E22 : 0x00111317;
+            int ctxTop = isTensura ? 0xB3050E22 : (isLiquidGlass ? 0x73060B14 : (isClassic ? 0x800A0D18 : AnimeThemeManager.withAlpha(AnimeThemeManager.getSaoVoidColor(), 0xB3)));
+            int ctxBot = isTensura ? 0x00050E22 : (isLiquidGlass ? 0x00060B14 : (isClassic ? 0x000A0D18 : 0x00111317));
             android.graphics.drawable.GradientDrawable ctxBg = new android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                     new int[]{ctxTop, ctxBot});

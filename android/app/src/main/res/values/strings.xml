@@ -57,8 +57,8 @@
 
     <!-- Hero Card Actions & Badges -->
     <string name="hero_trending_today">TREN HARI INI</string>
-    <string name="hero_play_now">▶ Putar Sekarang</string>
-    <string name="hero_info_detail">ℹ Info Detail</string>
+    <string name="hero_play_now">Putar Sekarang</string>
+    <string name="hero_info_detail">Info Detail</string>
 
     <!-- Anime Card Badges & Counters -->
     <string name="badge_not_yet_aired">Belum Tayang</string>
@@ -126,6 +126,12 @@
     <string name="settings_title">PENGATURAN</string>
     <string name="settings_subtitle">Konfigurasi Tema, Bahasa, Safe Mode, Haptic, &amp; AI</string>
     <string name="settings_section_theme">TAMPILAN &amp; TEMA ANIME</string>
+    <string name="settings_group_appearance">TAMPILAN &amp; BAHASA</string>
+    <string name="settings_group_playback_sub">PEMUTARAN &amp; SUBTITLE</string>
+    <string name="settings_group_storage">UNDUHAN &amp; PENYIMPANAN</string>
+    <string name="settings_group_safety_app">KEAMANAN &amp; APLIKASI</string>
+    <string name="settings_ai_toggle_desc">Konfigurasi penerjemah AI pribadi (BYOK)</string>
+    <string name="settings_system_info_toggle">ℹ️ Info Perangkat &amp; Sistem</string>
     <string name="settings_theme_option_title">Tema Tampilan</string>
     <string name="settings_theme_option_desc">Pilih tema warna dan gaya antarmuka anime</string>
     <string name="settings_theme_picker_title">Pilih Tema Tampilan</string>
@@ -157,6 +163,10 @@
     <string name="settings_close">Tutup</string>
 
     <!-- Settings Dialog: Kartu Tema -->
+    <string name="settings_theme_neon_blue_title">Biru Neon (Default SAO)</string>
+    <string name="settings_theme_neon_blue_desc">Dark Steel SAO · Biru Neon Elektrik · Minimalis</string>
+    <string name="settings_theme_classic_title">Shisen Classic (Build Awal)</string>
+    <string name="settings_theme_classic_desc">Nordic Cold-Frost · Langit Senja · Kartu Rounded</string>
     <string name="settings_theme_shinkai_title">Twilight Shinkai (君の名は)</string>
     <string name="settings_theme_shinkai_desc">Langit malam berbintang · Glacial Cyan · Iris Violet</string>
     <string name="settings_theme_sakura_title">Sakura Blossom (氷菓)</string>
@@ -169,6 +179,8 @@
     <string name="settings_theme_aincrad_desc">Dark Steel Matte · Amber Emas · Cardinal Minimalist</string>
     <string name="settings_theme_tensura_title">Tensura Slime (転スラ)</string>
     <string name="settings_theme_tensura_desc">Azure Glass · Kastil Malam · Maskot Slime Rimuru</string>
+    <string name="settings_theme_liquid_glass_title">Liquid Glass</string>
+    <string name="settings_theme_liquid_glass_desc">Crystal Obsidian · Kaca Spekular · Floating Menu Blur</string>
 
     <!-- Settings Dialog: Bagian AI Subtitle -->
     <string name="settings_ai_key_label">API Key / Endpoint URL</string>
@@ -207,7 +219,8 @@
     <string name="player_sub_off_short">Sub: OFF</string>
     <string name="player_provider">Provider: Gemini / Groq / NVIDIA NIM / OpenRouter / OpenAI</string>
     <string name="player_minimize">Kecilkan</string>
-    <string name="player_fullscreen">⛶ Full</string>
+    <string name="player_fullscreen">Layar Penuh</string>
+    <string name="player_server_label">Server</string>
     <string name="main_genre_select">Pilih Genre...</string>
 
     <!-- Genre Selector Dialog -->
@@ -410,6 +423,7 @@
     <string name="player_server_hianime_item">HiAnime (Utama · Multi-Audio &amp; Subtitle HD)</string>
     <string name="player_server_anichan_item">AniChan (Cepat · Direct HLS Stream)</string>
     <string name="player_server_otakudesu_item">Otakudesu (Cadangan · Hardsub Indonesia)</string>
+    <string name="player_server_archive_item">Archive.org (JP RAW Original + Sub Eksternal)</string>
 
     <!-- Player Unified Settings Menu -->
     <string name="player_settings_item_sub">Pilihan Subtitle &amp; Terjemahan (%s)</string>
@@ -518,4 +532,16 @@
     <string name="storage_migrate_success">Penyimpanan dialihkan ke %1$s</string>
     <string name="storage_migrate_failed">Gagal memindahkan: %1$s</string>
     <string name="settings_manage_downloads">Kelola Unduhan Offline</string>
+    <string name="settings_autoskip_title">Auto-Skip OP/ED (AniSkip v2)</string>
+    <string name="settings_autoskip_desc">Lewati intro pembuka dan penutup secara otomatis</string>
+    <string name="settings_sub_style_title">Tampilan Subtitle</string>
+    <string name="player_quick_settings_title">Kontrol Pemutaran</string>
+    <string name="player_qs_sub_track">Subtitle &amp; Terjemahan</string>
+    <string name="player_qs_sub_offset">Sinkronisasi Offset</string>
+    <string name="player_qs_quality">Kualitas Video</string>
+    <string name="player_qs_server">Server Streaming</string>
+    <string name="player_qs_speed">Kecepatan Putar</string>
+    <string name="player_qs_aspect">Rasio Layar</string>
+    <string name="player_qs_episodes">Pilih Episode</string>
+    <string name="player_qs_pip">Picture-in-Picture</string>
 </resources>

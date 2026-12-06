@@ -25,7 +25,7 @@
             android:layout_height="@dimen/card_poster_height"
             android:background="@android:color/transparent">
 
-            <ImageView
+            <id.shisen.app.ui.widget.FadingPosterImageView
                 android:id="@+id/iv_poster"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
@@ -48,12 +48,12 @@
                 android:layout_gravity="top|start"
                 android:layout_margin="@dimen/card_badge_margin"
                 android:background="@drawable/bg_badge_frost"
-                android:paddingHorizontal="6dp"
-                android:paddingVertical="3dp"
+                android:paddingHorizontal="@dimen/card_badge_padding_h"
+                android:paddingVertical="@dimen/card_badge_padding_v"
                 android:text="TV"
                 android:textColor="@color/text_frost_bright"
                 android:textSize="@dimen/text_badge"
-                android:fontFamily="sans-serif-medium"
+                android:fontFamily="sans-serif-bold"
                 android:letterSpacing="0.03" />
 
             <!-- Score Badge -->
@@ -64,8 +64,8 @@
                 android:layout_gravity="top|end"
                 android:layout_margin="@dimen/card_badge_margin"
                 android:background="@drawable/bg_badge_frost"
-                android:paddingHorizontal="6dp"
-                android:paddingVertical="3dp"
+                android:paddingHorizontal="@dimen/card_badge_padding_h"
+                android:paddingVertical="@dimen/card_badge_padding_v"
                 android:gravity="center_vertical"
                 app:drawableStartCompat="@drawable/ic_star_filled"
                 app:drawableTint="@color/star_gold"
@@ -74,6 +74,7 @@
                 android:textColor="@color/star_gold"
                 android:textSize="@dimen/text_badge"
                 android:fontFamily="sans-serif-bold"
+                android:fontFeatureSettings="tnum"
                 android:visibility="gone" />
 
             <!-- Subtitle / Episode Status Badge -->
@@ -84,12 +85,13 @@
                 android:layout_gravity="bottom|start"
                 android:layout_margin="@dimen/card_badge_margin"
                 android:background="@drawable/bg_badge_frost"
-                android:paddingHorizontal="7dp"
-                android:paddingVertical="3dp"
+                android:paddingHorizontal="@dimen/card_badge_padding_h"
+                android:paddingVertical="@dimen/card_badge_padding_v"
                 android:text="12 Ep"
                 android:textColor="@color/text_frost_bright"
                 android:textSize="@dimen/text_badge"
-                android:fontFamily="sans-serif-medium" />
+                android:fontFamily="sans-serif-bold"
+                android:fontFeatureSettings="tnum" />
         </FrameLayout>
 
         <!-- Card Body -->
@@ -110,14 +112,14 @@
                 android:text="Judul Anime"
                 android:textColor="@color/text_frost_bright"
                 android:textSize="13.5sp"
-                android:fontFamily="sans-serif-medium"
+                android:fontFamily="sans-serif-bold"
                 android:lineSpacingExtra="1.5dp" />
 
             <TextView
                 android:id="@+id/tv_alt_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
+                android:layout_marginTop="1.5dp"
                 android:singleLine="true"
                 android:ellipsize="end"
                 android:text="English Title"
@@ -130,13 +132,13 @@
                 android:id="@+id/tv_meta"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
+                android:layout_marginTop="@dimen/card_title_meta_gap"
                 android:singleLine="true"
                 android:ellipsize="end"
-                android:text="Spring 2026 · TV"
+                android:text="Spring 2026"
                 android:textColor="@color/text_frost_subtle"
                 android:textSize="@dimen/text_caption"
-                android:fontFamily="sans-serif" />
+                android:fontFamily="sans-serif-medium" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

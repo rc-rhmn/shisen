@@ -50,23 +50,12 @@ public class PosterHorizontalAdapter extends RecyclerView.Adapter<PosterHorizont
     @Override
     public void onBindViewHolder(@NonNull PosterViewHolder holder, int position) {
         Anime anime = items.get(position);
-        int surface = id.shisen.app.util.AnimeThemeManager.getSurfaceColor(context);
-        int border = id.shisen.app.util.AnimeThemeManager.getBorderColor(context);
-        boolean sao = id.shisen.app.util.AnimeThemeManager.isMobileSaoEnabled();
-        float d = context.getResources().getDisplayMetrics().density;
         if (holder.cardPoster instanceof com.google.android.material.card.MaterialCardView) {
-            com.google.android.material.card.MaterialCardView card = (com.google.android.material.card.MaterialCardView) holder.cardPoster;
-            if (sao) {
-                id.shisen.app.util.AnimeThemeManager.applySaoCardAccentFrame(
-                        card, context, surface, border, id.shisen.app.util.AnimeThemeManager.getPrimaryAccentColor(context), false);
-            } else {
-                card.setCardBackgroundColor(surface);
-                card.setStrokeColor(border);
-            }
+            id.shisen.app.util.AnimeThemeManager.applyThemedCardFrame(
+                    (com.google.android.material.card.MaterialCardView) holder.cardPoster, context, false);
         }
-        if (sao && holder.viewPosterScrim != null) {
-            holder.viewPosterScrim.setBackground(id.shisen.app.util.AnimeThemeManager.createSaoPosterScrimDrawable());
-        }
+        id.shisen.app.util.AnimeThemeManager.applyThemedPosterVisuals(
+                holder.ivPoster, holder.viewPosterScrim, context, 0.42f);
 
         AnimeAdapter.bindTitles(holder.tvTitle, holder.tvAltTitle, anime, "Anime");
 
@@ -76,10 +65,8 @@ public class PosterHorizontalAdapter extends RecyclerView.Adapter<PosterHorizont
         if (anime.score > 0) {
             holder.tvBadgeScore.setVisibility(View.VISIBLE);
             holder.tvBadgeScore.setText(String.format(Locale.US, "%.1f", anime.score));
-            if (sao) {
-                id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
-                        holder.tvBadgeScore, id.shisen.app.util.AnimeThemeManager.createBadgeFrostDrawable(context));
-            }
+            id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
+                    holder.tvBadgeScore, id.shisen.app.util.AnimeThemeManager.createBadgeFrostDrawable(context));
         } else {
             holder.tvBadgeScore.setVisibility(View.GONE);
         }

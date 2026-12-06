@@ -254,6 +254,10 @@ public class HiAnimeClient {
     }
 
     public static void resolveStream(String epId, Callback<StreamSource> callback) {
+        resolveStream(epId, true, callback);
+    }
+
+    public static void resolveStream(String epId, boolean allowDubFallback, Callback<StreamSource> callback) {
         HttpClientProvider.execute(() -> {
             try {
                 String serversUrl = HI_BASE + "/api/theme/episode/servers?episodeId=" + epId;
@@ -266,44 +270,25 @@ public class HiAnimeClient {
                     html = respStr;
                 }
 
-                Pattern pHash = Pattern.compile("data-hash=[\"']([^\"']+)[\"']");
-                Matcher mHash = pHash.matcher(html);
+                List<String> subCandidates = extractEmbedCandidates(html, "sub");
+                List<String> dubCandidates = extractEmbedCandidates(html, "dub");
 
-                List<String> embedCandidates = new ArrayList<>();
-                while (mHash.find()) {
-                    try {
-                        String b64 = mHash.group(1);
-                        byte[] dec = Base64.decode(b64, Base64.DEFAULT);
-                        String embed = new String(dec, StandardCharsets.UTF_8).trim();
-                        if (embed.startsWith("http")) {
-                            embedCandidates.add(embed);
-                        }
-                    } catch (Exception ignored) {}
+                // Fallback regex lama jika markup server tidak memuat atribut data-type="sub"/"dub"
+                if (subCandidates.isEmpty() && dubCandidates.isEmpty() && !html.contains("data-type=")) {
+                    subCandidates = extractAllEmbedCandidates(html);
                 }
 
-                if (embedCandidates.isEmpty()) {
-                    callback.onError(new IOException("Tidak ada server embed pada HiAnime untuk epId " + epId));
+                if (subCandidates.isEmpty() && (!allowDubFallback || dubCandidates.isEmpty())) {
+                    callback.onError(new IOException("Tidak ada server SUB pada HiAnime untuk epId " + epId));
                     return;
                 }
 
-                // Prioritize Megaplay
-                Collections.sort(embedCandidates, (u1, u2) -> {
-                    int s1 = u1.contains("megaplay") ? 0 : 1;
-                    int s2 = u2.contains("megaplay") ? 0 : 1;
-                    return Integer.compare(s1, s2);
-                });
-
                 Exception lastErr = null;
-                for (String embedUrl : embedCandidates) {
+                for (String embedUrl : subCandidates) {
                     try {
-                        StreamSource source;
-                        if (embedUrl.contains("zokoanime") || embedUrl.contains("dramahot")) {
-                            String pageHtml = fetchString(embedUrl, HI_BASE + "/");
-                            source = ZokoAnimeParser.parseEmbed(pageHtml, embedUrl);
-                        } else {
-                            source = resolveMegaplay(embedUrl);
-                        }
+                        StreamSource source = resolveSingleEmbed(embedUrl);
                         if (source != null && !source.url.isEmpty()) {
+                            source.audioType = "sub";
                             callback.onSuccess(source);
                             return;
                         }
@@ -312,11 +297,92 @@ public class HiAnimeClient {
                     }
                 }
 
+                if (allowDubFallback && !dubCandidates.isEmpty()) {
+                    for (String embedUrl : dubCandidates) {
+                        try {
+                            StreamSource source = resolveSingleEmbed(embedUrl);
+                            if (source != null && !source.url.isEmpty()) {
+                                source.audioType = "dub";
+                                callback.onSuccess(source);
+                                return;
+                            }
+                        } catch (Exception e) {
+                            lastErr = e;
+                        }
+                    }
+                }
+
                 callback.onError(lastErr != null ? lastErr : new IOException("Gagal menyelesaikan stream Megaplay / ZokoAnime"));
             } catch (Throwable e) {
                 callback.onError(e);
             }
         });
+    }
+
+    /** Ekstrak & urutkan URL embed sesuai mode audio ("sub" / "dub") ala Tatap _parse_servers. */
+    public static List<String> extractEmbedCandidates(String html, String mode) {
+        List<String> candidates = new ArrayList<>();
+        if (html == null || html.isEmpty() || mode == null) return candidates;
+        String normalized = html.replace("\\\"", "\"");
+        String[] blocks = normalized.split("server-item");
+        String typeMarker = "data-type=\"" + mode.toLowerCase(java.util.Locale.US) + "\"";
+        String typeMarkerSingle = "data-type='" + mode.toLowerCase(java.util.Locale.US) + "'";
+        Pattern pHash = Pattern.compile("data-hash=[\"']([^\"']+)[\"']");
+
+        for (String block : blocks) {
+            if (!block.contains(typeMarker) && !block.contains(typeMarkerSingle)) continue;
+            Matcher m = pHash.matcher(block);
+            if (m.find()) {
+                String embed = decodeBase64Embed(m.group(1));
+                if (embed != null) candidates.add(embed);
+            }
+        }
+        sortEmbedCandidates(candidates);
+        return candidates;
+    }
+
+    private static List<String> extractAllEmbedCandidates(String html) {
+        List<String> candidates = new ArrayList<>();
+        if (html == null || html.isEmpty()) return candidates;
+        Matcher mHash = Pattern.compile("data-hash=[\"']([^\"']+)[\"']").matcher(html);
+        while (mHash.find()) {
+            String embed = decodeBase64Embed(mHash.group(1));
+            if (embed != null) candidates.add(embed);
+        }
+        sortEmbedCandidates(candidates);
+        return candidates;
+    }
+
+    private static String decodeBase64Embed(String b64) {
+        if (b64 == null || b64.isEmpty()) return null;
+        try {
+            byte[] dec;
+            try {
+                dec = java.util.Base64.getDecoder().decode(b64.trim());
+            } catch (Throwable t) {
+                dec = Base64.decode(b64.trim(), Base64.DEFAULT);
+            }
+            String embed = new String(dec, StandardCharsets.UTF_8).trim();
+            return embed.startsWith("http") ? embed : null;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private static void sortEmbedCandidates(List<String> candidates) {
+        Collections.sort(candidates, (u1, u2) -> {
+            int s1 = u1.contains("megaplay") ? 0 : 1;
+            int s2 = u2.contains("megaplay") ? 0 : 1;
+            return Integer.compare(s1, s2);
+        });
+    }
+
+    private static StreamSource resolveSingleEmbed(String embedUrl) throws Exception {
+        if (embedUrl.contains("zokoanime") || embedUrl.contains("dramahot")) {
+            String pageHtml = fetchString(embedUrl, HI_BASE + "/");
+            return ZokoAnimeParser.parseEmbed(pageHtml, embedUrl);
+        }
+        return resolveMegaplay(embedUrl);
     }
 
     public static StreamSource resolveMegaplay(String embedUrl) throws Exception {

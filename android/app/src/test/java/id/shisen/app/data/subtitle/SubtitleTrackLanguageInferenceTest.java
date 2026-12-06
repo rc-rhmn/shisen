@@ -96,4 +96,11 @@ public class SubtitleTrackLanguageInferenceTest {
         mixed.add(new SubtitleCue(1000, 2000, "Karakter itu bernama Al-Quds (القدس) dalam sejarah"));
         assertFalse(AiSubtitleService.containsDominantArabicScript(mixed));
     }
+
+    @Test
+    public void testInferLanguageRejectsChineseBig5AndKoreanHangul() {
+        assertEquals("zh", SubtitleTrack.inferLanguage("01. Ghost Stories [dual-audio][kuchikirukia].BIG5.ass", ""));
+        assertEquals("zh", SubtitleTrack.inferLanguage("Episode 01 [CHS].ass", ""));
+        assertEquals("ko", SubtitleTrack.inferLanguage("[Kamihikouki-Rip] 학교괴담 (Gakkou Kaidan).zip", ""));
+    }
 }

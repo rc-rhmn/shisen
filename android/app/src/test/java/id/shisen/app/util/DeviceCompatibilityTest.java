@@ -79,4 +79,12 @@ public class DeviceCompatibilityTest {
         int spanZero = PlayerActivity.calculatePortraitEpisodeSpan(1080, 0.0f);
         assertTrue(spanZero >= 4 && spanZero <= 6);
     }
+
+    @Test
+    public void testEpisodeListProgressFormatting() {
+        assertEquals("", id.shisen.app.ui.adapter.EpisodeAdapter.formatProgressText(0, 0));
+        assertEquals("23:40", id.shisen.app.ui.adapter.EpisodeAdapter.formatProgressText(0, 1420_000L));
+        assertEquals("12:05 / 23:40", id.shisen.app.ui.adapter.EpisodeAdapter.formatProgressText(725_000L, 1420_000L));
+        assertEquals("1:05:10", id.shisen.app.ui.adapter.EpisodeAdapter.formatDurationShort(3910_000L));
+    }
 }

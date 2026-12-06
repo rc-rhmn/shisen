@@ -11,6 +11,8 @@ public class StreamSource implements Serializable {
     public String server = "";
     public boolean isHls = true;
     public String provider = "";
+    /** Tipe audio stream: "sub" (JP + sub), "raw" (JP raw + sub eksternal), atau "dub" (Eng dub). */
+    public String audioType = "sub";
     public java.util.List<SubtitleTrack> subtitles = new java.util.ArrayList<>();
     public Map<String, String> headers = new HashMap<>();
     /** Opsional: peta URL langsung per resolusi ("720p", "480p", "360p") untuk sumber multi-mirror non-ABR. */
