@@ -108,6 +108,7 @@ public class SmartLexicon {
     private static final List<Rule> CASUAL_PRONOUN_RULES = new ArrayList<>();
     private static final List<Rule> CLITIC_RULES = new ArrayList<>();
     private static final List<Rule> EN_PREPROCESS_RULES = new ArrayList<>();
+    private static final List<Rule> MIXED_EN_FILLER_RULES = new ArrayList<>();
 
     static {
         initOvergearedAndGameRules();
@@ -125,6 +126,7 @@ public class SmartLexicon {
         initCasualPronouns();
         initCliticRules();
         initEnPreprocessRules();
+        initMixedEnFillerRules();
     }
 
     private static void initOvergearedAndGameRules() {
@@ -1191,6 +1193,39 @@ public class SmartLexicon {
         EN_PREPROCESS_RULES.add(new Rule("(?i)\\bdomain expansion\\b", "Ryoiki Tenkai"));
     }
 
+    private static void initMixedEnFillerRules() {
+        MIXED_EN_FILLER_RULES.add(new Rule("^\\s*wait a (?:minute|sec|second)[!.]*\\s*$", "Tunggu sebentar!"));
+        MIXED_EN_FILLER_RULES.add(new Rule("^\\s*wait[!.]*\\s*$", "Tunggu!"));
+        MIXED_EN_FILLER_RULES.add(new Rule("(?:^|(?<=[.!?\\n\"'\\-]\\s{0,2}))\\bwait,\\s+", "Tunggu, "));
+        MIXED_EN_FILLER_RULES.add(new Rule("^\\s*i(?:'m| am)\\s+sorry[!.]*\\s*$", "Maafkan aku!"));
+        MIXED_EN_FILLER_RULES.add(new Rule("^\\s*sorry[!.]*\\s*$", "Maaf!"));
+        MIXED_EN_FILLER_RULES.add(new Rule("(?:^|(?<=[.!?\\n\"'\\-]\\s{0,2}))\\bsorry,\\s+", "Maaf, "));
+        MIXED_EN_FILLER_RULES.add(new Rule("(?:^|(?<=[.!?\\n\"'\\-]\\s{0,2}))\\bexcuse me,\\s+", "Permisi, "));
+        MIXED_EN_FILLER_RULES.add(new Rule("(?:^|(?<=[.!?\\n\"'\\-]\\s{0,2}))\\banyway,\\s+", "Ngomong-ngomong, "));
+        MIXED_EN_FILLER_RULES.add(new Rule("(?:^|(?<=[.!?\\n\"'\\-]\\s{0,2}))\\bby the way,\\s+", "Ngomong-ngomong, "));
+        MIXED_EN_FILLER_RULES.add(new Rule("(?:^|(?<=[.!?\\n\"'\\-]\\s{0,2}))\\bactually,\\s+", "Sebenarnya, "));
+        MIXED_EN_FILLER_RULES.add(new Rule("^\\s*seriously\\?+\\s*$", "Serius?"));
+        MIXED_EN_FILLER_RULES.add(new Rule("(?:^|(?<=[.!?\\n\"'\\-]\\s{0,2}))\\bseriously,\\s+", "Seriusan, "));
+        MIXED_EN_FILLER_RULES.add(new Rule("(?:^|(?<=[.!?\\n\"'\\-]\\s{0,2}))\\bplease,\\s+", "Tolong, "));
+        MIXED_EN_FILLER_RULES.add(new Rule("(?:^|(?<=[.!?\\n\"'\\-]\\s{0,2}))\\bof course,\\s+", "Tentu saja, "));
+        MIXED_EN_FILLER_RULES.add(new Rule("^\\s*no way([!?.]*)\\s*$", m -> "Nggak mungkin" + (m.group(1) != null && !m.group(1).isEmpty() ? m.group(1) : "!")));
+        MIXED_EN_FILLER_RULES.add(new Rule("^\\s*thank you([!.]*)\\s*$", m -> "Terima kasih" + (m.group(1) != null ? m.group(1) : "")));
+        MIXED_EN_FILLER_RULES.add(new Rule("^\\s*thanks([!.]*)\\s*$", m -> "Makasih" + (m.group(1) != null ? m.group(1) : "")));
+        MIXED_EN_FILLER_RULES.add(new Rule("^\\s*what\\?+!*\\s*$", "Apa?!"));
+        MIXED_EN_FILLER_RULES.add(new Rule("^\\s*really\\?+\\s*$", "Benarkah?"));
+        MIXED_EN_FILLER_RULES.add(new Rule("^\\s*why\\?+\\s*$", "Kenapa?"));
+        MIXED_EN_FILLER_RULES.add(new Rule("^\\s*let's go[!.]*\\s*$", "Ayo pergi!"));
+    }
+
+    public static String sanitizeMixedEnglishFillers(String text) {
+        if (text == null || text.isEmpty()) return "";
+        String result = text;
+        for (Rule rule : MIXED_EN_FILLER_RULES) {
+            result = applyRulePreservingCase(rule, result);
+        }
+        return result;
+    }
+
     public static String preprocessEnglishForGtx(String text) {
         if (text == null || text.isEmpty()) return "";
         String result = text;
@@ -1211,7 +1246,7 @@ public class SmartLexicon {
 
     public static String sanitizeFansubId(String text, boolean forceFormal) {
         if (text == null || text.isEmpty()) return "";
-        String result = applyUniversalLexicon(text);
+        String result = sanitizeMixedEnglishFillers(applyUniversalLexicon(text));
         boolean isFormal = forceFormal || FORMAL_INDICATORS_RE.matcher(result).find();
         if (!isFormal) {
             for (Rule rule : CASUAL_RULES) {
@@ -1227,8 +1262,8 @@ public class SmartLexicon {
 
     public static String sanitizeGtxPlusId(String text, boolean forceFormal, boolean isRage) {
         if (text == null || text.isEmpty()) return "";
-        // 1. Terapkan istilah universal (anime terms, game titles, Overgeared Satisfy)
-        String result = applyUniversalLexicon(text);
+        // 1. Terapkan istilah universal & bersihkan sisipan interjeksi English
+        String result = sanitizeMixedEnglishFillers(applyUniversalLexicon(text));
 
         // 2. Scene detector: formal vs casual
         boolean isFormal = forceFormal || FORMAL_INDICATORS_RE.matcher(result).find();
@@ -1572,6 +1607,57 @@ public class SmartLexicon {
         } while (m.find());
         m.appendTail(sb);
         return sb.toString();
+    }
+
+    private static final Pattern STRICT_EN_WORD_RE = Pattern.compile(
+            "(?i)\\b(the|is|are|was|were|am|be|been|being|have|has|had|do|does|did|will|would|could|should|can|cannot|can't|don't|doesn't|didn't|won't|isn't|aren't|wasn't|weren't|i'm|you're|he's|she's|it's|we're|they're|i've|you've|we've|they've|i'll|you'll|we'll|they'll|let's|you|your|yours|they|their|them|our|ours|my|mine|his|her|hers|he|she|we|this|that|these|those|what|which|who|whom|whose|where|when|why|how|with|without|from|into|about|because|although|though|however|anyway|actually|seriously|literally|probably|maybe|please|thank|thanks|sorry|wait|excuse|never|always|nothing|something|everything|someone|everyone|anyone|already|still|just|only|really|very|much|more|most|some|any|not|but|and|there|here|going|want|need|know|think)\\b"
+    );
+    private static final Pattern ID_COMMON_WORD_RE = Pattern.compile(
+            "(?i)\\b(yang|dan|di|ke|dari|ini|itu|aku|kamu|kau|saya|anda|dia|mereka|kita|kami|tidak|nggak|gak|tak|udah|sudah|lagi|mau|bisa|akan|bakal|ada|untuk|buat|dengan|sama|kalau|kalo|tapi|karena|jadi|apa|kenapa|gimana|siapa|mana|aja|saja|banget|sekali|kok|sih|lah|deh|ya|kan|juga|masih|cuma|hanya|harus|jangan|ayo|mari|biar|memang|benar|bener|tahu|tau|pikir|bilang|lihat|dengar|tunggu|maaf|tolong|terima|kasih|makasih|apakah|bukan|belum|pernah|semua|seluruh|setiap|punya|milik|paduka|mulia|tuan|nona)\\b"
+    );
+    private static final Pattern PROTECTED_STRIP_RE = buildProtectedStripPattern();
+
+    private static Pattern buildProtectedStripPattern() {
+        List<String> sorted = new ArrayList<>(CORE_PROTECTED_TERMS);
+        sorted.sort(Comparator.comparingInt(String::length).reversed());
+        StringBuilder alt = new StringBuilder();
+        for (String t : sorted) {
+            if (alt.length() > 0) alt.append("|");
+            alt.append(Pattern.quote(t));
+        }
+        return Pattern.compile("(?i)(?<![A-Za-z0-9_])(?:" + alt + ")(?![A-Za-z0-9_])");
+    }
+
+    private static int countRegexMatches(Pattern pat, String input) {
+        if (input == null || input.isEmpty()) return 0;
+        Matcher m = pat.matcher(input);
+        int count = 0;
+        while (m.find()) count++;
+        return count;
+    }
+
+    /** Deteksi cue yang masih belum diterjemahkan atau masih didominasi bahasa Inggris (abaikan istilah RPG/nama). */
+    public static boolean isLikelyUntranslatedEnglish(String srcEn, String candidate) {
+        String cand = candidate != null ? candidate.trim() : "";
+        if (cand.isEmpty()) {
+            return srcEn != null && srcEn.matches(".*[A-Za-z].*");
+        }
+        String strippedCand = PROTECTED_STRIP_RE.matcher(cand).replaceAll(" ").trim();
+        String strippedSrc = srcEn != null ? PROTECTED_STRIP_RE.matcher(srcEn.trim()).replaceAll(" ").trim() : "";
+
+        int candEn = countRegexMatches(STRICT_EN_WORD_RE, strippedCand);
+        int candId = countRegexMatches(ID_COMMON_WORD_RE, strippedCand);
+
+        if (!strippedSrc.isEmpty()) {
+            String normCand = strippedCand.toLowerCase(Locale.US).replaceAll("[^a-z0-9\\s]", "").replaceAll("\\s+", " ").trim();
+            String normSrc = strippedSrc.toLowerCase(Locale.US).replaceAll("[^a-z0-9\\s]", "").replaceAll("\\s+", " ").trim();
+            if (!normSrc.isEmpty() && normCand.equals(normSrc)) {
+                if (countRegexMatches(STRICT_EN_WORD_RE, strippedSrc) >= 1) {
+                    return true;
+                }
+            }
+        }
+        return candEn >= 2 && candEn > candId;
     }
 
     private static String applyRulePreservingCase(Rule rule, String input) {

@@ -264,4 +264,39 @@ public class SmartLexiconTest {
         assertFalse("Game title 'Satisfy' must be masked", masked.contains("Satisfy"));
         assertFalse("Multi-word skill must be masked", masked.contains("Pagma's Swordsmanship"));
     }
+
+    @Test
+    public void testUntranslatedEnglishDetectionAndFillerCleanup() {
+        // Mendeteksi teks English mentah atau gema
+        assertTrue(SmartLexicon.isLikelyUntranslatedEnglish(
+                "What are you doing here?", "What are you doing here?"));
+        assertTrue(SmartLexicon.isLikelyUntranslatedEnglish(
+                "Let's go!", "Let's go!"));
+        assertTrue(SmartLexicon.isLikelyUntranslatedEnglish(
+                "Passive Skill: Pagma's Swordsmanship has been activated.",
+                "Passive Skill: Pagma's Swordsmanship has been activated."));
+        assertTrue(SmartLexicon.isLikelyUntranslatedEnglish(
+                "Wait, are you seriously leaving now?",
+                "Wait, are you seriously leaving now?"));
+
+        // Tidak boleh false-positive pada kalimat Indonesia dengan istilah RPG/nama karakter
+        assertFalse(SmartLexicon.isLikelyUntranslatedEnglish(
+                "Activate Skill: Stun!", "Aktifkan Skill: Stun!"));
+        assertFalse(SmartLexicon.isLikelyUntranslatedEnglish(
+                "Skill: Stun!", "Skill: Stun!"));
+        assertFalse(SmartLexicon.isLikelyUntranslatedEnglish(
+                "Nibutani?", "Nibutani?"));
+        assertFalse(SmartLexicon.isLikelyUntranslatedEnglish(
+                "I am a player in Satisfy.", "Aku pemain di game Satisfy."));
+
+        // Pembersihan interjeksi / code-switching English umum
+        assertEquals("Tunggu, kamu beneran mau pergi sekarang?",
+                SmartLexicon.sanitizeGtxPlusId("Wait, kamu beneran mau pergi sekarang?", false));
+        assertEquals("Maaf, aku nggak bermaksud begitu.",
+                SmartLexicon.sanitizeFansubId("Sorry, aku nggak bermaksud begitu.", false));
+        assertEquals("Ngomong-ngomong, kita harus ke guild dulu.",
+                SmartLexicon.sanitizeFansubId("Anyway, kita harus ke guild dulu.", false));
+        assertEquals("Nggak mungkin!",
+                SmartLexicon.sanitizeFansubId("No way!", false));
+    }
 }

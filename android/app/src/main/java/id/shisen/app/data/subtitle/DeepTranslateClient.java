@@ -38,8 +38,8 @@ public class DeepTranslateClient {
     private static final int BATCH_SIZE = 20;
 
     private static final String PROMPT_PREFIX =
-            "[Petunjuk: Terjemahkan dialog English anime berikut ke bahasa Indonesia fansub santai dan luwes " +
-            "(gunakan aku/kamu, gaya percakapan santai, jangan kaku ala mesin penerjemah). " +
+            "[Petunjuk: Terjemahkan dialog English anime berikut ke 100% bahasa Indonesia fansub santai dan luwes " +
+            "(gunakan aku/kamu, gaya percakapan alami, DILARANG menyisipkan kata/klausa Inggris atau menyalin teks Inggris). " +
             "Pertahankan nomor urut dan format timestamp SRT persis seperti aslinya.]\n\n";
 
     private static final MediaType JSON_MEDIA_TYPE = MediaType.parse("application/json; charset=utf-8");
@@ -82,7 +82,8 @@ public class DeepTranslateClient {
 
             if (!forceRefresh && cacheFile != null && cacheFile.exists() && cacheFile.length() > 0) {
                 List<SubtitleCue> cached = loadFromDiskCache(cacheFile);
-                if (cached != null && !cached.isEmpty() && !AiSubtitleService.containsDominantArabicScript(cached)) {
+                if (cached != null && !cached.isEmpty() && !AiSubtitleService.containsDominantArabicScript(cached)
+                        && !AiSubtitleService.hasExcessiveUntranslatedEnglish(cues, cached)) {
                     List<SubtitleCue> sanitized = finalizeCues(cached);
                     postSuccess(callback, sanitized);
                     return;
@@ -97,7 +98,8 @@ public class DeepTranslateClient {
                 if (isCancelled != null && isCancelled.getAsBoolean()) return;
                 if (translated != null && !translated.isEmpty()) {
                     List<SubtitleCue> finalized = finalizeCues(translated);
-                    if (cacheFile != null && !AiSubtitleService.containsDominantArabicScript(finalized)) {
+                    if (cacheFile != null && !AiSubtitleService.containsDominantArabicScript(finalized)
+                            && !AiSubtitleService.hasExcessiveUntranslatedEnglish(cues, finalized)) {
                         saveToDiskCache(cacheFile, finalized);
                     }
                     postSuccess(callback, finalized);
@@ -180,7 +182,19 @@ public class DeepTranslateClient {
                 throw new IOException("Empty translation output");
             }
 
-            return parseSrtTranslation(batch, translationText);
+            List<SubtitleCue> parsedBatch = parseSrtTranslation(batch, translationText);
+            if (parsedBatch != null) {
+                int untranslated = 0;
+                for (int i = 0; i < batch.size(); i++) {
+                    if (SmartLexicon.isLikelyUntranslatedEnglish(batch.get(i).text, parsedBatch.get(i).text)) {
+                        untranslated++;
+                    }
+                }
+                if (!batch.isEmpty() && (untranslated * 100 / batch.size()) > 50) {
+                    throw new IOException("DeepTranslate mengembalikan teks bahasa Inggris tanpa terjemahan");
+                }
+            }
+            return parsedBatch;
         }
     }
 
@@ -231,13 +245,7 @@ public class DeepTranslateClient {
     private static List<SubtitleCue> finalizeCues(List<SubtitleCue> cues) {
         List<SubtitleCue> sanitized = SmartLexicon.sanitizeAdsAndWatermarks(cues);
         if (sanitized.isEmpty()) sanitized = cues;
-
-        List<SubtitleCue> out = new ArrayList<>(sanitized.size());
-        for (SubtitleCue c : sanitized) {
-            String polished = SmartLexicon.applyUniversalLexicon(c.text);
-            out.add(new SubtitleCue(c.startMs, c.endMs, polished));
-        }
-        return out;
+        return SmartLexicon.sanitizeCuesWithContext(sanitized, "fansub", 3, 15.0);
     }
 
     private static String formatSrtTime(long ms) {
@@ -260,13 +268,13 @@ public class DeepTranslateClient {
             if (sourceUrl != null) md.update(sourceUrl.getBytes(StandardCharsets.UTF_8));
             md.update(String.valueOf(cues.size()).getBytes(StandardCharsets.UTF_8));
             byte[] digest = md.digest();
-            StringBuilder sb = new StringBuilder("deeptranslate_");
+            StringBuilder sb = new StringBuilder("deeptranslate_v2_");
             for (byte b : digest) {
                 sb.append(String.format("%02x", b));
             }
             return sb.toString();
         } catch (Exception e) {
-            return "deeptranslate_" + (sourceUrl != null ? sourceUrl.hashCode() : cues.size());
+            return "deeptranslate_v2_" + (sourceUrl != null ? sourceUrl.hashCode() : cues.size());
         }
     }
 

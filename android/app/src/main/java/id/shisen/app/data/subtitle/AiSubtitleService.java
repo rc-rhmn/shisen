@@ -456,13 +456,14 @@ WAJIB keluarkan terjemahan untuk SEMUA baris input — JANGAN pernah menyalin ka
   5. Monolog Batin / Narasi / Flashback: mengalir reflektif ("aku", "rupanya...", tanpa partikel obrolan berlebihan).
   6. Notifikasi Game / UI ([...] / Skill / Quest / Sign / Lirik ♪): ringkas bergaya antarmuka RPG ("aktif!", "diperoleh!", "target terkena Stun") atau puitis untuk lirik.
 - Tulis seperti percakapan lisan fansub Indonesia nyata, BUKAN terjemahan harfiah/pasif Google Translate.
+- 100% BAHASA INDONESIA MURNI: DILARANG mencampur kata/frasa Inggris kasual ("Wait", "Sorry", "Please", "Thanks", "Anyway", "Actually", "Literally", "Seriously", "No way", "Of course", "By the way", "Right?", "Make sense", "Because", "Maybe") dan DILARANG menyisakan klausa/kalimat Inggris yang belum diterjemahkan.
 - Hindari frasa mesin kaku: "Apakah Anda berpikir...", "Apakah menurut kamu...", "Ini adalah...", "telah diaktifkan", "seseorang akan segera datang menyelamatkan kita", "di luar jangkauannya". Ubah menjadi dialog alami: "Kau pikir aku mau...", "Skill X aktif!", "Bentar lagi pasti ada yang nyelamatin kita!", "Dia bukan tandingan kita".
 - Gunakan tanda hubung alami pada kata ganti untuk istilah asing ("cooldown-ku", "party-mu", "guild-ku", "HP-ku", BUKAN "Cooldown aku" atau "Partymu").
 - DILARANG memakai kosakata Melayu ("awak", "kerana", "ialah", "sahaja", "tak", "tengok", "pula", "jangan risau", "pelik", "comel").
 - Jangan pernah menulis label analisis adegan ke output.
 
 [ANIME & RPG TERMINOLOGY]
-- Pertahankan istilah game/RPG/anime yang ikonik namun rangkai luwes dalam tata bahasa Indonesia: Skill, Passive Skill, Active Skill, Ultimate Skill, Stun, Buff, Debuff, Cooldown, Crit, DPS, Tank, Healer, Party, Guild, Dungeon, Quest, Boss, HP, MP, EXP, Level Up, Craft, Enchant, Satisfy, Overgeared, Chakra, Jutsu, Ryoiki Tenkai.
+- HANYA pertahankan istilah game/RPG jika kalimatnya memang berlatar game/sistem: Skill, Passive Skill, Active Skill, Ultimate Skill, Stun, Buff, Debuff, Cooldown, Crit, DPS, Tank, Healer, Party, Guild, Dungeon, Quest, Boss, HP, MP, EXP, Level Up, Craft, Enchant, Satisfy, Overgeared, Chakra, Jutsu, Ryoiki Tenkai. Di luar konteks game/RPG, kata umum Inggris ("party", "boss", "skill", "level") WAJIB diterjemahkan ke bahasa Indonesia.
 - Contoh WAJIB: "Skill: Stun" TETAP "Skill: Stun" (BUKAN "Keahlian: Setrum/Memukau"). "Satisfy" TETAP "Satisfy" (BUKAN "Memuaskan/Puaskan").
 - Pertahankan nama karakter, honorifik (-san, -kun, -chan, -sama, Senpai, Sensei), gagap ("A-Apa?!"), dan token <br>.
 
@@ -471,12 +472,12 @@ Input:
 1|Activate Skill: Stun! || Aktifkan Keahlian: Setrum!
 2|Passive Skill: Legendary Blacksmith's Patience has been activated. || Passive Skill: Kesabaran Pandai Besi Legendaris telah diaktifkan.
 3|Give me a break! Do you think I would join your Party? || Yang benar saja! Apakah menurut kamu saya akan bergabung dengan Partai Anda?
-4|Your Majesty, the vanguard knights are ready. || Yang Mulia, para ksatria garda depan sudah siap.
+4|Wait, are you seriously leaving now? || Wait, kamu beneran mau pergi sekarang?
 Output:
 1|Aktifkan Skill: Stun!
 2|Passive Skill: Legendary Blacksmith's Patience aktif!
 3|Yang bener aja! Memangnya aku bakal gabung ke party-mu?
-4|Yang Mulia, pasukan ksatria garda depan sudah bersiap.
+4|Tunggu, kamu beneran mau pergi sekarang?
 
 [OUTPUT FORMAT]
 - Keluarkan SATU baris per input persis berformat: N|teks_indonesia_final untuk SEMUA nomor input N.
@@ -855,13 +856,14 @@ Output:
                     try {
                         String jsonStr = readFile(cacheFile);
                         List<SubtitleCue> cachedCues = deserializeCues(jsonStr);
-                        if (!cachedCues.isEmpty() && !containsDominantArabicScript(cachedCues)) {
+                        if (!cachedCues.isEmpty() && !containsDominantArabicScript(cachedCues)
+                                && !hasExcessiveUntranslatedEnglish(cues, cachedCues)) {
                             if (callback != null && (isCancelled == null || !isCancelled.getAsBoolean())) {
                                 callback.onSuccess(cachedCues);
                             }
                             return;
-                        } else if (containsDominantArabicScript(cachedCues)) {
-                            // Hapus cache korup berbahasa Arab dari versi sebelumnya
+                        } else if (!cachedCues.isEmpty()) {
+                            // Hapus cache korup (Arab atau masih tercampur banyak English)
                             cacheFile.delete();
                         }
                     } catch (Exception ignored) {}
@@ -897,12 +899,18 @@ Output:
                         // Jika batch gagal, batchResults akan kosong dan ditangani oleh hybrid GTX
                     }
 
-                    // Hybrid GTX fallback untuk cue yang tidak ada di respon LLM
+                    // Hybrid GTX fallback untuk cue yang kosong atau masih berupa gema bahasa Inggris
                     List<SubtitleCue> missingCues = new ArrayList<>();
                     List<Integer> missingIndices = new ArrayList<>();
                     for (int i = 0; i < batchCues.size(); i++) {
                         int cueId = i + 1;
-                        if (!batchResults.containsKey(cueId) || batchResults.get(cueId).trim().isEmpty()) {
+                        String cand = batchResults.get(cueId);
+                        if (cand != null) {
+                            cand = stripTrailingSourceEcho(cand, prepLine(batchCues.get(i).text));
+                            batchResults.put(cueId, cand);
+                        }
+                        if (cand == null || cand.trim().isEmpty()
+                                || SmartLexicon.isLikelyUntranslatedEnglish(batchCues.get(i).text, cand)) {
                             missingCues.add(batchCues.get(i));
                             missingIndices.add(cueId);
                         }
@@ -913,15 +921,20 @@ Output:
                             List<String> gtxTexts = GtxTranslator.translateBatchSync(context, missingCues);
                             for (int m = 0; m < missingIndices.size(); m++) {
                                 int cueId = missingIndices.get(m);
-                                if (m < gtxTexts.size() && !gtxTexts.get(m).isEmpty()) {
-                                    batchResults.put(cueId, gtxTexts.get(m));
-                                } else {
-                                    batchResults.put(cueId, missingCues.get(m).text);
+                                String gtxVal = (m < gtxTexts.size()) ? gtxTexts.get(m) : "";
+                                if (gtxVal != null && !gtxVal.trim().isEmpty()
+                                        && !SmartLexicon.isLikelyUntranslatedEnglish(missingCues.get(m).text, gtxVal)) {
+                                    batchResults.put(cueId, gtxVal);
+                                } else if (!batchResults.containsKey(cueId) || batchResults.get(cueId) == null || batchResults.get(cueId).trim().isEmpty()) {
+                                    batchResults.put(cueId, !gtxVal.trim().isEmpty() ? gtxVal : missingCues.get(m).text);
                                 }
                             }
                         } catch (Exception e) {
                             for (int m = 0; m < missingIndices.size(); m++) {
-                                batchResults.put(missingIndices.get(m), missingCues.get(m).text);
+                                int cueId = missingIndices.get(m);
+                                if (!batchResults.containsKey(cueId) || batchResults.get(cueId) == null || batchResults.get(cueId).trim().isEmpty()) {
+                                    batchResults.put(cueId, missingCues.get(m).text);
+                                }
                             }
                         }
                     }
@@ -934,7 +947,7 @@ Output:
                         if (text == null || text.trim().isEmpty()) {
                             text = orig.text;
                         }
-                        String sanitized = SmartLexicon.applyUniversalLexicon(text);
+                        String sanitized = SmartLexicon.sanitizeFansubId(text, false);
                         translatedAll.add(new SubtitleCue(orig.startMs, orig.endMs, sanitized));
                     }
 
@@ -950,8 +963,9 @@ Output:
                     return;
                 }
 
-                // 3. Simpan ke Cache Disk HANYA jika bukan kontaminasi bahasa Arab saat target Bahasa Indonesia
-                if (cacheFile != null && !containsDominantArabicScript(translatedAll)) {
+                // 3. Simpan ke Cache Disk HANYA jika bersih dari kontaminasi Arab maupun English berlebih
+                if (cacheFile != null && !containsDominantArabicScript(translatedAll)
+                        && !hasExcessiveUntranslatedEnglish(cues, translatedAll)) {
                     try {
                         writeFile(cacheFile, serializeCues(translatedAll));
                     } catch (Exception ignored) {}
@@ -1152,7 +1166,7 @@ Output:
         File cacheDir = new File(context.getCacheDir(), "sub_cache");
         if (!cacheDir.exists()) cacheDir.mkdirs();
         String promptHash = sha1(customPrompt != null ? customPrompt.trim() : "");
-        String cacheKey = sha1(sourceIdentifier + "|" + effectiveModel + "|" + promptHash + "_instant_ai_id_v6");
+        String cacheKey = sha1(sourceIdentifier + "|" + effectiveModel + "|" + promptHash + "_instant_ai_id_v7");
         return new File(cacheDir, cacheKey + ".json");
     }
 
@@ -1346,12 +1360,13 @@ Output:
                 if (!forceRefresh && cacheFile != null && cacheFile.exists() && cacheFile.length() > 0) {
                     try {
                         List<SubtitleCue> cached = deserializeCues(readFile(cacheFile));
-                        if (cached.size() == enCues.size() && !containsDominantArabicScript(cached)) {
+                        if (cached.size() == enCues.size() && !containsDominantArabicScript(cached)
+                                && !hasExcessiveUntranslatedEnglish(enCues, cached)) {
                             if (callback != null && (isCancelled == null || !isCancelled.getAsBoolean())) {
                                 callback.onSuccess(cached);
                             }
                             return;
-                        } else if (containsDominantArabicScript(cached)) {
+                        } else if (!cached.isEmpty()) {
                             cacheFile.delete();
                         }
                     } catch (Exception ignored) {}
@@ -1419,30 +1434,61 @@ Output:
                                 contextLines.add(prepLine(enCues.get(c).text) + " -> " + prepLine(draftCues.get(c).text));
                             }
 
+                            List<Integer> remainingIds = new ArrayList<>(pendingIds);
+                            boolean acceptedAnyInBatch = false;
                             int maxAttempts = Math.max(2, modelChain.size());
-                            for (int attempt = 0; attempt < maxAttempts; attempt++) {
+                            for (int attempt = 0; attempt < maxAttempts && !remainingIds.isEmpty(); attempt++) {
                                 if (isCancelled != null && isCancelled.getAsBoolean()) return null;
                                 int tryIdx = activeModelIdx.get() % modelChain.size();
                                 String tryModel = modelChain.get(tryIdx);
                                 try {
                                     String respContent = callTlcCompletion(
                                             tlcClient, endpointUrl, provider, activeKey, tryModel,
-                                            tlcPrompt, contextLines, enCues, draftCues, lo, pendingIds);
+                                            tlcPrompt, contextLines, enCues, draftCues, lo, remainingIds);
                                     Map<Integer, String> parsed = parseIdLines(respContent, hi - lo);
                                     if (!parsed.isEmpty()) {
-                                        for (Map.Entry<Integer, String> entry : parsed.entrySet()) {
-                                            int globalIdx = lo + entry.getKey() - 1;
-                                            if (globalIdx >= lo && globalIdx < hi) {
-                                                SubtitleCue orig = workingCues.get(globalIdx);
-                                                workingCues.set(globalIdx, new SubtitleCue(orig.startMs, orig.endMs, entry.getValue()));
-                                                refinedCount.incrementAndGet();
+                                        List<Integer> nextRemaining = new ArrayList<>();
+                                        for (int id : remainingIds) {
+                                            int globalIdx = lo + id - 1;
+                                            String enTxt = enCues.get(globalIdx).text;
+                                            String rawVal = parsed.get(id);
+                                            if (rawVal != null) {
+                                                String cleanedVal = stripTrailingSourceEcho(rawVal, prepLine(enTxt));
+                                                if (!SmartLexicon.isLikelyUntranslatedEnglish(enTxt, cleanedVal)) {
+                                                    SubtitleCue orig = workingCues.get(globalIdx);
+                                                    workingCues.set(globalIdx, new SubtitleCue(orig.startMs, orig.endMs, cleanedVal));
+                                                    refinedCount.incrementAndGet();
+                                                    acceptedAnyInBatch = true;
+                                                } else if (SmartLexicon.isLikelyUntranslatedEnglish(enTxt, workingCues.get(globalIdx).text)) {
+                                                    nextRemaining.add(id);
+                                                }
+                                            } else if (SmartLexicon.isLikelyUntranslatedEnglish(enTxt, workingCues.get(globalIdx).text)) {
+                                                nextRemaining.add(id);
                                             }
                                         }
-                                        okOrNoopBatches.incrementAndGet();
-                                        break;
+                                        remainingIds = nextRemaining;
+                                        if (remainingIds.isEmpty()) {
+                                            okOrNoopBatches.incrementAndGet();
+                                            break;
+                                        }
+                                        lastError[0] = tryModel + ": sebagian baris masih bahasa Inggris";
+                                        activeModelIdx.compareAndSet(tryIdx, (tryIdx + 1) % modelChain.size());
                                     } else if (isTlcNoopOk(respContent)) {
-                                        okOrNoopBatches.incrementAndGet();
-                                        break;
+                                        List<Integer> stillEnglish = new ArrayList<>();
+                                        for (int id : remainingIds) {
+                                            int globalIdx = lo + id - 1;
+                                            if (SmartLexicon.isLikelyUntranslatedEnglish(
+                                                    enCues.get(globalIdx).text, workingCues.get(globalIdx).text)) {
+                                                stillEnglish.add(id);
+                                            }
+                                        }
+                                        remainingIds = stillEnglish;
+                                        if (remainingIds.isEmpty()) {
+                                            okOrNoopBatches.incrementAndGet();
+                                            break;
+                                        }
+                                        lastError[0] = tryModel + ": respon 0|OK ditolak karena masih ada baris Inggris";
+                                        activeModelIdx.compareAndSet(tryIdx, (tryIdx + 1) % modelChain.size());
                                     } else {
                                         lastError[0] = tryModel + ": respon kosong / format tidak sesuai";
                                         activeModelIdx.compareAndSet(tryIdx, (tryIdx + 1) % modelChain.size());
@@ -1460,6 +1506,38 @@ Output:
                                     }
                                     activeModelIdx.compareAndSet(tryIdx, (tryIdx + 1) % modelChain.size());
                                 }
+                            }
+
+                            // Fallback GTX terarah jika masih ada cue Inggris yang lolos seluruh percobaan LLM
+                            if (!remainingIds.isEmpty()) {
+                                List<Integer> stuckGlobalIndices = new ArrayList<>();
+                                List<SubtitleCue> stuckEnCues = new ArrayList<>();
+                                for (int id : remainingIds) {
+                                    int globalIdx = lo + id - 1;
+                                    if (SmartLexicon.isLikelyUntranslatedEnglish(
+                                            enCues.get(globalIdx).text, workingCues.get(globalIdx).text)) {
+                                        stuckGlobalIndices.add(globalIdx);
+                                        stuckEnCues.add(enCues.get(globalIdx));
+                                    }
+                                }
+                                if (!stuckEnCues.isEmpty()) {
+                                    try {
+                                        List<String> gtxFixed = GtxTranslator.translateBatchSync(context, stuckEnCues);
+                                        for (int k = 0; k < stuckGlobalIndices.size() && k < gtxFixed.size(); k++) {
+                                            int gIdx = stuckGlobalIndices.get(k);
+                                            String fixed = gtxFixed.get(k);
+                                            if (fixed != null && !fixed.trim().isEmpty()
+                                                    && !SmartLexicon.isLikelyUntranslatedEnglish(enCues.get(gIdx).text, fixed)) {
+                                                SubtitleCue orig = workingCues.get(gIdx);
+                                                workingCues.set(gIdx, new SubtitleCue(orig.startMs, orig.endMs, fixed));
+                                                acceptedAnyInBatch = true;
+                                            }
+                                        }
+                                    } catch (Exception ignored) {}
+                                }
+                            }
+                            if (!remainingIds.isEmpty() && acceptedAnyInBatch) {
+                                okOrNoopBatches.incrementAndGet();
                             }
                         }
 
@@ -1492,7 +1570,8 @@ Output:
                     snapshot = new ArrayList<>(workingCues);
                 }
                 List<SubtitleCue> finalCues = SmartLexicon.sanitizeCuesWithContext(snapshot, "fansub", 3, 15.0);
-                if (cacheFile != null && okOrNoopBatches.get() > 0 && !containsDominantArabicScript(finalCues)) {
+                if (cacheFile != null && okOrNoopBatches.get() > 0 && !containsDominantArabicScript(finalCues)
+                        && !hasExcessiveUntranslatedEnglish(enCues, finalCues)) {
                     try {
                         writeFile(cacheFile, serializeCues(finalCues));
                     } catch (Exception ignored) {}
@@ -1533,10 +1612,15 @@ Output:
                 .append("WAJIB keluarkan semua baris N|teks_final sesuai makna English, JANGAN ikuti kalimat kaku draf GTX:\n");
         for (int id : pendingIds) {
             int globalIdx = lo + id - 1;
+            String enLine = prepLine(enCues.get(globalIdx).text);
+            String draftLine = prepLine(draftCues.get(globalIdx).text);
+            String shownDraft = SmartLexicon.isLikelyUntranslatedEnglish(enCues.get(globalIdx).text, draftCues.get(globalIdx).text)
+                    ? "[BELUM DITERJEMAHKAN]"
+                    : draftLine;
             userBody.append(id).append("|")
-                    .append(prepLine(enCues.get(globalIdx).text))
+                    .append(enLine)
                     .append(" || ")
-                    .append(prepLine(draftCues.get(globalIdx).text))
+                    .append(shownDraft)
                     .append("\n");
         }
 
@@ -1676,6 +1760,34 @@ Output:
         if (totalCharCount == 0) return false;
         // Jika lebih dari 20% karakter non-whitespace adalah aksara Arab, anggap terkontaminasi teks Arab
         return (arabicCharCount * 100 / totalCharCount) >= 20;
+    }
+
+    static boolean hasExcessiveUntranslatedEnglish(List<SubtitleCue> srcCues, List<SubtitleCue> outCues) {
+        if (srcCues == null || outCues == null || srcCues.isEmpty()) return false;
+        int limit = Math.min(srcCues.size(), outCues.size());
+        int untranslated = 0;
+        for (int i = 0; i < limit; i++) {
+            if (SmartLexicon.isLikelyUntranslatedEnglish(srcCues.get(i).text, outCues.get(i).text)) {
+                untranslated++;
+            }
+        }
+        return (untranslated * 100 / Math.max(1, limit)) > 25;
+    }
+
+    static String stripTrailingSourceEcho(String translated, String srcLine) {
+        if (translated == null || srcLine == null || srcLine.isEmpty()) return translated != null ? translated : "";
+        String t = translated.trim();
+        if (t.endsWith(")")) {
+            int openIdx = t.lastIndexOf('(');
+            if (openIdx > 0) {
+                String inner = t.substring(openIdx + 1, t.length() - 1).trim();
+                if (inner.equalsIgnoreCase(srcLine.trim()) || SmartLexicon.isLikelyUntranslatedEnglish(srcLine, inner)) {
+                    String prefix = t.substring(0, openIdx).trim();
+                    if (!prefix.isEmpty()) return prefix;
+                }
+            }
+        }
+        return t;
     }
 
     public static String prepLine(String text) {

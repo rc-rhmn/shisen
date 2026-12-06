@@ -563,4 +563,66 @@ public class AiSubtitleServiceTest {
         assertTrue(reqBody.contains("Overgeared"));
         assertTrue(reqBody.contains("Blacksmith's Rage"));
     }
+
+    @Test
+    public void testRefineWithTlcRejectsEnglishEchoAndRetriesUntranslatedCues() throws Exception {
+        AiSubtitleService.clearModelCooldowns();
+        // 1) Model pertama membalas 0|OK walau draf masih bahasa Inggris mentah -> wajib ditolak & retry!
+        server.enqueue(new MockResponse().setResponseCode(200)
+                .setHeader("Content-Type", "application/json")
+                .setBody("{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"0|OK\"}}]}"));
+        // 2) Model ke-2 mengembalikan baris 1 dengan gema English di kurung & baris 2 berupa gema English -> baris 2 wajib di-retry lagi!
+        server.enqueue(new MockResponse().setResponseCode(200)
+                .setHeader("Content-Type", "application/json")
+                .setBody("{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"1|Aku sudah siap! (I am ready!)\\n2|Wait, don't leave yet!\"}}]}"));
+        // 3) Percobaan ke-3 hanya meminta sisa baris 2 dan berhasil menerjemahkan ke Indonesia
+        server.enqueue(new MockResponse().setResponseCode(200)
+                .setHeader("Content-Type", "application/json")
+                .setBody("{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"2|Jangan pergi dulu!\"}}]}"));
+
+        java.util.List<SubtitleCue> en = java.util.Arrays.asList(
+                new SubtitleCue(0, 2000, "I am ready!"),
+                new SubtitleCue(2000, 4000, "Wait, don't leave yet!")
+        );
+        // Kedua draf GTX gagal dan masih berupa English mentah
+        java.util.List<SubtitleCue> draft = java.util.Arrays.asList(
+                new SubtitleCue(0, 2000, "I am ready!"),
+                new SubtitleCue(2000, 4000, "Wait, don't leave yet!")
+        );
+
+        java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+        final java.util.List<SubtitleCue>[] out = new java.util.List[1];
+        final String[] errOut = new String[1];
+
+        service.refineWithTlcAsync(null, "test-ep-anti-en", en, draft, null, "gemini-3.1-flash-lite", "AIzaSyTestKey", true, null,
+                new AiSubtitleService.TranslateCuesCallback() {
+                    @Override public void onProgress(int progress, int total) {}
+                    @Override public void onSuccess(java.util.List<SubtitleCue> cues) {
+                        out[0] = cues;
+                        latch.countDown();
+                    }
+                    @Override public void onError(String error) {
+                        errOut[0] = error;
+                        latch.countDown();
+                    }
+                });
+
+        assertTrue(latch.await(10, java.util.concurrent.TimeUnit.SECONDS));
+        assertNull("Expected no error, got: " + errOut[0], errOut[0]);
+        assertNotNull(out[0]);
+        assertEquals(2, out[0].size());
+        assertEquals("Aku sudah siap!", out[0].get(0).text);
+        assertEquals("Jangan pergi dulu!", out[0].get(1).text);
+
+        RecordedRequest req1 = server.takeRequest();
+        String body1 = req1.getBody().readUtf8();
+        assertTrue("Untranslated English draft must be marked [BELUM DITERJEMAHKAN]",
+                body1.contains("2|Wait, don't leave yet! || [BELUM DITERJEMAHKAN]"));
+        server.takeRequest();
+        RecordedRequest req3 = server.takeRequest();
+        String body3 = req3.getBody().readUtf8();
+        assertFalse("Already-refined line 1 must not be re-sent on retry", body3.contains("1|I am ready!"));
+        assertTrue("Untranslated line 2 must be retried", body3.contains("2|Wait, don't leave yet!"));
+        AiSubtitleService.clearModelCooldowns();
+    }
 }

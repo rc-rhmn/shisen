@@ -2,6 +2,15 @@
 
 Semua perubahan pada Menatap didokumentasikan di berkas ini mengikuti kaidah [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.2.7] - 2026-12-06
+
+### Diperbaiki
+- **Instant AI Subtitle Anti-Campur Bahasa Inggris (`SmartLexicon.java`, `GtxTranslator.java`, `AiSubtitleService.java`, `DeepTranslateClient.java`):**
+  - Menambahkan detektor bersama `SmartLexicon.isLikelyUntranslatedEnglish()` dan aturan pembersihan interjeksi English kasual (`sanitizeMixedEnglishFillers()`) di `sanitizeFansubId()` dan `sanitizeGtxPlusId()` tanpa mengganggu istilah game/RPG terlindungi.
+  - Memperbaiki `GtxTranslator.translateBatch()` dengan retry sub-chunk (`5` cue) pada endpoint cadangan saat tag `<p id="N">` parsial terlewat atau masih English, validasi kualitas cache (`<=35%`), serta bump cache ke `_gtx_id_v5`.
+  - Memperketat `EMBEDDED_INSTANT_AI_PROMPT_ID` terhadap *code-switching* English, menandai draf English sebagai `[BELUM DITERJEMAHKAN]`, menolak gema English maupun `0|OK` palsu di `refineWithTlcAsync()`, me-retry sisa cue English + fallback ke `GtxTranslator.translateBatchSync()`, dan bump cache ke `_instant_ai_id_v7`.
+  - Memperketat `DeepTranslateClient` (prompt murni Indonesia, tolak batch >50% English, sanitasi `fansub` penuh, dan bump cache `deeptranslate_v2_`).
+
 ## [1.2.6] - 2026-12-06
 
 ### Diperbaiki
