@@ -407,6 +407,7 @@ public class EpisodeDownloadManager {
                         .build();
                 DefaultTrackSelector.Parameters params = new DefaultTrackSelector.Parameters.Builder(appContext)
                         .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                        .setPreferredAudioLanguages("ja", "jpn", "jp")
                         .setForceHighestSupportedBitrate(true)
                         .build();
 
@@ -482,6 +483,8 @@ public class EpisodeDownloadManager {
             int bestScore = -1;
             TrackGroup firstAudioGroup = null;
             int firstAudioIndex = -1;
+            TrackGroup jpAudioGroup = null;
+            int jpAudioIndex = -1;
 
             for (int g = 0; g < groups.length; g++) {
                 TrackGroup tg = groups.get(g);
@@ -494,9 +497,16 @@ public class EpisodeDownloadManager {
                             bestVideoGroup = tg;
                             bestVideoIndex = t;
                         }
-                    } else if (firstAudioGroup == null && MimeTypes.isAudio(f.sampleMimeType)) {
-                        firstAudioGroup = tg;
-                        firstAudioIndex = t;
+                    } else if (MimeTypes.isAudio(f.sampleMimeType)) {
+                        if (firstAudioGroup == null) {
+                            firstAudioGroup = tg;
+                            firstAudioIndex = t;
+                        }
+                        if (jpAudioGroup == null
+                                && id.shisen.app.data.service.StreamResolver.isJapaneseAudioTrack(f.language, f.label)) {
+                            jpAudioGroup = tg;
+                            jpAudioIndex = t;
+                        }
                     }
                 }
             }
@@ -504,9 +514,12 @@ public class EpisodeDownloadManager {
             if (bestVideoGroup != null) {
                 DefaultTrackSelector.Parameters.Builder b = baseParams.buildUpon()
                         .clearOverrides()
+                        .setPreferredAudioLanguages("ja", "jpn", "jp")
                         .addOverride(new TrackSelectionOverride(bestVideoGroup, bestVideoIndex));
-                if (firstAudioGroup != null) {
-                    b.addOverride(new TrackSelectionOverride(firstAudioGroup, firstAudioIndex));
+                TrackGroup chosenAudioGroup = jpAudioGroup != null ? jpAudioGroup : firstAudioGroup;
+                int chosenAudioIndex = jpAudioGroup != null ? jpAudioIndex : firstAudioIndex;
+                if (chosenAudioGroup != null) {
+                    b.addOverride(new TrackSelectionOverride(chosenAudioGroup, chosenAudioIndex));
                 }
                 helper.replaceTrackSelections(p, b.build());
             }

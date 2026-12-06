@@ -1005,6 +1005,11 @@ public class PlayerActivity extends AppCompatActivity {
                 .setAudioAttributes(audioAttributes, true)
                 .setHandleAudioBecomingNoisy(true)
                 .build();
+        player.setTrackSelectionParameters(
+                player.getTrackSelectionParameters().buildUpon()
+                        .setPreferredAudioLanguages("ja", "jpn", "jp")
+                        .build()
+        );
         player.setVideoScalingMode(C.VIDEO_SCALING_MODE_SCALE_TO_FIT);
 
         // Fase 2.1: Jika pemutaran dilanjutkan dari notifikasi saat layar mati,
@@ -1184,6 +1189,7 @@ public class PlayerActivity extends AppCompatActivity {
 
             @Override
             public void onTracksChanged(@NonNull androidx.media3.common.Tracks tracks) {
+                preferJapaneseAudioTrack(tracks);
                 String savedQuality = getSharedPreferences("menatap_player_prefs", Context.MODE_PRIVATE)
                         .getString("pref_quality", "auto");
                 if (PlayerKeys.isTv()) {
@@ -2364,6 +2370,12 @@ public class PlayerActivity extends AppCompatActivity {
 
         MediaItem mediaItem = mediaItemBuilder.build();
         lastAppliedQualityKey = "";
+        player.setTrackSelectionParameters(
+                player.getTrackSelectionParameters().buildUpon()
+                        .clearOverridesOfType(androidx.media3.common.C.TRACK_TYPE_AUDIO)
+                        .setPreferredAudioLanguages("ja", "jpn", "jp")
+                        .build()
+        );
         player.setMediaSource(msFactory.createMediaSource(mediaItem));
         player.setPlaybackParameters(new PlaybackParameters(currentSpeed));
         player.prepare();
@@ -2845,6 +2857,7 @@ public class PlayerActivity extends AppCompatActivity {
 
         androidx.media3.common.TrackSelectionParameters.Builder builder =
                 player.getTrackSelectionParameters().buildUpon()
+                        .setPreferredAudioLanguages("ja", "jpn", "jp")
                         .clearOverridesOfType(androidx.media3.common.C.TRACK_TYPE_VIDEO)
                         .clearVideoSizeConstraints();
 
@@ -2923,6 +2936,7 @@ public class PlayerActivity extends AppCompatActivity {
 
         androidx.media3.common.TrackSelectionParameters.Builder builder =
                 player.getTrackSelectionParameters().buildUpon()
+                        .setPreferredAudioLanguages("ja", "jpn", "jp")
                         .clearOverridesOfType(androidx.media3.common.C.TRACK_TYPE_VIDEO)
                         .clearVideoSizeConstraints();
 
@@ -2990,6 +3004,42 @@ public class PlayerActivity extends AppCompatActivity {
         if (playerView != null) {
             playerView.setResizeMode(currentResizeMode);
             playerView.post(playerView::requestLayout);
+        }
+    }
+
+    /** Memaksa ExoPlayer beralih ke track audio Jepang jika stream/kontainer menyediakan audio multi-bahasa. */
+    private void preferJapaneseAudioTrack(androidx.media3.common.Tracks tracks) {
+        if (player == null || tracks == null) return;
+        androidx.media3.common.TrackGroup jpGroup = null;
+        int jpIndex = -1;
+        boolean hasAnySelectedAudio = false;
+        boolean alreadySelectedJp = false;
+
+        for (androidx.media3.common.Tracks.Group group : tracks.getGroups()) {
+            if (group.getType() != androidx.media3.common.C.TRACK_TYPE_AUDIO) continue;
+            androidx.media3.common.TrackGroup tg = group.getMediaTrackGroup();
+            for (int i = 0; i < tg.length; i++) {
+                if (!group.isTrackSupported(i)) continue;
+                androidx.media3.common.Format fmt = tg.getFormat(i);
+                boolean isJp = StreamResolver.isJapaneseAudioTrack(fmt.language, fmt.label);
+                if (group.isTrackSelected(i)) {
+                    hasAnySelectedAudio = true;
+                    if (isJp) alreadySelectedJp = true;
+                }
+                if (isJp && jpGroup == null) {
+                    jpGroup = tg;
+                    jpIndex = i;
+                }
+            }
+        }
+        if (jpGroup != null && (!alreadySelectedJp || !hasAnySelectedAudio)) {
+            player.setTrackSelectionParameters(
+                    player.getTrackSelectionParameters().buildUpon()
+                            .clearOverridesOfType(androidx.media3.common.C.TRACK_TYPE_AUDIO)
+                            .setPreferredAudioLanguages("ja", "jpn", "jp")
+                            .addOverride(new androidx.media3.common.TrackSelectionOverride(jpGroup, jpIndex))
+                            .build()
+            );
         }
     }
 
