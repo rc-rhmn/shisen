@@ -45,11 +45,11 @@ public class AppUpdateManagerTest {
 
     @Test
     public void testSingleRepoOwnerAndConsistentConstants() {
-        assertEquals("asfaraguest", AppUpdateManager.GITHUB_OWNER);
+        assertEquals("rc-rhmn", AppUpdateManager.GITHUB_OWNER);
         assertEquals("shisen", AppUpdateManager.GITHUB_REPO);
-        assertTrue(AppUpdateManager.GITHUB_RELEASES_URL.contains("asfaraguest/shisen"));
-        assertTrue(AppUpdateManager.GITHUB_API_LATEST_RELEASE.contains("asfaraguest/shisen"));
-        assertTrue(AppUpdateManager.GITHUB_API_RELEASES.contains("asfaraguest/shisen"));
+        assertTrue(AppUpdateManager.GITHUB_RELEASES_URL.contains("rc-rhmn/shisen"));
+        assertTrue(AppUpdateManager.GITHUB_API_LATEST_RELEASE.contains("rc-rhmn/shisen"));
+        assertTrue(AppUpdateManager.GITHUB_API_RELEASES.contains("rc-rhmn/shisen"));
         assertFalse(AppUpdateManager.GITHUB_RELEASES_URL.contains("asfara/shisen"));
     }
 
@@ -103,7 +103,7 @@ public class AppUpdateManagerTest {
 
         AppUpdateManager.UpdateCandidate candidate = AppUpdateManager.findNewerRelease(jsonWithoutAssets, "1.1.0-beta.29", true);
         assertNotNull(candidate);
-        assertEquals("https://github.com/asfaraguest/shisen/releases/download/v1.1.0-beta.30/shisen-tv-release-v1.1.0-beta.30.apk", candidate.downloadUrl);
+        assertEquals("https://github.com/rc-rhmn/shisen/releases/download/v1.1.0-beta.30/shisen-tv-release-v1.1.0-beta.30.apk", candidate.downloadUrl);
     }
 
     @Test
