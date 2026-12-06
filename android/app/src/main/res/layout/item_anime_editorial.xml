@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/card_anime"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="6dp"
+    android:layout_marginVertical="5dp"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
+    app:cardCornerRadius="@dimen/card_corner_radius"
+    app:cardElevation="0dp"
+    app:cardBackgroundColor="@color/frost_surface"
+    app:strokeColor="@color/frost_border"
+    app:strokeWidth="1dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="134dp"
+        android:orientation="horizontal">
+
+        <!-- Poster Left Flush -->
+        <FrameLayout
+            android:layout_width="94dp"
+            android:layout_height="match_parent"
+            android:minHeight="134dp"
+            android:background="@android:color/transparent">
+
+            <id.shisen.app.ui.widget.FadingPosterImageView
+                android:id="@+id/iv_poster"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:contentDescription="Poster Anime" />
+
+            <View
+                android:id="@+id/view_poster_scrim"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_gravity="bottom"
+                android:background="@drawable/bg_poster_frost_scrim" />
+
+            <TextView
+                android:id="@+id/tv_badge_score"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|start"
+                android:layout_margin="6dp"
+                android:background="@drawable/bg_badge_frost"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="2dp"
+                android:gravity="center_vertical"
+                app:drawableStartCompat="@drawable/ic_star_filled"
+                app:drawableTint="@color/star_gold"
+                android:drawablePadding="2.5dp"
+                android:text="8.5"
+                android:textColor="@color/star_gold"
+                android:textSize="@dimen/text_badge"
+                android:fontFamily="sans-serif-bold"
+                android:fontFeatureSettings="tnum"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tv_badge_type"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|start"
+                android:layout_margin="6dp"
+                android:background="@drawable/bg_badge_frost"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="2dp"
+                android:text="TV"
+                android:textColor="@color/text_frost_bright"
+                android:textSize="@dimen/text_badge"
+                android:fontFamily="sans-serif-bold"
+                android:letterSpacing="0.03" />
+        </FrameLayout>
+
+        <!-- Editorial Info Right -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="10dp">
+
+            <TextView
+                android:id="@+id/tv_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:text="Judul Anime"
+                android:textColor="@color/text_frost_bright"
+                android:textSize="14sp"
+                android:fontFamily="sans-serif-bold"
+                android:lineSpacingExtra="1.5dp" />
+
+            <TextView
+                android:id="@+id/tv_alt_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:text="English Title"
+                android:textColor="@color/text_frost_subtle"
+                android:textSize="10.5sp"
+                android:fontFamily="sans-serif"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@+id/tv_badge_ep"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="7dp"
+                    android:background="@drawable/bg_badge_frost"
+                    android:paddingHorizontal="6.5dp"
+                    android:paddingVertical="2dp"
+                    android:text="12 Ep"
+                    android:textColor="@color/text_frost_bright"
+                    android:textSize="@dimen/text_badge"
+                    android:fontFamily="sans-serif-bold"
+                    android:fontFeatureSettings="tnum" />
+
+                <TextView
+                    android:id="@+id/tv_meta"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:singleLine="true"
+                    android:ellipsize="end"
+                    android:text="Spring 2026"
+                    android:textColor="@color/text_frost_subtle"
+                    android:textSize="11sp"
+                    android:fontFamily="sans-serif-medium" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tv_synopsis"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:textColor="@color/text_frost_subtle"
+                android:textSize="11.5sp"
+                android:lineSpacingExtra="1.5dp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tv_editorial_genres"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:textColor="@color/accent_glacial"
+                android:textSize="10.5sp"
+                android:fontFamily="sans-serif-bold"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

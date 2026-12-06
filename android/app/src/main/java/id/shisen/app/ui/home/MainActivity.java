@@ -606,6 +606,40 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /* package */ void applyUiLayoutMode() {
+        if (id.shisen.app.ui.player.PlayerKeys.isTv()) return;
+        syncAdapterLayoutMode(true);
+        if (deviceNav != null) {
+            deviceNav.updateNavigationChrome();
+        }
+        if (layoutMainRoot != null) {
+            layoutMainRoot.requestApplyInsets();
+        }
+    }
+
+    private boolean shouldAllowSwimlanesForCurrentFeed() {
+        if (id.shisen.app.ui.player.PlayerKeys.isTv()) return false;
+        boolean isSearching = etSearch != null && !etSearch.getText().toString().trim().isEmpty();
+        return !isSearching && (currentTab == MainTab.MUSIM
+                || currentTab == MainTab.AIRING
+                || currentTab == MainTab.JADWAL);
+    }
+
+    private void syncAdapterLayoutMode(boolean clearPool) {
+        if (id.shisen.app.ui.player.PlayerKeys.isTv() || gridAdapter == null) return;
+        if (clearPool && rvGrid != null) {
+            rvGrid.getRecycledViewPool().clear();
+        }
+        if (rvGrid != null && rvGrid.getLayoutManager() instanceof GridLayoutManager) {
+            GridLayoutManager glm = (GridLayoutManager) rvGrid.getLayoutManager();
+            int nextSpan = calculateGridSpan();
+            if (glm.getSpanCount() != nextSpan) {
+                glm.setSpanCount(nextSpan);
+            }
+        }
+        gridAdapter.setLayoutMode(AppSettings.getUiLayoutMode(this), shouldAllowSwimlanesForCurrentFeed());
+    }
+
     private void initViews() {
         layoutMainRoot = findViewById(R.id.layout_main_root);
         layoutAuroraTop = findViewById(R.id.layout_aurora_top);
@@ -718,9 +752,18 @@ public class MainActivity extends AppCompatActivity {
             }
 
             if (rvGrid != null) {
-                int basePaddingBottom = (int) ((hasSidebar ? 18 : 80) * density);
+                int basePaddingBottom = (int) ((hasSidebar ? 18
+                        : (AppSettings.usesBottomDockNavigation(this) ? 92 : 80)) * density);
                 int basePaddingH = (int) (2 * density);
                 rvGrid.setPadding((hasSidebar ? 0 : leftInset) + basePaddingH, rvGrid.getPaddingTop(), rightInset + basePaddingH, basePaddingBottom + bottomInset);
+            }
+            if (scrollSettingsView != null && !id.shisen.app.ui.player.PlayerKeys.isTv()) {
+                int settingsBottom = (int) ((hasSidebar ? 24 : (AppSettings.usesBottomDockNavigation(this) ? 98 : 84)) * density) + bottomInset;
+                scrollSettingsView.setPadding(
+                        scrollSettingsView.getPaddingLeft(),
+                        scrollSettingsView.getPaddingTop(),
+                        scrollSettingsView.getPaddingRight(),
+                        settingsBottom);
             }
 
             return windowInsets;
@@ -731,14 +774,26 @@ public class MainActivity extends AppCompatActivity {
         if (gridAdapter == null) {
             gridAdapter = new AnimeAdapter(this);
         }
+        gridAdapter.setOnSwimlaneMoreClickListener(tag -> {
+            if ("schedule".equals(tag)) {
+                selectMenuItem(MainTab.JADWAL);
+            } else if ("airing".equals(tag)) {
+                selectMenuItem(MainTab.AIRING);
+            } else {
+                selectMenuItem(MainTab.KATALOG);
+            }
+        });
+        gridAdapter.setLayoutMode(AppSettings.getUiLayoutMode(this), shouldAllowSwimlanesForCurrentFeed());
         int gridSpan = calculateGridSpan();
         GridLayoutManager glm = new GridLayoutManager(this, gridSpan);
         glm.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
             @Override
             public int getSpanSize(int position) {
                 int type = gridAdapter.getItemViewType(position);
-                if (type == AnimeAdapter.VIEW_TYPE_HERO || type == AnimeAdapter.VIEW_TYPE_HEADER) {
-                    return glm.getSpanCount(); // Spans full columns for Hero Spotlight & Section Headers
+                if (type == AnimeAdapter.VIEW_TYPE_HERO
+                        || type == AnimeAdapter.VIEW_TYPE_HEADER
+                        || type == AnimeAdapter.VIEW_TYPE_SWIMLANE) {
+                    return glm.getSpanCount(); // Spans full columns for Hero Spotlight, Headers, & Swimlanes
                 }
                 return 1;
             }
@@ -1954,6 +2009,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void renderFeedList(List<Anime> rawList, boolean hasNextPage, int pageSize) {
         final List<Anime> result = AppSettings.filterSafe(this, rawList);
+        syncAdapterLayoutMode(false);
         if (result != null && !result.isEmpty()) {
             layoutEmpty.setVisibility(View.GONE);
             rvGrid.setVisibility(View.VISIBLE);
@@ -2042,6 +2098,7 @@ public class MainActivity extends AppCompatActivity {
                     final List<Anime> result = AppSettings.filterSafe(MainActivity.this, rawResult);
                     mainHandler.post(() -> {
                         setLoading(false);
+                        syncAdapterLayoutMode(false);
                         if (result != null && !result.isEmpty()) {
                             layoutEmpty.setVisibility(View.GONE);
                             rvGrid.setVisibility(View.VISIBLE);
@@ -2457,6 +2514,7 @@ public class MainActivity extends AppCompatActivity {
         final List<Anime> list = AppSettings.filterSafe(this, rawList);
         mainHandler.post(() -> {
             setLoading(false);
+            syncAdapterLayoutMode(false);
             if (list == null || list.isEmpty()) {
                 if (currentPage > 1) {
                     currentPage--;

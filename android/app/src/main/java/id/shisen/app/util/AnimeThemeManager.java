@@ -1383,6 +1383,28 @@ public class AnimeThemeManager {
         return gd;
     }
 
+    /** Drawable dock navigasi bawah Mobile yang konsisten pada seluruh 5 tema warna. */
+    public static Drawable createBottomDockDrawable(Context context) {
+        float d = density(context);
+        int accent = getPrimaryAccentColor(context);
+        int surface = getSurfaceColor(context);
+        if (isMobileSaoEnabled()) {
+            return createPillDrawable(context, withAlpha(getSaoSurfaceColor(), 0xF2), getSaoHairlineColor(), 1f, 0f);
+        }
+        if (isLiquidGlassTheme(context)) {
+            return buildGlassLayer(
+                    22f * d,
+                    new int[]{0x8014223A, 0x660C1628},
+                    Math.max(2, Math.round(1.2f * d)),
+                    0x66FFFFFF
+            );
+        }
+        if (isTensuraTheme(context)) {
+            return createPillDrawable(context, 0xE607152E, withAlpha(accent, 0x66), 1.2f, 18f);
+        }
+        return createPillDrawable(context, withAlpha(surface, 0xEC), withAlpha(accent, 0x73), 1.3f, 20f);
+    }
+
     public static Drawable createPageIndicatorDrawable(Context context) {
         float d = density(context);
         if (isMobileSaoEnabled()) {

@@ -147,4 +147,24 @@ public class AppSettingsTest {
         assertEquals("medium", AppSettings.getSubtitleSize(null, false));
         assertEquals("large", AppSettings.getSubtitleSize(null, true));
     }
+
+    @Test
+    public void testUiLayoutModeNormalizationAndGridSpans() {
+        assertEquals(AppSettings.LAYOUT_ORIGINAL, AppSettings.normalizeUiLayoutMode(null));
+        assertEquals(AppSettings.LAYOUT_ORIGINAL, AppSettings.normalizeUiLayoutMode("unknown"));
+        assertEquals(AppSettings.LAYOUT_EDITORIAL, AppSettings.normalizeUiLayoutMode(" EDITORIAL "));
+        assertEquals(AppSettings.LAYOUT_COMPACT, AppSettings.normalizeUiLayoutMode("compact"));
+        assertEquals(AppSettings.LAYOUT_SHELF, AppSettings.normalizeUiLayoutMode("shelf"));
+
+        // Portrait Mobile (~390dp): Original=2, Editorial=1, Compact=3
+        assertEquals(2, AppSettings.getGridSpanForWidth(390, false, AppSettings.LAYOUT_ORIGINAL));
+        assertEquals(1, AppSettings.getGridSpanForWidth(390, false, AppSettings.LAYOUT_EDITORIAL));
+        assertEquals(3, AppSettings.getGridSpanForWidth(390, false, AppSettings.LAYOUT_COMPACT));
+        assertEquals(2, AppSettings.getGridSpanForWidth(390, false, AppSettings.LAYOUT_SHELF));
+
+        // Landscape Mobile (~800dp with 60dp rail -> 740dp effective): Original=5, Editorial=2, Compact=6
+        assertEquals(5, AppSettings.getGridSpanForWidth(800, true, AppSettings.LAYOUT_ORIGINAL));
+        assertEquals(2, AppSettings.getGridSpanForWidth(800, true, AppSettings.LAYOUT_EDITORIAL));
+        assertEquals(6, AppSettings.getGridSpanForWidth(800, true, AppSettings.LAYOUT_COMPACT));
+    }
 }

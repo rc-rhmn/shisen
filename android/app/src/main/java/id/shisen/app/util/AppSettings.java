@@ -19,6 +19,12 @@ public class AppSettings {
     public static final String KEY_HAPTIC_ENABLED = "haptic_enabled";
     public static final String KEY_DEFAULT_SUB_LANG = "pref_default_sub_lang";
     public static final String KEY_DOWNLOAD_STORAGE_TYPE = "pref_download_storage_type";
+    public static final String KEY_UI_LAYOUT_MODE = "pref_ui_layout_mode";
+
+    public static final String LAYOUT_ORIGINAL = "original";
+    public static final String LAYOUT_EDITORIAL = "editorial";
+    public static final String LAYOUT_COMPACT = "compact";
+    public static final String LAYOUT_SHELF = "shelf";
 
     public static final String STORAGE_INTERNAL = "internal";
     public static final String STORAGE_SDCARD = "sdcard";
@@ -263,5 +269,68 @@ public class AppSettings {
                     .putString(KEY_SUB_SIZE, getDefaultSubtitleSizeKey(isTv))
                     .apply();
         }
+    }
+
+    public static String normalizeUiLayoutMode(String mode) {
+        if (mode == null) return LAYOUT_ORIGINAL;
+        String m = mode.trim().toLowerCase(Locale.US);
+        if (LAYOUT_EDITORIAL.equals(m) || LAYOUT_COMPACT.equals(m) || LAYOUT_SHELF.equals(m)) {
+            return m;
+        }
+        return LAYOUT_ORIGINAL;
+    }
+
+    /** Mode tata letak UI aktif (hanya Shisen Mobile; Android TV selalu Original). */
+    public static String getUiLayoutMode(Context context) {
+        if (id.shisen.app.ui.player.PlayerKeys.isTv()) {
+            return LAYOUT_ORIGINAL;
+        }
+        SharedPreferences sp = getPrefs(context);
+        return sp != null
+                ? normalizeUiLayoutMode(sp.getString(KEY_UI_LAYOUT_MODE, LAYOUT_ORIGINAL))
+                : LAYOUT_ORIGINAL;
+    }
+
+    public static void setUiLayoutMode(Context context, String mode) {
+        if (id.shisen.app.ui.player.PlayerKeys.isTv()) return;
+        SharedPreferences sp = getPrefs(context);
+        if (sp != null) {
+            sp.edit().putString(KEY_UI_LAYOUT_MODE, normalizeUiLayoutMode(mode)).apply();
+        }
+    }
+
+    /** True jika Shisen Mobile memakai Bottom Navigation Dock (semua layout non-Original di Portrait). */
+    public static boolean usesBottomDockNavigation(Context context) {
+        return !id.shisen.app.ui.player.PlayerKeys.isTv()
+                && !LAYOUT_ORIGINAL.equals(getUiLayoutMode(context));
+    }
+
+    /** Menghitung jumlah kolom grid responsif per mode tata letak Mobile. */
+    public static int getGridSpanForWidth(int widthDp, boolean hasSidebar, String layoutMode) {
+        String mode = normalizeUiLayoutMode(layoutMode);
+        int effectiveWidth = hasSidebar ? Math.max(320, widthDp - 60) : widthDp;
+        if (LAYOUT_EDITORIAL.equals(mode)) {
+            return effectiveWidth >= 540 ? 2 : 1;
+        }
+        if (LAYOUT_COMPACT.equals(mode)) {
+            if (hasSidebar) {
+                if (effectiveWidth >= 720) return 6;
+                if (effectiveWidth >= 500) return 5;
+                return 4;
+            }
+            if (effectiveWidth >= 920) return 6;
+            if (effectiveWidth >= 640) return 5;
+            if (effectiveWidth >= 480) return 4;
+            return 3;
+        }
+        if (hasSidebar) {
+            if (effectiveWidth >= 720) return 5;
+            if (effectiveWidth >= 500) return 4;
+            return 3;
+        }
+        if (effectiveWidth >= 920) return 5;
+        if (effectiveWidth >= 640) return 4;
+        if (effectiveWidth >= 480) return 3;
+        return 2;
     }
 }

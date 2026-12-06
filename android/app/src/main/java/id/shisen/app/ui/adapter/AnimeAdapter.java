@@ -10,10 +10,13 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.text.HtmlCompat;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
@@ -21,6 +24,7 @@ import java.util.TimeZone;
 import id.shisen.app.R;
 import id.shisen.app.data.model.Anime;
 import id.shisen.app.ui.detail.DetailActivity;
+import id.shisen.app.util.AppSettings;
 import id.shisen.app.util.HapticHelper;
 import id.shisen.app.util.ImageLoader;
 
@@ -28,13 +32,55 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
     public static final int VIEW_TYPE_HERO = 0;
     public static final int VIEW_TYPE_CARD = 1;
     public static final int VIEW_TYPE_HEADER = 2;
+    public static final int VIEW_TYPE_CARD_EDITORIAL = 3;
+    public static final int VIEW_TYPE_CARD_COMPACT = 4;
+    public static final int VIEW_TYPE_SWIMLANE = 5;
+
+    public interface OnSwimlaneMoreClickListener {
+        void onSeeAll(String moreActionTag);
+    }
+
+    public static class SwimlaneSection {
+        public final String title;
+        public final List<Anime> items;
+        public final String moreActionTag;
+
+        public SwimlaneSection(String title, List<Anime> items, String moreActionTag) {
+            this.title = title;
+            this.items = items;
+            this.moreActionTag = moreActionTag;
+        }
+    }
 
     private final Context context;
     private final List<Anime> items = new ArrayList<>();
+    private final List<SwimlaneSection> swimlanes = new ArrayList<>();
+    private final RecyclerView.RecycledViewPool swimlanePool = new RecyclerView.RecycledViewPool();
     private Anime heroAnime = null;
+    private String layoutMode = AppSettings.LAYOUT_ORIGINAL;
+    private boolean swimlaneActive = false;
+    private OnSwimlaneMoreClickListener swimlaneMoreClickListener;
 
     public AnimeAdapter(Context context) {
         this.context = context;
+        this.layoutMode = AppSettings.getUiLayoutMode(context);
+    }
+
+    public void setOnSwimlaneMoreClickListener(OnSwimlaneMoreClickListener listener) {
+        this.swimlaneMoreClickListener = listener;
+    }
+
+    /** Memperbarui mode tata letak aktif dan menyusun ulang rak swimlane bila aktif. */
+    public void setLayoutMode(String mode, boolean allowSwimlanes) {
+        String normalized = AppSettings.normalizeUiLayoutMode(mode);
+        boolean nextSwimlane = AppSettings.LAYOUT_SHELF.equals(normalized) && allowSwimlanes;
+        if (normalized.equals(this.layoutMode) && nextSwimlane == this.swimlaneActive) {
+            return;
+        }
+        this.layoutMode = normalized;
+        this.swimlaneActive = nextSwimlane;
+        rebuildSwimlanes();
+        notifyDataSetChanged();
     }
 
     public void setHeroAnime(Anime hero) {
@@ -47,6 +93,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         if (newItems != null) {
             items.addAll(newItems);
         }
+        rebuildSwimlanes();
         notifyDataSetChanged();
     }
 
@@ -64,6 +111,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         if (newItems != null) {
             this.items.addAll(newItems);
         }
+        rebuildSwimlanes();
         notifyDataSetChanged();
     }
 
@@ -92,6 +140,11 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         if (newItems == null || newItems.isEmpty()) return;
         int startPos = items.size() + (heroAnime != null ? 1 : 0);
         items.addAll(newItems);
+        if (swimlaneActive) {
+            rebuildSwimlanes();
+            notifyDataSetChanged();
+            return;
+        }
         notifyItemRangeInserted(startPos, newItems.size());
     }
 
@@ -100,18 +153,27 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         if (heroAnime != null && position == 0) {
             return VIEW_TYPE_HERO;
         }
+        if (swimlaneActive) {
+            return VIEW_TYPE_SWIMLANE;
+        }
         int actualPos = (heroAnime != null) ? position - 1 : position;
         if (actualPos >= 0 && actualPos < items.size()) {
             if (items.get(actualPos).isHeader) {
                 return VIEW_TYPE_HEADER;
             }
         }
+        if (AppSettings.LAYOUT_EDITORIAL.equals(layoutMode)) {
+            return VIEW_TYPE_CARD_EDITORIAL;
+        }
+        if (AppSettings.LAYOUT_COMPACT.equals(layoutMode)) {
+            return VIEW_TYPE_CARD_COMPACT;
+        }
         return VIEW_TYPE_CARD;
     }
 
     @Override
     public int getItemCount() {
-        int count = items.size();
+        int count = swimlaneActive ? swimlanes.size() : items.size();
         if (heroAnime != null) {
             count += 1;
         }
@@ -127,6 +189,15 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         } else if (viewType == VIEW_TYPE_HEADER) {
             View view = LayoutInflater.from(context).inflate(R.layout.item_lane_header, parent, false);
             return new HeaderViewHolder(view);
+        } else if (viewType == VIEW_TYPE_SWIMLANE) {
+            View view = LayoutInflater.from(context).inflate(R.layout.item_netflix_swimlane, parent, false);
+            return new SwimlaneViewHolder(view, context, swimlanePool);
+        } else if (viewType == VIEW_TYPE_CARD_EDITORIAL) {
+            View view = LayoutInflater.from(context).inflate(R.layout.item_anime_editorial, parent, false);
+            return new AnimeViewHolder(view);
+        } else if (viewType == VIEW_TYPE_CARD_COMPACT) {
+            View view = LayoutInflater.from(context).inflate(R.layout.item_anime_card_compact, parent, false);
+            return new AnimeViewHolder(view);
         } else {
             View view = LayoutInflater.from(context).inflate(R.layout.item_anime_card, parent, false);
             return new AnimeViewHolder(view);
@@ -142,6 +213,11 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             int actualPos = (heroAnime != null) ? position - 1 : position;
             if (actualPos >= 0 && actualPos < items.size()) {
                 bindHeader((HeaderViewHolder) holder, items.get(actualPos));
+            }
+        } else if (viewType == VIEW_TYPE_SWIMLANE) {
+            int actualPos = (heroAnime != null) ? position - 1 : position;
+            if (actualPos >= 0 && actualPos < swimlanes.size()) {
+                bindSwimlane((SwimlaneViewHolder) holder, swimlanes.get(actualPos));
             }
         } else {
             int actualPos = (heroAnime != null) ? position - 1 : position;
@@ -197,6 +273,114 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
                 holder.tvLaneSubtitle.setVisibility(View.GONE);
             }
         }
+    }
+
+    private String resolveHeaderTitle(Anime header) {
+        if (header == null) return "";
+        if ("CUR".equalsIgnoreCase(header.headerType)) {
+            return context.getString(R.string.lane_header_current_season, getLocalizedSeasonName(context, header.season), header.year);
+        } else if ("PREV".equalsIgnoreCase(header.headerType)) {
+            return context.getString(R.string.lane_header_prev_season, getLocalizedSeasonName(context, header.season), header.year);
+        } else if ("LONG".equalsIgnoreCase(header.headerType)) {
+            return context.getString(R.string.lane_header_long_running);
+        }
+        return (header.headerTitle != null && !header.headerTitle.isEmpty()) ? header.headerTitle : header.title;
+    }
+
+    private void rebuildSwimlanes() {
+        swimlanes.clear();
+        if (!swimlaneActive || items.isEmpty()) return;
+
+        boolean hasHeaders = false;
+        for (Anime a : items) {
+            if (a != null && a.isHeader) {
+                hasHeaders = true;
+                break;
+            }
+        }
+
+        if (hasHeaders) {
+            String currentTitle = context.getString(R.string.swimlane_highlights);
+            List<Anime> bucket = new ArrayList<>();
+            for (Anime a : items) {
+                if (a == null) continue;
+                if (a.isHeader) {
+                    if (!bucket.isEmpty()) {
+                        swimlanes.add(new SwimlaneSection(currentTitle, bucket, null));
+                        bucket = new ArrayList<>();
+                    }
+                    currentTitle = resolveHeaderTitle(a);
+                } else {
+                    bucket.add(a);
+                }
+            }
+            if (!bucket.isEmpty()) {
+                swimlanes.add(new SwimlaneSection(currentTitle, bucket, null));
+            }
+            return;
+        }
+
+        if (items.size() < 6) {
+            swimlanes.add(new SwimlaneSection(context.getString(R.string.swimlane_highlights), new ArrayList<>(items), "catalog"));
+            return;
+        }
+
+        int splitIdx = Math.min(10, items.size());
+        swimlanes.add(new SwimlaneSection(
+                context.getString(R.string.swimlane_highlights),
+                new ArrayList<>(items.subList(0, splitIdx)),
+                "catalog"));
+
+        List<Anime> topRated = new ArrayList<>();
+        for (Anime a : items) {
+            if (a != null && !a.isHeader && a.score > 0) topRated.add(a);
+        }
+        if (topRated.size() >= 4) {
+            Collections.sort(topRated, (a, b) -> Double.compare(b.score, a.score));
+            if (topRated.size() > 10) topRated = new ArrayList<>(topRated.subList(0, 10));
+            swimlanes.add(new SwimlaneSection(context.getString(R.string.swimlane_top_rated), topRated, null));
+        }
+
+        List<Anime> airingSoon = new ArrayList<>();
+        for (Anime a : items) {
+            if (a != null && !a.isHeader && a.airingAt > 0L) airingSoon.add(a);
+        }
+        if (airingSoon.size() >= 4) {
+            Collections.sort(airingSoon, (a, b) -> Long.compare(a.airingAt, b.airingAt));
+            if (airingSoon.size() > 10) airingSoon = new ArrayList<>(airingSoon.subList(0, 10));
+            swimlanes.add(new SwimlaneSection(context.getString(R.string.swimlane_airing_soon), airingSoon, "schedule"));
+        }
+
+        if (items.size() > splitIdx) {
+            swimlanes.add(new SwimlaneSection(
+                    context.getString(R.string.swimlane_more_season),
+                    new ArrayList<>(items.subList(splitIdx, items.size())),
+                    "catalog"));
+        }
+    }
+
+    private void bindSwimlane(SwimlaneViewHolder holder, SwimlaneSection section) {
+        if (section == null) return;
+        int accent = id.shisen.app.util.AnimeThemeManager.getPrimaryAccentColor(context);
+        int bright = androidx.core.content.ContextCompat.getColor(context, R.color.text_frost_bright);
+        if (holder.tvTitle != null) {
+            holder.tvTitle.setText(section.title);
+            holder.tvTitle.setTextColor(bright);
+        }
+        if (holder.btnMore != null) {
+            if (section.moreActionTag != null && swimlaneMoreClickListener != null) {
+                holder.btnMore.setVisibility(View.VISIBLE);
+                holder.btnMore.setTextColor(accent);
+                holder.btnMore.setOnClickListener(v -> {
+                    HapticHelper.performClick(v);
+                    swimlaneMoreClickListener.onSeeAll(section.moreActionTag);
+                });
+            } else {
+                holder.btnMore.setVisibility(View.GONE);
+                holder.btnMore.setOnClickListener(null);
+            }
+        }
+        holder.horizontalAdapter.setData(section.items);
     }
 
     public static String getLocalizedSeasonName(Context context, String season) {
@@ -463,31 +647,35 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         // Format meta string tanpa mengulang format (TV/ONA) bila badge format sudah tampil di poster
         boolean hasFormatBadge = anime.format != null && !anime.format.isEmpty();
         String fallbackFormat = hasFormatBadge ? anime.format : "Anime";
-        String metaText;
-        if (anime.lastPlayedEp > 0) {
-            metaText = context.getString(R.string.card_last_played, anime.lastPlayedEp);
-        } else if (anime.airingDay != null && !anime.airingDay.isEmpty()) {
-            metaText = hasFormatBadge ? anime.airingDay : (anime.airingDay + " · " + fallbackFormat);
-        } else if (anime.airingAt > 0L) {
-            String schedule = formatAiringSchedule(context, anime.airingAt);
-            if (!schedule.isEmpty()) {
-                metaText = hasFormatBadge ? schedule : (schedule + " · " + fallbackFormat);
+        if (holder.tvMeta != null) {
+            String metaText;
+            if (anime.lastPlayedEp > 0) {
+                metaText = context.getString(R.string.card_last_played, anime.lastPlayedEp);
+            } else if (anime.airingDay != null && !anime.airingDay.isEmpty()) {
+                metaText = hasFormatBadge ? anime.airingDay : (anime.airingDay + " · " + fallbackFormat);
+            } else if (anime.airingAt > 0L) {
+                String schedule = formatAiringSchedule(context, anime.airingAt);
+                if (!schedule.isEmpty()) {
+                    metaText = hasFormatBadge ? schedule : (schedule + " · " + fallbackFormat);
+                } else {
+                    metaText = buildSeasonYearMeta(anime, hasFormatBadge, fallbackFormat);
+                }
             } else {
                 metaText = buildSeasonYearMeta(anime, hasFormatBadge, fallbackFormat);
             }
-        } else {
-            metaText = buildSeasonYearMeta(anime, hasFormatBadge, fallbackFormat);
+            holder.tvMeta.setText(metaText);
         }
-        holder.tvMeta.setText(metaText);
 
         // Format format badge
-        if (hasFormatBadge) {
-            holder.tvBadgeType.setVisibility(View.VISIBLE);
-            holder.tvBadgeType.setText(anime.format.toUpperCase(Locale.US));
-            id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
-                    holder.tvBadgeType, id.shisen.app.util.AnimeThemeManager.createBadgeFrostDrawable(context));
-        } else {
-            holder.tvBadgeType.setVisibility(View.GONE);
+        if (holder.tvBadgeType != null) {
+            if (hasFormatBadge) {
+                holder.tvBadgeType.setVisibility(View.VISIBLE);
+                holder.tvBadgeType.setText(anime.format.toUpperCase(Locale.US));
+                id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
+                        holder.tvBadgeType, id.shisen.app.util.AnimeThemeManager.createBadgeFrostDrawable(context));
+            } else {
+                holder.tvBadgeType.setVisibility(View.GONE);
+            }
         }
 
         // Score badge (seragam di seluruh 5 tema)
@@ -522,6 +710,9 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         } else {
             holder.tvBadgeEp.setVisibility(View.GONE);
         }
+
+        // Editorial extras (synopsis & genre chips saat kartu Editorial aktif)
+        bindEditorialExtras(holder, anime);
 
         // Load image
         ImageLoader.load(anime.poster, holder.ivPoster);
@@ -590,10 +781,72 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         }
     }
 
+    private void bindEditorialExtras(AnimeViewHolder holder, Anime anime) {
+        if (holder.tvSynopsis != null) {
+            if (anime.synopsis != null && !anime.synopsis.isEmpty() && !"null".equalsIgnoreCase(anime.synopsis)) {
+                String clean = HtmlCompat.fromHtml(anime.synopsis, HtmlCompat.FROM_HTML_MODE_LEGACY)
+                        .toString().replace('\n', ' ').trim();
+                if (!clean.isEmpty()) {
+                    holder.tvSynopsis.setText(clean);
+                    holder.tvSynopsis.setVisibility(View.VISIBLE);
+                } else {
+                    holder.tvSynopsis.setVisibility(View.GONE);
+                }
+            } else {
+                holder.tvSynopsis.setVisibility(View.GONE);
+            }
+        }
+        if (holder.tvEditorialGenres != null) {
+            if (anime.genres != null && !anime.genres.isEmpty()) {
+                StringBuilder sb = new StringBuilder();
+                int limit = Math.min(3, anime.genres.size());
+                for (int i = 0; i < limit; i++) {
+                    String g = anime.genres.get(i);
+                    if (g == null || g.trim().isEmpty()) continue;
+                    if (sb.length() > 0) sb.append(" · ");
+                    sb.append(g.trim());
+                }
+                if (sb.length() > 0) {
+                    holder.tvEditorialGenres.setText(sb.toString());
+                    holder.tvEditorialGenres.setTextColor(id.shisen.app.util.AnimeThemeManager.getPrimaryAccentColor(context));
+                    holder.tvEditorialGenres.setVisibility(View.VISIBLE);
+                } else {
+                    holder.tvEditorialGenres.setVisibility(View.GONE);
+                }
+            } else {
+                holder.tvEditorialGenres.setVisibility(View.GONE);
+            }
+        }
+    }
+
+    public static class SwimlaneViewHolder extends RecyclerView.ViewHolder {
+        TextView tvTitle, btnMore;
+        RecyclerView rvItems;
+        PosterHorizontalAdapter horizontalAdapter;
+
+        public SwimlaneViewHolder(@NonNull View itemView, Context context, RecyclerView.RecycledViewPool pool) {
+            super(itemView);
+            tvTitle = itemView.findViewById(R.id.tv_swimlane_title);
+            btnMore = itemView.findViewById(R.id.btn_swimlane_more);
+            rvItems = itemView.findViewById(R.id.rv_swimlane_items);
+            horizontalAdapter = new PosterHorizontalAdapter(context);
+            if (rvItems != null) {
+                LinearLayoutManager llm = new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false);
+                llm.setInitialPrefetchItemCount(4);
+                rvItems.setLayoutManager(llm);
+                rvItems.setRecycledViewPool(pool);
+                rvItems.setNestedScrollingEnabled(false);
+                rvItems.setHasFixedSize(false);
+                rvItems.setAdapter(horizontalAdapter);
+            }
+        }
+    }
+
     public static class AnimeViewHolder extends RecyclerView.ViewHolder {
         View cardAnime, viewPosterScrim;
         ImageView ivPoster;
         TextView tvTitle, tvAltTitle, tvMeta, tvBadgeEp, tvBadgeScore, tvBadgeType;
+        TextView tvSynopsis, tvEditorialGenres;
 
         public AnimeViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -606,6 +859,8 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             tvBadgeEp = itemView.findViewById(R.id.tv_badge_ep);
             tvBadgeScore = itemView.findViewById(R.id.tv_badge_score);
             tvBadgeType = itemView.findViewById(R.id.tv_badge_type);
+            tvSynopsis = itemView.findViewById(R.id.tv_synopsis);
+            tvEditorialGenres = itemView.findViewById(R.id.tv_editorial_genres);
 
             if (cardAnime instanceof com.google.android.material.card.MaterialCardView) {
                 id.shisen.app.util.TvFocusHelper.attachCardFocus((com.google.android.material.card.MaterialCardView) cardAnime, 1.05f);

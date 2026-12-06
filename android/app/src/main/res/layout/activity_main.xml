@@ -602,6 +602,180 @@
     </LinearLayout>
     </ScrollView>
 
+    <!-- FLOATING BOTTOM DOCK NAVIGATION (Alternatif Layout Shisen Mobile Portrait) -->
+    <LinearLayout
+        android:id="@+id/layout_bottom_nav"
+        android:layout_width="match_parent"
+        android:layout_height="58dp"
+        android:layout_gravity="bottom"
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_floating_pagination"
+        android:elevation="18dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="6dp"
+        android:paddingVertical="4dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/nav_bottom_musim"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:paddingVertical="3dp"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:id="@+id/iv_bottom_musim"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:src="@drawable/ic_tab_season"
+                app:tint="@color/accent_glacial"
+                android:contentDescription="@string/nav_bottom_season" />
+
+            <TextView
+                android:id="@+id/tv_bottom_musim"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:singleLine="true"
+                android:text="@string/nav_bottom_season"
+                android:textColor="@color/text_frost_bright"
+                android:textSize="10sp"
+                android:fontFamily="sans-serif-bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/nav_bottom_jadwal"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:paddingVertical="3dp"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:id="@+id/iv_bottom_jadwal"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:src="@drawable/ic_tab_schedule"
+                app:tint="@color/text_frost_subtle"
+                android:contentDescription="@string/nav_bottom_schedule" />
+
+            <TextView
+                android:id="@+id/tv_bottom_jadwal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:singleLine="true"
+                android:text="@string/nav_bottom_schedule"
+                android:textColor="@color/text_frost_subtle"
+                android:textSize="10sp"
+                android:fontFamily="sans-serif-medium" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/nav_bottom_katalog"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:paddingVertical="3dp"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:id="@+id/iv_bottom_katalog"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:src="@drawable/ic_tab_catalog"
+                app:tint="@color/text_frost_subtle"
+                android:contentDescription="@string/nav_bottom_catalog" />
+
+            <TextView
+                android:id="@+id/tv_bottom_katalog"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:singleLine="true"
+                android:text="@string/nav_bottom_catalog"
+                android:textColor="@color/text_frost_subtle"
+                android:textSize="10sp"
+                android:fontFamily="sans-serif-medium" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/nav_bottom_favorit"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:paddingVertical="3dp"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:id="@+id/iv_bottom_favorit"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:src="@drawable/ic_tab_favorite"
+                app:tint="@color/text_frost_subtle"
+                android:contentDescription="@string/nav_bottom_favorites" />
+
+            <TextView
+                android:id="@+id/tv_bottom_favorit"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:singleLine="true"
+                android:text="@string/nav_bottom_favorites"
+                android:textColor="@color/text_frost_subtle"
+                android:textSize="10sp"
+                android:fontFamily="sans-serif-medium" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/nav_bottom_more"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:paddingVertical="3dp"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:id="@+id/iv_bottom_more"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:src="@drawable/ic_more_vert"
+                app:tint="@color/text_frost_subtle"
+                android:contentDescription="@string/nav_bottom_more" />
+
+            <TextView
+                android:id="@+id/tv_bottom_more"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:singleLine="true"
+                android:text="@string/nav_bottom_more"
+                android:textColor="@color/text_frost_subtle"
+                android:textSize="10sp"
+                android:fontFamily="sans-serif-medium" />
+        </LinearLayout>
+    </LinearLayout>
+
     <!-- FLOATING TRANSPARENT PAGINATION BAR (True Center Horizontal) -->
     <LinearLayout
         android:id="@+id/layout_pagination"
