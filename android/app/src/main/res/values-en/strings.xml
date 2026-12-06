@@ -525,6 +525,10 @@
     <string name="download_select_all">Select all</string>
     <string name="download_clear_selection">Clear</string>
     <string name="download_pick_at_least_one">Select at least one episode</string>
+    <string name="download_batch_started_skipped">%1$d episodes queued, %2$d skipped (already added)</string>
+    <string name="download_batch_waiting_wifi">%d episodes queued. Downloads start automatically on Wi-Fi.</string>
+    <string name="download_failed_episodes">Download failed: %1$s (%2$s). Tap the item in Downloads to retry.</string>
+    <string name="download_resolve_timeout">timed out while finding a stream</string>
     <string name="download_wifi_required">Wi-Fi-only mode is on, but the current network is metered (mobile data/hotspot). Connect to a regular Wi-Fi first.</string>
     <string name="download_status_queued">Queued…</string>
     <string name="download_status_downloading">Downloading %1$d%%</string>

@@ -525,6 +525,10 @@
     <string name="download_select_all">Pilih semua</string>
     <string name="download_clear_selection">Kosongkan</string>
     <string name="download_pick_at_least_one">Pilih minimal satu episode</string>
+    <string name="download_batch_started_skipped">%1$d episode masuk antrean, %2$d dilewati karena sudah ada</string>
+    <string name="download_batch_waiting_wifi">%d episode masuk antrean. Unduhan mulai otomatis saat tersambung ke Wi-Fi.</string>
+    <string name="download_failed_episodes">Unduhan gagal: %1$s (%2$s). Ketuk item di menu Unduhan untuk mencoba lagi.</string>
+    <string name="download_resolve_timeout">waktu habis saat mencari stream</string>
     <string name="download_wifi_required">Mode Wi-Fi-only aktif, tapi jaringan sekarang berkuota (data seluler/hotspot). Sambungkan ke Wi-Fi biasa dulu.</string>
     <string name="download_status_queued">Mengantre…</string>
     <string name="download_status_downloading">Mengunduh %1$d%%</string>

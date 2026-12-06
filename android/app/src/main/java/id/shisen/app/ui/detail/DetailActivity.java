@@ -973,6 +973,13 @@ public class DetailActivity extends AppCompatActivity {
     }
 
     /** Pilih episode tertentu (multi-select) sebelum masuk dialog kualitas unduhan. */
+    private static boolean allChecked(boolean[] flags) {
+        for (boolean f : flags) {
+            if (!f) return false;
+        }
+        return flags.length > 0;
+    }
+
     private void showEpisodePickerDialog() {
         if (anime == null || isFinishing() || isDestroyed()) return;
 
@@ -1007,7 +1014,18 @@ public class DetailActivity extends AppCompatActivity {
 
         final androidx.appcompat.app.AlertDialog dialog = new androidx.appcompat.app.AlertDialog.Builder(this)
                 .setTitle(R.string.download_pick_episodes)
-                .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> checked[which] = isChecked)
+                .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> {
+                    checked[which] = isChecked;
+                    // Label tombol netral ikut status centang terkini
+                    if (d instanceof androidx.appcompat.app.AlertDialog) {
+                        android.widget.Button neutral = ((androidx.appcompat.app.AlertDialog) d)
+                                .getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL);
+                        if (neutral != null) {
+                            neutral.setText(allChecked(checked)
+                                    ? R.string.download_clear_selection : R.string.download_select_all);
+                        }
+                    }
+                })
                 .setPositiveButton(R.string.download_batch_button, null)
                 .setNeutralButton(R.string.download_select_all, null)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1085,15 +1103,20 @@ public class DetailActivity extends AppCompatActivity {
                     manager.enqueueBatch(anime, targets, (started, skipped, failed, lastError) ->
                             mainHandler.post(() -> {
                                 if (isFinishing() || isDestroyed()) return;
-                                if (started > 0) {
-                                    Toast.makeText(this, getString(R.string.download_batch_started, started),
-                                            Toast.LENGTH_SHORT).show();
-                                } else if (failed > 0 && lastError != null) {
-                                    Toast.makeText(this, lastError, Toast.LENGTH_LONG).show();
-                                } else {
+                                if (started <= 0) {
                                     Toast.makeText(this, R.string.download_batch_none,
                                             Toast.LENGTH_SHORT).show();
+                                    return;
                                 }
+                                String msg;
+                                if (AppSettings.isWifiOnlyDownload(this) && manager.isWaitingForNetwork()) {
+                                    msg = getString(R.string.download_batch_waiting_wifi, started);
+                                } else if (skipped > 0) {
+                                    msg = getString(R.string.download_batch_started_skipped, started, skipped);
+                                } else {
+                                    msg = getString(R.string.download_batch_started, started);
+                                }
+                                Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
                             }));
                 })
                 .setNegativeButton(android.R.string.cancel, null)

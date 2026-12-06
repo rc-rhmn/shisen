@@ -219,6 +219,7 @@ public class PlayerActivity extends AppCompatActivity {
     private TextView tvPortraitSeekDur;
     private boolean isPortraitSeekScrubbing = false;
     private long portraitScrubPosition = 0;
+    private View exoTimeBarView;
     private boolean isPortraitSynopsisExpanded = false;
     private int portraitTopInset = 0;
     private int portraitSynopsisSeq = 0;
@@ -589,18 +590,32 @@ public class PlayerActivity extends AppCompatActivity {
         });
     }
 
+    /** INVISIBLE (bukan GONE) supaya tinggi bottom bar tetap dan keputusan minimal mode Media3 tidak berubah. */
+    private void setExoTimeBarHidden(boolean hidden) {
+        if (playerView == null) return;
+        if (exoTimeBarView == null) {
+            exoTimeBarView = playerView.findViewById(androidx.media3.ui.R.id.exo_progress);
+        }
+        if (exoTimeBarView == null) return;
+        int visibility = hidden ? View.INVISIBLE : View.VISIBLE;
+        if (exoTimeBarView.getVisibility() != visibility) exoTimeBarView.setVisibility(visibility);
+    }
+
     private void updatePortraitSeekBar() {
         if (layoutPortraitSeek == null) return;
         boolean portrait = !PlayerKeys.isTv()
                 && getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
         if (!portrait || player == null || portraitTimeBar == null) {
             layoutPortraitSeek.setVisibility(View.GONE);
+            setExoTimeBarHidden(false);
             return;
         }
         long duration = player.getDuration();
         boolean seekable = player.isCurrentMediaItemSeekable()
                 && duration > 0 && duration != C.TIME_UNSET;
         layoutPortraitSeek.setVisibility(seekable ? View.VISIBLE : View.GONE);
+        // HP lebar/tablet: controller Exo tidak masuk minimal mode, jadi slider Exo disembunyikan agar tidak dobel
+        setExoTimeBarHidden(seekable);
         if (!seekable) return;
 
         long position = player.getCurrentPosition();
@@ -4302,6 +4317,7 @@ public class PlayerActivity extends AppCompatActivity {
         if (useLandscapeLayout) {
             layoutPortraitBottom.setVisibility(View.GONE);
             if (layoutPortraitSeek != null) layoutPortraitSeek.setVisibility(View.GONE);
+            setExoTimeBarHidden(false);
             if (viewPlayerSeamDivider != null) viewPlayerSeamDivider.setVisibility(View.GONE);
             boolean isInPip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode();
             if (!isScreenLocked && !isInPip) {
@@ -4381,6 +4397,7 @@ public class PlayerActivity extends AppCompatActivity {
             hideTopBar(false);
             if (layoutPortraitBottom != null) layoutPortraitBottom.setVisibility(View.GONE);
             if (layoutPortraitSeek != null) layoutPortraitSeek.setVisibility(View.GONE);
+            setExoTimeBarHidden(false);
             if (btnScreenLock != null) btnScreenLock.setVisibility(View.GONE);
             if (hudOsd != null) hudOsd.setVisibility(View.GONE);
             if (hudHoldSpeed != null) hudHoldSpeed.setVisibility(View.GONE);

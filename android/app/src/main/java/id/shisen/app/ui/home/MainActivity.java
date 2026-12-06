@@ -337,6 +337,8 @@ public class MainActivity extends AppCompatActivity {
 
         // Bersihkan sisa APK pembaruan lama di subfolder updates/ cache
         AppUpdateManager.cleanupAtStart(this);
+        // Lanjutkan antrean unduhan yang tertunda (mis. app sempat ditutup paksa)
+        id.shisen.app.data.download.EpisodeDownloadManager.resumePendingWorkAsync(this);
         // Bersihkan entri cache lama (> 14 hari) di latar belakang
         FeedCache.getInstance(this).cleanupOldCache();
 

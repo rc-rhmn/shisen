@@ -525,6 +525,10 @@
     <string name="download_select_all">Seleccionar todo</string>
     <string name="download_clear_selection">Limpiar</string>
     <string name="download_pick_at_least_one">Selecciona al menos un episodio</string>
+    <string name="download_batch_started_skipped">%1$d episodios en cola, %2$d omitidos (ya añadidos)</string>
+    <string name="download_batch_waiting_wifi">%d episodios en cola. Las descargas empiezan automáticamente con Wi-Fi.</string>
+    <string name="download_failed_episodes">Descarga fallida: %1$s (%2$s). Toca el elemento en Descargas para reintentar.</string>
+    <string name="download_resolve_timeout">se agotó el tiempo buscando el stream</string>
     <string name="download_wifi_required">El modo Solo Wi-Fi está activo, pero la red actual es de uso medido (datos móviles/punto de acceso). Conéctate a una Wi-Fi normal primero.</string>
     <string name="download_status_queued">En cola…</string>
     <string name="download_status_downloading">Descargando %1$d%%</string>

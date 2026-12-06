@@ -525,6 +525,10 @@
     <string name="download_select_all">すべて選択</string>
     <string name="download_clear_selection">選択解除</string>
     <string name="download_pick_at_least_one">エピソードを1つ以上選択してください</string>
+    <string name="download_batch_started_skipped">%1$d話をキューに追加、%2$d話はスキップ（追加済み）</string>
+    <string name="download_batch_waiting_wifi">%d話をキューに追加しました。Wi-Fi接続時に自動でダウンロードを開始します。</string>
+    <string name="download_failed_episodes">ダウンロード失敗：%1$s（%2$s）。ダウンロード一覧で項目をタップすると再試行できます。</string>
+    <string name="download_resolve_timeout">ストリーム検索がタイムアウトしました</string>
     <string name="download_wifi_required">Wi-Fiのみモードが有効ですが、現在のネットワークは従量制です（モバイルデータ/テザリング）。通常のWi-Fiに接続してください。</string>
     <string name="download_status_queued">待機中…</string>
     <string name="download_status_downloading">ダウンロード中 %1$d%%</string>
