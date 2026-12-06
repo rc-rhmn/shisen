@@ -525,7 +525,7 @@
     <string name="download_select_all">Seleccionar todo</string>
     <string name="download_clear_selection">Limpiar</string>
     <string name="download_pick_at_least_one">Selecciona al menos un episodio</string>
-    <string name="download_wifi_required">El modo Solo Wi-Fi está activo. Conéctate a Wi-Fi primero.</string>
+    <string name="download_wifi_required">El modo Solo Wi-Fi está activo, pero la red actual es de uso medido (datos móviles/punto de acceso). Conéctate a una Wi-Fi normal primero.</string>
     <string name="download_status_queued">En cola…</string>
     <string name="download_status_downloading">Descargando %1$d%%</string>
     <string name="download_status_paused">Pausado (%1$d%%)</string>

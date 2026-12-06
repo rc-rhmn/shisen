@@ -525,7 +525,7 @@
     <string name="download_select_all">すべて選択</string>
     <string name="download_clear_selection">選択解除</string>
     <string name="download_pick_at_least_one">エピソードを1つ以上選択してください</string>
-    <string name="download_wifi_required">Wi-Fiのみモードが有効です。Wi-Fiに接続してください。</string>
+    <string name="download_wifi_required">Wi-Fiのみモードが有効ですが、現在のネットワークは従量制です（モバイルデータ/テザリング）。通常のWi-Fiに接続してください。</string>
     <string name="download_status_queued">待機中…</string>
     <string name="download_status_downloading">ダウンロード中 %1$d%%</string>
     <string name="download_status_paused">一時停止 (%1$d%%)</string>

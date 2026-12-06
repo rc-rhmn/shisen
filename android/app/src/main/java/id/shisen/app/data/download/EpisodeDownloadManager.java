@@ -273,16 +273,20 @@ public class EpisodeDownloadManager {
         media3DownloadManager.setRequirements(new Requirements(requirement));
     }
 
-    private boolean isOnWifi() {
+    /**
+     * Cek cepat sebelum enqueue. Disamakan dengan Media3 Requirements.NETWORK_UNMETERED yang memakai
+     * isActiveNetworkMetered (bukan jenis transport), supaya hotspot/Wi-Fi berkuota tidak lolos antre
+     * lalu tertahan tanpa batas.
+     */
+    private boolean isOnUnmeteredNetwork() {
         try {
             ConnectivityManager cm = (ConnectivityManager) appContext.getSystemService(Context.CONNECTIVITY_SERVICE);
             if (cm == null) return true;
             Network network = cm.getActiveNetwork();
             if (network == null) return false;
             NetworkCapabilities caps = cm.getNetworkCapabilities(network);
-            if (caps == null) return false;
-            return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
-                    || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET);
+            if (caps == null || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return false;
+            return !cm.isActiveNetworkMetered();
         } catch (Throwable t) {
             return true;
         }
@@ -346,7 +350,7 @@ public class EpisodeDownloadManager {
             if (callback != null) mainHandler.post(() -> callback.onResult(false, "Data episode tidak valid"));
             return;
         }
-        if (AppSettings.isWifiOnlyDownload(appContext) && !isOnWifi()) {
+        if (AppSettings.isWifiOnlyDownload(appContext) && !isOnUnmeteredNetwork()) {
             if (callback != null) mainHandler.post(() ->
                     callback.onResult(false, appContext.getString(R.string.download_wifi_required)));
             return;
@@ -481,7 +485,11 @@ public class EpisodeDownloadManager {
                     ? episode.title : "Episode " + episode.number;
             rec.streamUrl = downloadUrl;
             rec.headersJson = headersJson.toString();
-            rec.isHls = source.isHls || downloadUrl.contains(".m3u8");
+            // Mirror kualitas bisa beda tipe dari stream utama (embed HLS + mirror MP4): tentukan dari URL terpilih
+            boolean usingMirror = !downloadUrl.equals(source.url);
+            rec.isHls = usingMirror
+                    ? downloadUrl.contains(".m3u8")
+                    : (source.isHls || downloadUrl.contains(".m3u8"));
             rec.subtitlePath = localSubPath != null ? localSubPath : "";
             rec.status = DownloadRecord.STATUS_QUEUED;
             rec.progress = 0;

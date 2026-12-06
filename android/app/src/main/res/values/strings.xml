@@ -525,7 +525,7 @@
     <string name="download_select_all">Pilih semua</string>
     <string name="download_clear_selection">Kosongkan</string>
     <string name="download_pick_at_least_one">Pilih minimal satu episode</string>
-    <string name="download_wifi_required">Mode Wi-Fi-only aktif. Sambungkan ke Wi-Fi dulu.</string>
+    <string name="download_wifi_required">Mode Wi-Fi-only aktif, tapi jaringan sekarang berkuota (data seluler/hotspot). Sambungkan ke Wi-Fi biasa dulu.</string>
     <string name="download_status_queued">Mengantre…</string>
     <string name="download_status_downloading">Mengunduh %1$d%%</string>
     <string name="download_status_paused">Dijeda (%1$d%%)</string>

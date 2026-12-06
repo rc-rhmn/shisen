@@ -152,6 +152,9 @@ public class MainActivity extends AppCompatActivity {
     private MainTab currentTab = MainTab.MUSIM;
     private boolean isSearchExpanded = false;
     private boolean focusGridOnNextLoad = false;
+    // Basis feed home (tanpa lane) untuk menyusun ulang lane "Lanjut Tonton" saat kembali ke home
+    private Anime lastHomeHero = null;
+    private List<Anime> lastHomeItems = null;
 
     public boolean isSearchExpanded() {
         return isSearchExpanded;
@@ -377,6 +380,8 @@ public class MainActivity extends AppCompatActivity {
         applyCurrentTheme();
         if (currentTab == MainTab.RIWAYAT || currentTab == MainTab.FAVORIT) {
             loadCurrentFeed();
+        } else {
+            refreshContinueLane();
         }
         if (id.shisen.app.ui.player.PlayerKeys.isTv() && getCurrentFocus() == null && rvGrid != null) {
             rvGrid.post(() -> {
@@ -2427,18 +2432,39 @@ public class MainActivity extends AppCompatActivity {
 
     /** Menyisipkan lane "Lanjut Tonton" di atas katalog home (khusus tab MUSIM, halaman 1). */
     private void applyFeedWithContinueLane(Anime hero, List<Anime> items) {
+        if (items != null && isContinueLaneContext()) {
+            lastHomeHero = hero;
+            lastHomeItems = new ArrayList<>(items);
+        } else {
+            lastHomeHero = null;
+            lastHomeItems = null;
+        }
         gridAdapter.updateFeed(hero, withContinueLane(hero, items));
     }
 
+    /** Susun ulang lane dari basis feed terakhir saat kembali ke home (tanpa request jaringan). */
+    private void refreshContinueLane() {
+        if (gridAdapter == null || lastHomeItems == null || !isContinueLaneContext()) return;
+        if (gridAdapter.getItemCount() == 0) return;
+        if (layoutEmpty != null && layoutEmpty.getVisibility() == View.VISIBLE) return;
+        gridAdapter.updateFeed(lastHomeHero, withContinueLane(lastHomeHero, lastHomeItems));
+    }
+
+    private boolean isContinueLaneContext() {
+        return currentTab == MainTab.MUSIM && currentPage == 1
+                && (etSearch == null || etSearch.getText().toString().trim().isEmpty());
+    }
+
     private List<Anime> withContinueLane(Anime hero, List<Anime> items) {
-        if (currentTab != MainTab.MUSIM || currentPage != 1) return items;
-        if (etSearch != null && !etSearch.getText().toString().trim().isEmpty()) return items;
-        if (items == null) return items;
+        if (items == null || !isContinueLaneContext()) return items;
 
         List<Anime> cont;
         try {
             cont = MenatapDatabase.getInstance(this)
                     .getContinueWatchingList(Math.max(2, calculateGridSpan()));
+            // Item riwayat itu sparse: lengkapi metadata lalu terapkan Safe Mode seperti tab Riwayat
+            FeedCache.getInstance(this).hydrateAnimeList(cont);
+            cont = AppSettings.filterSafe(this, cont);
         } catch (Throwable t) {
             return items;
         }

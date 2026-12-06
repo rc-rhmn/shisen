@@ -341,6 +341,20 @@
                         android:layout_height="16dp"
                         android:indeterminateTint="@color/accent_glacial"
                         android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/btn_download_all_episodes"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="sans-serif-bold"
+                        android:padding="6dp"
+                        android:text="@string/download_batch_button"
+                        android:textColor="@color/accent_glacial"
+                        android:textSize="12sp" />
                 </LinearLayout>
 
                 <View
