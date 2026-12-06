@@ -155,10 +155,6 @@
     <string name="swimlane_top_rated">Top Rated</string>
     <string name="swimlane_airing_soon">Airing Soon</string>
     <string name="swimlane_more_season">More This Season</string>
-    <string name="load_more_loading">Loading page %d…</string>
-    <string name="load_more_tap">Load page %d ›</string>
-    <string name="load_more_retry">Failed to load • Tap to retry</string>
-    <string name="load_more_end_top">All loaded (%d pg) • Back to top ↑</string>
     <string name="settings_section_lang">APP LANGUAGE</string>
     <string name="settings_lang_in">🇮🇩 Indonesia</string>
     <string name="settings_lang_en">🇬🇧 English</string>

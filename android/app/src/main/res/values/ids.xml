@@ -6,4 +6,8 @@
     <item name="iv_header_emblem" type="id" />
     <!-- ID opsional garis aksen topbar mobile; tidak dipakai pada varian TV -->
     <item name="view_topbar_divider" type="id" />
+    <!-- ID opsional tombol pagination terpisah 1:1 mobile; tidak dipakai pada TV/Lanskap -->
+    <item name="btn_split_prev_page" type="id" />
+    <item name="tv_split_page_indicator" type="id" />
+    <item name="btn_split_next_page" type="id" />
 </resources>

@@ -169,29 +169,6 @@ public class AppSettingsTest {
     }
 
     @Test
-    public void testLazyLoadRateLimitGuards() {
-        long now = 10_000L;
-        // Not lazy load mode -> false
-        assertFalse(AppSettings.canAutoTriggerNextPage(false, false, true, false, 30, 34, now, 0L));
-        // Already appending -> false
-        assertFalse(AppSettings.canAutoTriggerNextPage(true, true, true, false, 30, 34, now, 0L));
-        // No next page -> false
-        assertFalse(AppSettings.canAutoTriggerNextPage(true, false, false, false, 30, 34, now, 0L));
-        // In error backoff -> false (never auto-loops 429)
-        assertFalse(AppSettings.canAutoTriggerNextPage(true, false, true, true, 30, 34, now, 0L));
-        // Scroll far above threshold (item 10 of 34) -> false
-        assertFalse(AppSettings.canAutoTriggerNextPage(true, false, true, false, 10, 34, now, 0L));
-        // Within 1.5s cooldown -> false
-        assertFalse(AppSettings.canAutoTriggerNextPage(true, false, true, false, 31, 34, now, now - 500L));
-        // Past 1.5s cooldown & within prefetch threshold -> true
-        assertTrue(AppSettings.canAutoTriggerNextPage(true, false, true, false, 31, 34, now, now - 1600L));
-
-        // Manual retry error cooldown (4s)
-        assertFalse(AppSettings.canRetryNextPage(now, now - 2000L));
-        assertTrue(AppSettings.canRetryNextPage(now, now - 4500L));
-    }
-
-    @Test
     public void testPlainSynopsisStripsHtmlAndCaches() {
         Anime a = new Anime();
         a.synopsis = "A <i>boy</i> &amp; a <b>girl</b><br><br>meet in &quot;Tokyo&quot;.";

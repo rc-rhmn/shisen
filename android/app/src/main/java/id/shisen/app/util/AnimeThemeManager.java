@@ -1397,6 +1397,48 @@ public class AnimeThemeManager {
         return gd;
     }
 
+    /** Drawable individual tombol navigasi halaman rasio 1:1 (Left / Center / Right) selaras 5 tema. */
+    public static Drawable createPerfectRatioPageDrawable(Context context, boolean isCenterIndicator) {
+        float d = density(context);
+        int accent = getPrimaryAccentColor(context);
+        int surface = getSurfaceColor(context);
+        if (isMobileSaoEnabled()) {
+            Drawable tile = createPillDrawable(
+                    context,
+                    isCenterIndicator ? getSaoVoidColor() : withAlpha(getSaoSurfaceColor(), 0xE8),
+                    isCenterIndicator ? withAlpha(accent, 0x99) : getSaoHairlineColor(),
+                    isCenterIndicator ? 1.2f : 1f,
+                    0f);
+            return isCenterIndicator ? tile : wrapRipple(tile, withAlpha(accent, 0x38), 0f);
+        }
+        if (isTensuraTheme(context)) {
+            Drawable tile = createPillDrawable(
+                    context,
+                    isCenterIndicator ? 0xE60D284D : 0xCC071630,
+                    isCenterIndicator ? accent : 0x664DC3FF,
+                    isCenterIndicator ? 1.3f : 1.1f,
+                    12f);
+            return isCenterIndicator ? tile : wrapRipple(tile, withAlpha(accent, 0x40), 12f * d);
+        }
+        if (isLiquidGlassTheme(context)) {
+            float r = 22f * d;
+            LayerDrawable glass = buildGlassLayer(
+                    r,
+                    isCenterIndicator ? new int[]{0x73182A48, 0x590F1B30} : new int[]{0x66121F34, 0x4D0A1322},
+                    Math.max(1, Math.round((isCenterIndicator ? 1.3f : 1.1f) * d)),
+                    isCenterIndicator ? 0x88FFFFFF : 0x59FFFFFF
+            );
+            return isCenterIndicator ? glass : wrapRipple(glass, 0x4DFFFFFF, r);
+        }
+        Drawable circle = createPillDrawable(
+                context,
+                withAlpha(surface, isCenterIndicator ? 0xF0 : 0xE6),
+                withAlpha(accent, isCenterIndicator ? 0xAA : 0x73),
+                isCenterIndicator ? 1.4f : 1.1f,
+                22f);
+        return isCenterIndicator ? circle : wrapRipple(circle, withAlpha(accent, 0x40), 22f * d);
+    }
+
     /** Drawable dedicated bottom navbar non-floating yang konsisten pada seluruh 5 tema warna. */
     public static Drawable createBottomDockDrawable(Context context) {
         if (isMobileSaoEnabled()) {

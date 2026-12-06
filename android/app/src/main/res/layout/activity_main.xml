@@ -324,6 +324,64 @@
                         android:textSize="@dimen/text_body"
                         android:gravity="center" />
                 </LinearLayout>
+
+                <!-- INDIVIDUAL 1:1 FLOATING PAGE NAV BUTTONS (Left / Center / Right - 3 Layout Alternatif Portrait) -->
+                <TextView
+                    android:id="@+id/btn_split_prev_page"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_gravity="bottom|start"
+                    android:layout_marginStart="14dp"
+                    android:layout_marginBottom="14dp"
+                    android:background="@drawable/bg_floating_page_button"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:elevation="10dp"
+                    android:fontFamily="sans-serif-bold"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="‹"
+                    android:textColor="@color/text_frost_bright"
+                    android:textSize="22sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/tv_split_page_indicator"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_gravity="bottom|center_horizontal"
+                    android:layout_marginBottom="14dp"
+                    android:background="@drawable/bg_floating_page_indicator"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:elevation="10dp"
+                    android:fontFamily="sans-serif-bold"
+                    android:fontFeatureSettings="tnum"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="1"
+                    android:textColor="@color/accent_glacial"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/btn_split_next_page"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_gravity="bottom|end"
+                    android:layout_marginEnd="14dp"
+                    android:layout_marginBottom="14dp"
+                    android:background="@drawable/bg_floating_page_button"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:elevation="10dp"
+                    android:fontFamily="sans-serif-bold"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="›"
+                    android:textColor="@color/text_frost_bright"
+                    android:textSize="22sp"
+                    android:visibility="gone" />
             </FrameLayout>
         </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 

@@ -155,10 +155,6 @@
     <string name="swimlane_top_rated">Skor Tertinggi</string>
     <string name="swimlane_airing_soon">Segera Tayang</string>
     <string name="swimlane_more_season">Koleksi Lainnya</string>
-    <string name="load_more_loading">Memuat halaman %d…</string>
-    <string name="load_more_tap">Muat halaman %d ›</string>
-    <string name="load_more_retry">Gagal memuat • Ketuk coba lagi</string>
-    <string name="load_more_end_top">Semua termuat (%d hal) • Ke atas ↑</string>
     <string name="settings_section_lang">BAHASA ANTARMUKA</string>
     <string name="settings_lang_in">🇮🇩 Indonesia</string>
     <string name="settings_lang_en">🇬🇧 English</string>
