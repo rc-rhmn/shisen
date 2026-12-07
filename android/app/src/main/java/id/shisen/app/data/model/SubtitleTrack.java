@@ -32,7 +32,7 @@ public class SubtitleTrack implements Serializable {
             "italian", "italiano", "korean", "chinese", "russian", "thai", "vietnamese",
             "turkish", "hindi", "czech", "danish", "dutch", "finnish", "greek",
             "hungarian", "norwegian", "polish", "romanian", "slovak", "swedish",
-            "malay", "tagalog", "filipino", "ukrainian", "bulgarian", "croatian",
+            "malay", "melayu", "malaysia", "tagalog", "filipino", "ukrainian", "bulgarian", "croatian",
             "japanese", "japan", "sub jp", "[jp]", "jpn", "日本語",
             "big5", "gbk", "chs", "cht", "hant", "hans", "krsub", "학교"
     );
@@ -73,6 +73,8 @@ public class SubtitleTrack implements Serializable {
     private static String labelToLang(String lab) {
         if (lab.isEmpty()) return "";
         if (lab.contains("english") || lab.startsWith("eng") || lab.equals("en")) return "en";
+        // Melayu harus dicek sebelum "bahasa": kata itu dipakai kedua bahasa ("Bahasa Melayu", "Bahasa Malaysia").
+        if (isMalayLabel(lab)) return "ms";
         if (lab.contains("indonesia") || lab.contains("bahasa") || lab.startsWith("ind") || lab.equals("id")) return "id";
         if (lab.contains("arabic") || lab.contains("arab") || lab.startsWith("ara") || lab.equals("ar")) return "ar";
         if (lab.contains("japanese") || lab.contains("japan") || lab.contains("日本語")
@@ -103,7 +105,6 @@ public class SubtitleTrack implements Serializable {
         if (lab.contains("romanian") || lab.startsWith("ron") || lab.startsWith("rum") || lab.equals("ro")) return "ro";
         if (lab.contains("slovak") || lab.startsWith("slk") || lab.startsWith("slo") || lab.equals("sk")) return "sk";
         if (lab.contains("swedish") || lab.startsWith("swe") || lab.equals("sv")) return "sv";
-        if (lab.contains("malay") || lab.startsWith("msa") || lab.startsWith("may") || lab.equals("ms")) return "ms";
         if (lab.contains("tagalog") || lab.contains("filipino") || lab.startsWith("fil") || lab.equals("tl")) return "tl";
         if (lab.contains("ukrainian") || lab.startsWith("ukr") || lab.equals("uk")) return "uk";
         return "";
@@ -116,11 +117,25 @@ public class SubtitleTrack implements Serializable {
         return "ar".equals(l) || "ara".equals(l) || lbl.contains("arabic") || lbl.contains("arab");
     }
 
+    /**
+     * Label Melayu: "Malay", "Bahasa Melayu", "Bahasa Malaysia", atau kode may/msa/zsm/ms yang berdiri sendiri.
+     * Input harus sudah huruf kecil. Dipakai juga oleh AnimeToshoClient.
+     */
+    public static boolean isMalayLabel(String lab) {
+        if (lab == null || lab.isEmpty()) return false;
+        return lab.contains("malay") || lab.contains("melayu") || lab.contains("malaysia")
+                || lab.startsWith("msa") || lab.startsWith("may") || lab.equals("ms")
+                || lab.matches(".*(?:^|[^a-z])(?:zsm|msa|may|ms)(?:[^a-z]|$).*");
+    }
+
     public static boolean isIndonesian(SubtitleTrack track) {
         if (track == null) return false;
         String l = track.lang != null ? track.lang.trim().toLowerCase(Locale.US) : "";
         String lbl = track.label != null ? track.label.trim().toLowerCase(Locale.US) : "";
-        return "id".equals(l) || "ind".equals(l) || lbl.contains("indonesia") || lbl.contains("bahasa");
+        // Label manusiawi lebih dipercaya daripada kode mentah; "bahasa" saja tidak cukup (Bahasa Melayu).
+        if (isMalayLabel(lbl)) return false;
+        if (lbl.contains("indonesia") || lbl.contains("bahasa")) return true;
+        return "id".equals(l) || "ind".equals(l);
     }
 
     public static boolean isExactEnglish(SubtitleTrack track) {

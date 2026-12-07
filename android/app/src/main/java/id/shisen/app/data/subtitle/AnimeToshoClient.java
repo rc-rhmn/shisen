@@ -1,5 +1,6 @@
 package id.shisen.app.data.subtitle;
 
+import id.shisen.app.data.model.SubtitleTrack;
 import id.shisen.app.data.service.HttpClientProvider;
 import id.shisen.app.util.TitleMatcher;
 import okhttp3.OkHttpClient;
@@ -293,12 +294,19 @@ public class AnimeToshoClient {
         }).start();
     }
 
-    private static boolean isIndonesianLabel(String label) {
+    /** Kode "ind"/"indo"/"indonesia(n)" berdiri sendiri. "Hindi" dan "Indian" tidak cocok. */
+    private static final Pattern INDONESIAN_TAG = Pattern.compile("(?<![a-z])ind(?:o|onesia|onesian)?(?![a-z])");
+
+    /**
+     * Label lampiran AnimeTosho untuk Bahasa Indonesia. Format nyata: "CR_Indonesian [ind, ASS]" (Erai-raws)
+     * dan "ind [SRT]" (ToonsHub, hanya kode bahasa). Melayu ("CR_Malay [may, ASS]", "MTL [may, SRT]")
+     * BUKAN Indonesia: dulu diterima lewat "[may,"/"malay" sementara "ind [SRT]" malah terlewat.
+     */
+    static boolean isIndonesianLabel(String label) {
         if (label == null) return false;
-        String l = label.toLowerCase();
-        return l.contains("[ind,") || l.contains("[ind ") || l.contains("(ind)") ||
-                l.contains("indonesian") || l.contains("bahasa indonesia") ||
-                l.contains("cr [ind") || l.contains("[may,") || l.contains("malay");
+        String l = label.toLowerCase(Locale.US);
+        if (SubtitleTrack.isMalayLabel(l)) return false;
+        return l.contains("bahasa indonesia") || INDONESIAN_TAG.matcher(l).find();
     }
 
     static boolean isEnglishLabel(String label) {

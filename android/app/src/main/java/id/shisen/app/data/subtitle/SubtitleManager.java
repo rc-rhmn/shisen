@@ -217,6 +217,12 @@ public class SubtitleManager {
                 try {
                     List<SubtitleCue> cues = fetchCuesFromUrl(fullId.url, fullId.referer);
                     if (loadId != currentLoadId) return;
+                    if (SubtitleLanguageGuard.looksMalay(cues)) {
+                        // Provider memberi label "Indonesian" tapi isinya Melayu: jangan dipakai.
+                        if (listener != null) listener.onSubtitleLoading("Track resmi ternyata berbahasa Melayu, mencari sumber Indonesia lain...");
+                        loadFromEnglishSource(tracks, title, episode, forceRefresh);
+                        return;
+                    }
                     List<SubtitleCue> lexCues = new ArrayList<>(cues.size());
                     for (SubtitleCue c : cues) {
                         lexCues.add(new SubtitleCue(c.startMs, c.endMs, SmartLexicon.applyUniversalLexicon(c.text)));
@@ -294,6 +300,10 @@ public class SubtitleManager {
                             @Override
                             public void onSuccess(List<SubtitleCue> atCues) {
                                 if (loadId != currentLoadId) return;
+                                if (SubtitleLanguageGuard.looksMalay(atCues)) {
+                                    runOpenSubtitlesFallback(finalSrcCues, title, episode, sourceTrack.url, sourceLang, loadId, forceRefresh);
+                                    return;
+                                }
                                 List<SubtitleCue> cleanedCues;
                                 if (!finalSrcCues.isEmpty() && "en".equalsIgnoreCase(sourceLang)) {
                                     long offset = SubtitleMergeEngine.estimateOptimalOffset(finalSrcCues, atCues);
@@ -374,6 +384,10 @@ public class SubtitleManager {
                         @Override
                         public void onSuccess(List<SubtitleCue> osCues) {
                             if (loadId != currentLoadId) return;
+                            if (SubtitleLanguageGuard.looksMalay(osCues)) {
+                                runGtxFallback(enCues, sourceUrl, sourceLang, loadId, forceRefresh);
+                                return;
+                            }
                             List<SubtitleCue> cleanedCues;
                             if (!enCues.isEmpty() && "en".equalsIgnoreCase(sourceLang)) {
                                 long offset = SubtitleMergeEngine.estimateOptimalOffset(enCues, osCues);
@@ -662,6 +676,10 @@ public class SubtitleManager {
                         @Override
                         public void onSuccess(List<SubtitleCue> cues) {
                             if (loadId != currentLoadId) return;
+                            if (SubtitleLanguageGuard.looksMalay(cues)) {
+                                fallbackOnlineIdOpenSubtitles(title, episode, loadId, forceRefresh);
+                                return;
+                            }
                             synchronized (SubtitleManager.this) {
                                 if (loadId != currentLoadId) return;
                                 setActiveCues(cues);
@@ -700,6 +718,10 @@ public class SubtitleManager {
                         @Override
                         public void onSuccess(List<SubtitleCue> cues) {
                             if (loadId != currentLoadId) return;
+                            if (SubtitleLanguageGuard.looksMalay(cues)) {
+                                resolveOnlineSourceThenGtx(title, episode, loadId, forceRefresh);
+                                return;
+                            }
                             synchronized (SubtitleManager.this) {
                                 if (loadId != currentLoadId) return;
                                 setActiveCues(cues);
@@ -1104,13 +1126,20 @@ public class SubtitleManager {
                     cues = lexCues;
                 }
 
+                final boolean claimsIndonesian = "id".equalsIgnoreCase(lang) || "ind".equalsIgnoreCase(lang);
+                final boolean malayInside = claimsIndonesian && SubtitleLanguageGuard.looksMalay(cues);
                 synchronized (SubtitleManager.this) {
                     if (loadId != currentLoadId) return;
                     setActiveCues(cues);
                     activeLabel = label;
                     activeLanguage = lang != null ? lang : "en";
                     activeEngine = "raw";
-                    if (listener != null) listener.onSubtitleLoaded(activeLabel, activeCues.size());
+                    if (listener != null) {
+                        listener.onSubtitleLoaded(activeLabel, activeCues.size());
+                        if (malayInside) {
+                            listener.onSubtitleStatusToast("Isi track ini berbahasa Melayu, bukan Indonesia. Pilih Smart/AI untuk versi Indonesia.");
+                        }
+                    }
                 }
             } catch (Exception e) {
                 if (loadId == currentLoadId && listener != null) {

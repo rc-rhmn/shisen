@@ -103,4 +103,69 @@ public class SubtitleTrackLanguageInferenceTest {
         assertEquals("zh", SubtitleTrack.inferLanguage("Episode 01 [CHS].ass", ""));
         assertEquals("ko", SubtitleTrack.inferLanguage("[Kamihikouki-Rip] 학교괴담 (Gakkou Kaidan).zip", ""));
     }
+
+    @Test
+    public void testMalayLabelsAreNeverInferredAsIndonesian() {
+        // Label asli Megaplay/HiAnime + varian "Bahasa ..." yang dipakai provider lain.
+        assertEquals("ms", SubtitleTrack.inferLanguage("Malay", ""));
+        assertEquals("ms", SubtitleTrack.inferLanguage("Malay (CR Malay)", ""));
+        assertEquals("ms", SubtitleTrack.inferLanguage("Bahasa Melayu", ""));
+        assertEquals("ms", SubtitleTrack.inferLanguage("Bahasa Malaysia", ""));
+        assertEquals("ms", SubtitleTrack.inferLanguage("Melayu", ""));
+        assertEquals("ms", SubtitleTrack.inferLanguage("Malaysian", ""));
+        assertEquals("ms", SubtitleTrack.inferLanguage("may", ""));
+        assertEquals("ms", SubtitleTrack.inferLanguage("msa", ""));
+        // Tanpa label yang jelas, kode bahasa mentah dari provider dipakai apa adanya.
+        assertEquals("ms", SubtitleTrack.inferLanguage("", "ms"));
+    }
+
+    @Test
+    public void testIndonesianLabelsStillInferredAsIndonesian() {
+        assertEquals("id", SubtitleTrack.inferLanguage("Indonesian", ""));
+        assertEquals("id", SubtitleTrack.inferLanguage("Indonesian (CR Indonesian)", ""));
+        assertEquals("id", SubtitleTrack.inferLanguage("Indonesian (Forced)", ""));
+        assertEquals("id", SubtitleTrack.inferLanguage("Bahasa Indonesia", ""));
+        assertEquals("id", SubtitleTrack.inferLanguage("ind", ""));
+        assertEquals("id", SubtitleTrack.inferLanguage("id", ""));
+        // Label manusiawi lebih dipercaya daripada kode mentah provider.
+        assertEquals("id", SubtitleTrack.inferLanguage("Indonesian", "ms"));
+    }
+
+    @Test
+    public void testIsIndonesianRejectsMalayTracks() {
+        assertFalse(SubtitleTrack.isIndonesian(new SubtitleTrack("u", "ms", "Malay", false)));
+        assertFalse(SubtitleTrack.isIndonesian(new SubtitleTrack("u", "ms", "Bahasa Melayu", false)));
+        assertFalse(SubtitleTrack.isIndonesian(new SubtitleTrack("u", "ms", "Bahasa Malaysia", false)));
+        // Provider salah mengisi lang=id tapi labelnya jelas Melayu → label yang dipercaya.
+        assertFalse(SubtitleTrack.isIndonesian(new SubtitleTrack("u", "id", "Malay (CR Malay)", false)));
+
+        assertTrue(SubtitleTrack.isIndonesian(new SubtitleTrack("u", "id", "Indonesian", false)));
+        assertTrue(SubtitleTrack.isIndonesian(new SubtitleTrack("u", "id", "Bahasa Indonesia", false)));
+        assertTrue(SubtitleTrack.isIndonesian(new SubtitleTrack("u", "ind", "ind", false)));
+    }
+
+    @Test
+    public void testFindFullIndonesianTrackSkipsMalayAndForced() {
+        List<SubtitleTrack> tracks = new ArrayList<>();
+        tracks.add(new SubtitleTrack("https://cdn.example.com/eng.vtt", "en", "English", true));
+        tracks.add(new SubtitleTrack("https://cdn.example.com/ind-forced.vtt", "id", "Indonesian (Forced)", false));
+        tracks.add(new SubtitleTrack("https://cdn.example.com/may.vtt", "ms", "Bahasa Melayu", false));
+        assertNull("Track Melayu/forced tidak boleh jadi subtitle Indonesia penuh",
+                SubtitleTrack.findFullIndonesianTrack(tracks));
+
+        tracks.add(new SubtitleTrack("https://cdn.example.com/ind.vtt", "id", "Indonesian", false));
+        SubtitleTrack picked = SubtitleTrack.findFullIndonesianTrack(tracks);
+        assertNotNull(picked);
+        assertEquals("https://cdn.example.com/ind.vtt", picked.url);
+    }
+
+    @Test
+    public void testMalayTrackMayServeAsTranslationSourceWhenNoEnglish() {
+        List<SubtitleTrack> tracks = new ArrayList<>();
+        tracks.add(new SubtitleTrack("https://cdn.example.com/ara.vtt", "ar", "Arabic", false));
+        tracks.add(new SubtitleTrack("https://cdn.example.com/may.vtt", "ms", "Malay", false));
+        SubtitleTrack src = SubtitleTrack.findFallbackSourceTrack(tracks);
+        assertNotNull(src);
+        assertEquals("ms", src.lang);
+    }
 }
