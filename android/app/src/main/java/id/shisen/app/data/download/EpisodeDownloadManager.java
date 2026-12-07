@@ -76,6 +76,7 @@ import id.shisen.app.data.subtitle.GtxTranslator;
 import id.shisen.app.data.subtitle.OpenSubtitlesClient;
 import id.shisen.app.data.subtitle.SmartLexicon;
 import id.shisen.app.data.subtitle.SubtitleCue;
+import id.shisen.app.data.subtitle.SubtitleLanguageGuard;
 import id.shisen.app.data.subtitle.SubtitleManager;
 import id.shisen.app.data.subtitle.SubtitleMergeEngine;
 import id.shisen.app.data.subtitle.SubtitleParser;
@@ -968,7 +969,8 @@ public class EpisodeDownloadManager {
             try {
                 String ref = (idTrack.referer != null && !idTrack.referer.isEmpty()) ? idTrack.referer : videoReferer;
                 List<SubtitleCue> cues = SubtitleManager.fetchCuesFromUrl(idTrack.url, ref);
-                if (cues != null && !cues.isEmpty()) {
+                // Label provider "Indonesian" tapi isinya Melayu: lewati, biar tahap async membuat sub Indonesia dari English
+                if (cues != null && !cues.isEmpty() && !SubtitleLanguageGuard.looksMalay(cues)) {
                     List<SubtitleCue> lexCues = new ArrayList<>(cues.size());
                     for (SubtitleCue c : cues) {
                         lexCues.add(new SubtitleCue(c.startMs, c.endMs, SmartLexicon.applyUniversalLexicon(c.text)));
@@ -1221,7 +1223,9 @@ public class EpisodeDownloadManager {
         } catch (InterruptedException ignored) {
             Thread.currentThread().interrupt();
         }
-        return cuesRef.get();
+        List<SubtitleCue> fetched = cuesRef.get();
+        // Rilis fansub/OpenSubtitles kadang Melayu berlabel Indonesia: jangan dipakai sebagai sub Indonesia
+        return SubtitleLanguageGuard.looksMalay(fetched) ? null : fetched;
     }
 
     private List<SubtitleCue> fetchExternalOpenSubtitlesCues(String title, int episode, boolean isMovie, String langMode) {
@@ -1269,7 +1273,9 @@ public class EpisodeDownloadManager {
         } catch (InterruptedException ignored) {
             Thread.currentThread().interrupt();
         }
-        return cuesRef.get();
+        List<SubtitleCue> fetched = cuesRef.get();
+        // Rilis fansub/OpenSubtitles kadang Melayu berlabel Indonesia: jangan dipakai sebagai sub Indonesia
+        return SubtitleLanguageGuard.looksMalay(fetched) ? null : fetched;
     }
 
     private List<SubtitleCue> mergeWithSourceGapsIfValid(List<SubtitleCue> srcCues, List<SubtitleCue> idCues, String sourceLang) {
