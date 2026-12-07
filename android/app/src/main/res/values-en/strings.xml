@@ -316,6 +316,7 @@
 
     <!-- Player Screen & Dialogs -->
     <string name="player_preparing_stream">PREPARING STREAM...</string>
+    <string name="player_buffering_stream">BUFFERING...</string>
     <string name="player_loading_video">Loading Video...</string>
     <string name="player_subtitle_auto">Subtitle: Auto (English)</string>
     <string name="player_now_playing_default">Playing Episode 1</string>
@@ -590,6 +591,10 @@
     <string name="settings_manage_downloads">Manage Offline Downloads</string>
     <string name="settings_autoskip_title">Auto-Skip OP/ED (AniSkip v2)</string>
     <string name="settings_autoskip_desc">Automatically skip opening and ending themes</string>
+    <string name="settings_autonext_title">Auto-Next Episode</string>
+    <string name="settings_autonext_desc">Automatically play the next episode when finished</string>
+    <string name="player_qs_auto_next">Auto-Next Episode</string>
+    <string name="player_toast_auto_next">Auto-Next Episode %s</string>
     <string name="settings_sub_style_title">Subtitle Appearance</string>
     <string name="player_quick_settings_title">Playback Controls</string>
     <string name="player_qs_sub_track">Subtitle &amp; Translation</string>

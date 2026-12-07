@@ -87,6 +87,15 @@ public class EpisodeAdapter extends RecyclerView.Adapter<EpisodeAdapter.EpisodeV
         notifyDataSetChanged();
     }
 
+    /** Perbarui progres satu episode secara langsung tanpa reload penuh. */
+    public void updateEpisodeProgress(int epNumber, long progressMs, long durationMs) {
+        progressMap.put(epNumber, new id.shisen.app.data.db.MenatapDatabase.PlaybackProgress(progressMs, durationMs));
+        int pos = findPositionByNumber(epNumber);
+        if (pos >= 0) {
+            notifyItemChanged(pos);
+        }
+    }
+
     public static String formatDurationShort(long ms) {
         if (ms <= 0) return "0:00";
         long totalSec = ms / 1000L;

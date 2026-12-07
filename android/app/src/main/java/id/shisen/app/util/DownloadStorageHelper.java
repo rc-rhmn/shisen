@@ -175,6 +175,11 @@ public final class DownloadStorageHelper {
         return dir;
     }
 
+    public static File getSubtitleFile(Context context, String downloadId, String suffix) {
+        String ext = (suffix != null && !suffix.isEmpty()) ? suffix : ".vtt";
+        return new File(getSubtitlesDir(context), downloadId + ext);
+    }
+
     public static void invalidateUsedBytesCache() {
         cachedUsedBytes = -1L;
         cachedFreeBytes = -1L;

@@ -64,6 +64,8 @@ public class SettingsViewController {
     private View cardSettingSubStyle;
     private TextView tvCurrentSubStyleSummary;
     private SwitchMaterial switchAutoSkip;
+    private SwitchMaterial switchAutoNext;
+    private boolean isRefreshingUi = false;
 
     // Section 3: Keamanan & Haptic
     private SwitchMaterial switchSafeMode;
@@ -126,6 +128,7 @@ public class SettingsViewController {
         cardSettingSubStyle = root.findViewById(R.id.card_setting_sub_style);
         tvCurrentSubStyleSummary = root.findViewById(R.id.tv_current_sub_style_summary);
         switchAutoSkip = root.findViewById(R.id.switch_auto_skip);
+        switchAutoNext = root.findViewById(R.id.switch_auto_next);
 
         // Safety & Haptic
         switchSafeMode = root.findViewById(R.id.switch_safe_mode);
@@ -410,10 +413,20 @@ public class SettingsViewController {
         if (switchAutoSkip != null) {
             switchAutoSkip.setChecked(AppSettings.isAutoSkipEnabled(host));
             switchAutoSkip.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                if (!buttonView.isPressed()) return;
+                if (isRefreshingUi) return;
                 HapticHelper.performClick(buttonView);
                 AppSettings.setAutoSkipEnabled(host, isChecked);
                 Toast.makeText(host, host.getString(R.string.player_toast_auto_skip,
+                        host.getString(isChecked ? R.string.label_enabled : R.string.label_disabled)), Toast.LENGTH_SHORT).show();
+            });
+        }
+        if (switchAutoNext != null) {
+            switchAutoNext.setChecked(AppSettings.isAutoNextEpisodeEnabled(host));
+            switchAutoNext.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (isRefreshingUi) return;
+                HapticHelper.performClick(buttonView);
+                AppSettings.setAutoNextEpisodeEnabled(host, isChecked);
+                Toast.makeText(host, host.getString(R.string.player_toast_auto_next,
                         host.getString(isChecked ? R.string.label_enabled : R.string.label_disabled)), Toast.LENGTH_SHORT).show();
             });
         }
@@ -890,7 +903,7 @@ public class SettingsViewController {
                 btnTrakteer,
                 cardSettingTheme,
                 btnLangId, btnLangEn, btnLangJa, btnLangEs,
-                switchAutoSkip,
+                switchAutoSkip, switchAutoNext,
                 cardSettingDefaultSub,
                 cardSettingSubStyle,
                 rowAiToggle,
@@ -928,7 +941,7 @@ public class SettingsViewController {
                 btnTrakteer,
                 cardSettingTheme,
                 btnLangId,
-                switchAutoSkip,
+                switchAutoSkip, switchAutoNext,
                 cardSettingDefaultSub,
                 cardSettingSubStyle,
                 rowAiToggle,
@@ -1018,10 +1031,16 @@ public class SettingsViewController {
             }
         }
 
-        // Safe mode, Haptic & Auto-Skip switches
-        if (switchSafeMode != null) switchSafeMode.setChecked(AppSettings.isSafeMode(host));
-        if (switchHaptic != null) switchHaptic.setChecked(AppSettings.isHapticEnabled(host));
-        if (switchAutoSkip != null) switchAutoSkip.setChecked(AppSettings.isAutoSkipEnabled(host));
+        // Safe mode, Haptic, Auto-Skip & Auto-Next switches
+        isRefreshingUi = true;
+        try {
+            if (switchSafeMode != null) switchSafeMode.setChecked(AppSettings.isSafeMode(host));
+            if (switchHaptic != null) switchHaptic.setChecked(AppSettings.isHapticEnabled(host));
+            if (switchAutoSkip != null) switchAutoSkip.setChecked(AppSettings.isAutoSkipEnabled(host));
+            if (switchAutoNext != null) switchAutoNext.setChecked(AppSettings.isAutoNextEpisodeEnabled(host));
+        } finally {
+            isRefreshingUi = false;
+        }
         if (tvCurrentSubStyleSummary != null) {
             tvCurrentSubStyleSummary.setText(formatSubtitleStyleSummary());
         }
@@ -1117,6 +1136,7 @@ public class SettingsViewController {
         if (ivLayoutIcon != null) ivLayoutIcon.setImageTintList(accentTint);
         if (switchHaptic != null) switchHaptic.setThumbTintList(accentTint);
         if (switchAutoSkip != null) switchAutoSkip.setThumbTintList(accentTint);
+        if (switchAutoNext != null) switchAutoNext.setThumbTintList(accentTint);
         if (etAiModel != null) etAiModel.setTextColor(accent);
         if (tvToggleAiIcon != null) tvToggleAiIcon.setTextColor(accent);
         if (tvTogglePromptIcon != null) tvTogglePromptIcon.setTextColor(accent);

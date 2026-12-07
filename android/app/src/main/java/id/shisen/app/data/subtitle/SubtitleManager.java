@@ -1150,14 +1150,19 @@ public class SubtitleManager {
     }
 
     public void setCustomCues(List<SubtitleCue> cues, String label) {
+        setCustomCues(cues, label, "custom", "custom");
+    }
+
+    public void setCustomCues(List<SubtitleCue> cues, String label, String lang, String engine) {
         synchronized (this) {
             ++currentLoadId;
-            activeLanguage = "custom";
-            activeEngine = "custom";
+            activeLanguage = (lang != null && !lang.isEmpty()) ? lang : "custom";
+            activeEngine = (engine != null && !engine.isEmpty()) ? engine : "custom";
             clearCues();
 
             List<SubtitleCue> target = cues != null ? cues : new ArrayList<>();
-            if (label != null && label.toLowerCase().contains("indo")) {
+            if ("id".equalsIgnoreCase(activeLanguage)
+                    || (label != null && label.toLowerCase().contains("indo"))) {
                 List<SubtitleCue> lexCues = new ArrayList<>(target.size());
                 for (SubtitleCue c : target) {
                     lexCues.add(new SubtitleCue(c.startMs, c.endMs, SmartLexicon.applyUniversalLexicon(c.text)));
@@ -1171,11 +1176,11 @@ public class SubtitleManager {
         }
     }
 
-    private List<SubtitleCue> fetchCuesFromUrl(String url) throws Exception {
+    public static List<SubtitleCue> fetchCuesFromUrl(String url) throws Exception {
         return fetchCuesFromUrl(url, "");
     }
 
-    private List<SubtitleCue> fetchCuesFromUrl(String url, String preferredReferer) throws Exception {
+    public static List<SubtitleCue> fetchCuesFromUrl(String url, String preferredReferer) throws Exception {
         OkHttpClient client = HttpClientProvider.getClient().newBuilder()
                 .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
                 .readTimeout(15, java.util.concurrent.TimeUnit.SECONDS)

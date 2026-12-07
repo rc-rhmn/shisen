@@ -43,6 +43,7 @@ public class GtxTranslator {
     }
 
     private static final int BATCH_SIZE = 25;
+    private static final int RETRY_CHUNK_SIZE = 5;
     private static final ConcurrentHashMap<String, String> TEXT_CACHE = new ConcurrentHashMap<>();
     private static final Pattern P_TAG_RE = Pattern.compile("<p\\s+id=[\"']?\\s*(\\d+)\\s*[\"']?\\s*>(.*?)</p>", Pattern.DOTALL);
 
@@ -52,6 +53,16 @@ public class GtxTranslator {
             "https://translate.google.com/translate_a/t?client=dict-chrome-ex&sl=en&tl=id",
             "https://translate.googleapis.com/translate_a/single?client=dict-chrome-ex&sl=en&tl=id&dt=t"
     };
+    private static volatile String[] customEndpointsForTesting;
+
+    static void setCustomEndpointsForTesting(String[] endpoints) {
+        customEndpointsForTesting = endpoints;
+    }
+
+    private static String[] activeEndpoints() {
+        String[] custom = customEndpointsForTesting;
+        return (custom != null && custom.length > 0) ? custom : ENDPOINTS;
+    }
 
     public static void translateAsync(Context context,
                                       String sourceIdentifier,
@@ -93,10 +104,10 @@ public class GtxTranslator {
 
         new Thread(() -> {
             try {
-                // 1. Cek Cache Lokal di Disk (v4 dengan masking aman konservatif + kode bahasa sumber)
+                // 1. Cek Cache Lokal di Disk (v5 dengan deteksi kebocoran English & masking aman)
                 File cacheFile = null;
                 if (context != null) {
-                    String suffix = isEnglishSource ? "_gtx_id_v4" : ("_gtx_id_" + resolvedSourceLang + "_v4");
+                    String suffix = isEnglishSource ? "_gtx_id_v5" : ("_gtx_id_" + resolvedSourceLang + "_v5");
                     String cacheKey = sha1(sourceIdentifier + "|" + glossarySignature + suffix);
                     File cacheDir = new File(context.getCacheDir(), "sub_cache");
                     if (!cacheDir.exists()) cacheDir.mkdirs();
@@ -108,14 +119,8 @@ public class GtxTranslator {
                         String jsonStr = readFile(cacheFile);
                         List<SubtitleCue> cachedCues = deserializeCues(jsonStr);
                         if (!cachedCues.isEmpty() && !AiSubtitleService.containsDominantArabicScript(cachedCues)) {
-                            // Validasi apakah cache rusak (berisi teks English mentah dari kegagalan translasi terdahulu)
-                            int same = 0;
-                            for (int ci = 0; ci < cachedCues.size() && ci < cues.size(); ci++) {
-                                if (cachedCues.get(ci).text.equalsIgnoreCase(cues.get(ci).text)) {
-                                    same++;
-                                }
-                            }
-                            boolean isCorruptEnglishCache = !cues.isEmpty() && (same * 100 / cues.size() > 80);
+                            int untranslated = countUntranslatedCues(cues, cachedCues, isEnglishSource);
+                            boolean isCorruptEnglishCache = !cues.isEmpty() && (untranslated * 100 / cues.size() > 35);
                             if (isCorruptEnglishCache) {
                                 cacheFile.delete();
                             } else {
@@ -145,7 +150,7 @@ public class GtxTranslator {
                 final AtomicInteger translatedTotalCount = new AtomicInteger(0);
                 final Object progressLock = new Object();
 
-                ExecutorService pool = Executors.newFixedThreadPool(Math.min(4, Math.max(1, numBatches)));
+                ExecutorService pool = Executors.newFixedThreadPool(Math.min(3, Math.max(1, numBatches)));
                 try {
                     List<Callable<Void>> tasks = new ArrayList<>(numBatches);
                     for (int bi = 0; bi < numBatches; bi++) {
@@ -206,18 +211,13 @@ public class GtxTranslator {
                 // Terapkan Sliding Window Scene Context Sanitizer (Kamus Leksikon Universal, Overgeared Satisfy, & Scene Context)
                 List<SubtitleCue> sanitizedCues = SmartLexicon.sanitizeCuesWithContext(translated, "gtx+", 3, 15.0);
 
-                // 2. Simpan Hasil ke Disk Cache — HANYA jika terjemahan berhasil
-                // Deteksi gagal: jika >80% cue sama persis dengan English input, berarti GTX gagal
-                int sameCount = 0;
-                for (int ci = 0; ci < sanitizedCues.size() && ci < cues.size(); ci++) {
-                    if (sanitizedCues.get(ci).text.equalsIgnoreCase(cues.get(ci).text)) {
-                        sameCount++;
-                    }
-                }
-                boolean translationSuccessful = cues.isEmpty()
-                        || (sameCount * 100 / cues.size()) <= 80;
+                // 2. Simpan Hasil ke Disk Cache — HANYA jika mayoritas cue benar-benar terjemahan Indonesia (bebas half-English)
+                int untranslatedCount = countUntranslatedCues(cues, sanitizedCues, isEnglishSource);
+                int untranslatedPct = cues.isEmpty() ? 0 : (untranslatedCount * 100 / cues.size());
+                boolean translationSuccessful = cues.isEmpty() || untranslatedPct <= 80;
+                boolean cacheWorthy = cues.isEmpty() || untranslatedPct <= 35;
 
-                if (cacheFile != null && translationSuccessful && !AiSubtitleService.containsDominantArabicScript(sanitizedCues)) {
+                if (cacheFile != null && cacheWorthy && !AiSubtitleService.containsDominantArabicScript(sanitizedCues)) {
                     try {
                         String jsonOut = serializeCues(sanitizedCues);
                         writeFile(cacheFile, jsonOut);
@@ -261,17 +261,87 @@ public class GtxTranslator {
         return translateBatch(client, batch, maskPattern, canonicalLookup, "en");
     }
 
-    private static List<String> translateBatch(OkHttpClient client,
-                                               List<SubtitleCue> batch,
-                                               Pattern maskPattern,
-                                               Map<String, String> canonicalLookup,
-                                               String sourceLang) {
+    private static int countUntranslatedCues(List<SubtitleCue> srcCues, List<SubtitleCue> dstCues, boolean isEnglishSource) {
+        if (srcCues == null || dstCues == null || srcCues.isEmpty()) return 0;
+        int limit = Math.min(srcCues.size(), dstCues.size());
+        int count = 0;
+        for (int i = 0; i < limit; i++) {
+            String src = srcCues.get(i).text != null ? srcCues.get(i).text : "";
+            String dst = dstCues.get(i).text != null ? dstCues.get(i).text : "";
+            if (isEnglishSource) {
+                if (SmartLexicon.isLikelyUntranslatedEnglish(src, dst)) count++;
+            } else if (src.matches(".*\\p{L}.*") && dst.trim().equalsIgnoreCase(src.trim())) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    static List<String> translateBatch(OkHttpClient client,
+                                       List<SubtitleCue> batch,
+                                       Pattern maskPattern,
+                                       Map<String, String> canonicalLookup,
+                                       String sourceLang) {
+        boolean isEn = sourceLang == null || sourceLang.isEmpty() || "en".equalsIgnoreCase(sourceLang);
+        String[] endpoints = activeEndpoints();
+        String[] resolved = new String[batch.size()];
+        int endpointUsed = translateSliceHtml(client, batch, null, maskPattern, canonicalLookup, sourceLang, isEn, endpoints, 0, resolved);
+
+        // Kumpulkan indeks yang terlewat dari parsing <p id> atau masih berbahasa Inggris untuk 1x retry sub-chunk
+        List<Integer> retryIndices = new ArrayList<>();
+        for (int i = 0; i < batch.size(); i++) {
+            if (needsRetry(batch.get(i).text, resolved[i], isEn)) {
+                retryIndices.add(i);
+            }
+        }
+
+        if (!retryIndices.isEmpty() && endpoints.length > 0) {
+            int nextStartEp = (endpointUsed + 1) % endpoints.length;
+            for (int rStart = 0; rStart < retryIndices.size(); rStart += RETRY_CHUNK_SIZE) {
+                int rEnd = Math.min(rStart + RETRY_CHUNK_SIZE, retryIndices.size());
+                List<Integer> chunkIndices = retryIndices.subList(rStart, rEnd);
+                String[] chunkOut = new String[chunkIndices.size()];
+                translateSliceHtml(client, batch, chunkIndices, maskPattern, canonicalLookup, sourceLang, isEn, endpoints, nextStartEp, chunkOut);
+                for (int k = 0; k < chunkIndices.size(); k++) {
+                    int origIdx = chunkIndices.get(k);
+                    if (chunkOut[k] != null && !chunkOut[k].isEmpty() && !needsRetry(batch.get(origIdx).text, chunkOut[k], isEn)) {
+                        resolved[origIdx] = chunkOut[k];
+                    }
+                }
+            }
+        }
+
+        List<String> finalRes = new ArrayList<>(batch.size());
+        for (int i = 0; i < batch.size(); i++) {
+            String t = resolved[i];
+            finalRes.add(t != null && !t.isEmpty() ? t : batch.get(i).text);
+        }
+        return finalRes;
+    }
+
+    private static boolean needsRetry(String srcText, String candidate, boolean isEn) {
+        if (candidate == null || candidate.trim().isEmpty()) return true;
+        if (isEn) return SmartLexicon.isLikelyUntranslatedEnglish(srcText, candidate);
+        return srcText != null && srcText.matches(".*\\p{L}.*") && candidate.trim().equalsIgnoreCase(srcText.trim());
+    }
+
+    private static int translateSliceHtml(OkHttpClient client,
+                                          List<SubtitleCue> batch,
+                                          List<Integer> subsetIndices,
+                                          Pattern maskPattern,
+                                          Map<String, String> canonicalLookup,
+                                          String sourceLang,
+                                          boolean isEn,
+                                          String[] endpoints,
+                                          int startEpIdx,
+                                          String[] out) {
+        int count = subsetIndices != null ? subsetIndices.size() : batch.size();
         Map<String, Integer> termIndexMap = new HashMap<>();
         List<String> slotList = new ArrayList<>();
         StringBuilder joined = new StringBuilder();
-        boolean isEn = sourceLang == null || sourceLang.isEmpty() || "en".equalsIgnoreCase(sourceLang);
-        for (int i = 0; i < batch.size(); i++) {
-            String rawText = batch.get(i).text;
+        for (int pos = 0; pos < count; pos++) {
+            int batchIdx = subsetIndices != null ? subsetIndices.get(pos) : pos;
+            String rawText = batch.get(batchIdx).text;
             String pre = isEn ? SmartLexicon.preprocessEnglishForGtx(rawText) : rawText;
             String masked = maskPattern != null
                     ? SmartLexicon.maskProtectedTerms(pre, maskPattern, canonicalLookup, termIndexMap, slotList)
@@ -280,12 +350,14 @@ public class GtxTranslator {
                     .replace("<", "&lt;")
                     .replace(">", "&gt;")
                     .replace("\n", "<br>");
-            joined.append("<p id=\"").append(i).append("\">").append(escaped).append("</p>");
+            joined.append("<p id=\"").append(pos).append("\">").append(escaped).append("</p>");
         }
 
         String safeSl = (sourceLang != null && !sourceLang.trim().isEmpty())
                 ? sourceLang.trim().toLowerCase(java.util.Locale.US) : "en";
-        for (String baseEndpoint : ENDPOINTS) {
+        for (int attempt = 0; attempt < endpoints.length; attempt++) {
+            int epIdx = (startEpIdx + attempt) % endpoints.length;
+            String baseEndpoint = endpoints[epIdx];
             String endpoint = "en".equals(safeSl)
                     ? baseEndpoint
                     : baseEndpoint.replace("sl=en", "sl=" + safeSl);
@@ -314,10 +386,12 @@ public class GtxTranslator {
                             try {
                                 int id = Integer.parseInt(m.group(1));
                                 String rawVal = m.group(2);
-                                String val;
+                                String val = null;
                                 try {
-                                    val = Html.fromHtml(rawVal.replace("\n", "<br>"), Html.FROM_HTML_MODE_LEGACY).toString();
-                                } catch (Throwable ignored) {
+                                    android.text.Spanned sp = Html.fromHtml(rawVal.replace("\n", "<br>"), Html.FROM_HTML_MODE_LEGACY);
+                                    if (sp != null) val = sp.toString();
+                                } catch (Throwable ignored) {}
+                                if (val == null) {
                                     val = rawVal.replaceAll("(?i)<br\\s*/?>", "\n")
                                             .replace("&nbsp;", " ")
                                             .replace("&amp;", "&")
@@ -329,25 +403,37 @@ public class GtxTranslator {
                             } catch (Exception ignored) {}
                         }
 
-                        if (!map.isEmpty()) {
-                            List<String> res = new ArrayList<>();
-                            for (int i = 0; i < batch.size(); i++) {
-                                String text = map.get(i);
-                                res.add(text != null && !text.isEmpty() ? text : batch.get(i).text);
+                        if (map.isEmpty() && count <= RETRY_CHUNK_SIZE && rawOut != null && !rawOut.trim().isEmpty()) {
+                            String[] plainLines = rawOut.trim().split("\\r?\\n");
+                            if (plainLines.length == count) {
+                                for (int pos = 0; pos < count; pos++) {
+                                    String lineVal = SmartLexicon.unmaskProtectedTerms(plainLines[pos].trim(), slotList);
+                                    if (!lineVal.isEmpty()) map.put(pos, lineVal);
+                                }
                             }
-                            return res;
+                        }
+
+                        if (!map.isEmpty()) {
+                            int validHits = 0;
+                            for (int pos = 0; pos < count; pos++) {
+                                String text = map.get(pos);
+                                if (text != null && !text.isEmpty()) {
+                                    out[pos] = text;
+                                    int batchIdx = subsetIndices != null ? subsetIndices.get(pos) : pos;
+                                    if (!needsRetry(batch.get(batchIdx).text, text, isEn)) {
+                                        validHits++;
+                                    }
+                                }
+                            }
+                            if (validHits > 0) {
+                                return epIdx;
+                            }
                         }
                     }
                 }
             } catch (Exception ignored) {}
         }
-
-        // Fallback jika Google offline: kembalikan teks asli
-        List<String> fallback = new ArrayList<>();
-        for (SubtitleCue c : batch) {
-            fallback.add(c.text);
-        }
-        return fallback;
+        return startEpIdx;
     }
 
     public static String toGtxTargetLang(String appLang) {

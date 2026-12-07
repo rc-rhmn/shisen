@@ -2,6 +2,38 @@
 
 Semua perubahan pada Menatap didokumentasikan di berkas ini mengikuti kaidah [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.2.8] - 2026-12-07
+
+### Diperbaiki
+- **Portrait Video Player & Transisi Fullscreen → Portrait (`PlayerActivity.java`, `activity_player.xml`, `EpisodeAdapter.java`):**
+  - Memperbaiki ukuran video & wrapper yang membesar/terpotong setelah kembali dari Fullscreen + mode rasio (`Zoom`/`Fill`/pinch-to-zoom) ke Portrait lewat `resolvePortraitPlayerHeightPx()`, `applyEffectiveResizeMode()` (memaksa `RESIZE_MODE_FIT` saat Portrait), `clipChildren`/`clipToPadding`, dan verifikasi ulang `OnLayoutChangeListener`.
+  - Menghapus penguncian `startedInLandscape` dari `isLandscapeLayoutActive()` agar rotasi fisik ke Portrait selalu menampilkan panel Portrait, serta menjaga `setDecorFitsSystemWindows(false)` konsisten untuk mencegah padding status bar ganda.
+  - Merapikan overlay Portrait (`updateControllerResponsiveLayout()`, mengaktifkan tombol `-10s`/`+10s`, memposisikan `layout_buffering` saat controller aktif + label `BUFFERING...`, dan skala subtitle Portrait/PiP di `applySubtitleStyle()`).
+  - Menyelaraskan panel bawah & lifecycle: batas ekspansi sinopsis (`maxLines = 7`), sinkronisasi daftar episode pasca-enrichment, progres langsung via `updateEpisodeProgress()`, `btnPortraitServer`, `btnPortraitSub` (`SUB_LANG_OFF`), `onResume()`, `onNewIntent()`, dan `showPlayerUnifiedSettingsDialog()`.
+- **Navigasi Android TV (`SettingsViewController.java`, `PlayerActivity.java`):**
+  - Memperbaiki guard `isPressed()` pada switch `Auto-Skip` dan `Auto-Next` agar toggle via remote D-pad (`DPAD_CENTER`/`ENTER`) merespons normal, serta menyelaraskan dimensi tombol controller TV/Landscape ke XML asli.
+
+### Ditambahkan
+- **Toggle Auto-Next Episode (`AppSettings.java`, `layout_settings_view.xml`, `SettingsViewController.java`, `PlayerActivity.java`):**
+  - Menambahkan pengaturan `KEY_AUTO_NEXT_EPISODE` (default aktif) di halaman Settings maupun Quick Settings ExoPlayer (4 bahasa: `id`, `en`, `es`, `ja`), dengan fallback menampilkan kontrol player saat video selesai jika dimatikan.
+
+## [1.2.7] - 2026-12-06
+
+### Diperbaiki
+- **Instant AI Subtitle Anti-Campur Bahasa Inggris (`SmartLexicon.java`, `GtxTranslator.java`, `AiSubtitleService.java`, `DeepTranslateClient.java`):**
+  - Menambahkan detektor bersama `SmartLexicon.isLikelyUntranslatedEnglish()` dan aturan pembersihan interjeksi English kasual (`sanitizeMixedEnglishFillers()`) di `sanitizeFansubId()` dan `sanitizeGtxPlusId()` tanpa mengganggu istilah game/RPG terlindungi.
+  - Memperbaiki `GtxTranslator.translateBatch()` dengan retry sub-chunk (`5` cue) pada endpoint cadangan saat tag `<p id="N">` parsial terlewat atau masih English, validasi kualitas cache (`<=35%`), serta bump cache ke `_gtx_id_v5`.
+  - Memperketat `EMBEDDED_INSTANT_AI_PROMPT_ID` terhadap *code-switching* English, menandai draf English sebagai `[BELUM DITERJEMAHKAN]`, menolak gema English maupun `0|OK` palsu di `refineWithTlcAsync()`, me-retry sisa cue English + fallback ke `GtxTranslator.translateBatchSync()`, dan bump cache ke `_instant_ai_id_v7`.
+  - Memperketat `DeepTranslateClient` (prompt murni Indonesia, tolak batch >50% English, sanitasi `fansub` penuh, dan bump cache `deeptranslate_v2_`).
+
+## [1.2.6] - 2026-12-06
+
+### Diperbaiki
+- **Sinkronisasi Layout Fullscreen Landscape Player (`PlayerActivity.java`):**
+  - Menyatukan deteksi mode landscape via `isLandscapeLayoutActive()` agar `setupWindowInsets()`, `updateOrientationLayout()`, `ControllerVisibilityListener`, `showTopBar()`, kontrol gesture, dan kunci layar menggunakan sumber kebenaran yang sama.
+  - Mencegah `setupWindowInsets()` menimpa tinggi `fl_player_wrapper` kembali ke tinggi portrait (`9:16`) saat `layout_portrait_bottom` berstatus `GONE` akibat desinkronisasi `Configuration.orientation` atau transisi rotasi/PiP.
+  - Menambahkan safeguard `OnLayoutChangeListener` pada `layout_player_root`, perbaikan pembacaan `newConfig.orientation` saat keluar dari mode PiP, serta perhitungan lebar portrait berbasis bounds aktual root view (`calculatePortraitPlayerHeight`).
+
 ## [1.2.1-beta.1] - 2026-11-29
 
 ### Ditingkatkan
