@@ -13,9 +13,9 @@
   </p>
 
   <p>
-    <a href="https://github.com/asfaraguest/shisen/releases/download/v1.2.7/shisen-release-v1.2.7.apk"><img src="https://img.shields.io/badge/Download-Shisen%20Mobile%20(Stable)-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download Shisen Mobile Stable APK"></a>
+    <a href="https://github.com/asfaraguest/shisen/releases/download/v1.2.8/shisen-release-v1.2.8.apk"><img src="https://img.shields.io/badge/Download-Shisen%20Mobile%20(Stable)-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download Shisen Mobile Stable APK"></a>
     <br>
-    <a href="https://github.com/asfaraguest/shisen/releases/download/v1.2.7/shisen-tv-release-v1.2.7.apk"><img src="https://img.shields.io/badge/Download-Shisen%20TV%20(Stable)-00B4D8?style=for-the-badge&logo=androidtv&logoColor=white" alt="Download Shisen TV Stable APK"></a>
+    <a href="https://github.com/asfaraguest/shisen/releases/download/v1.2.8/shisen-tv-release-v1.2.8.apk"><img src="https://img.shields.io/badge/Download-Shisen%20TV%20(Stable)-00B4D8?style=for-the-badge&logo=androidtv&logoColor=white" alt="Download Shisen TV Stable APK"></a>
   </p>
 
   <p>
@@ -70,8 +70,8 @@ Integrasi backend mengikuti paritas menu dari [Tatap](https://github.com/asfarag
 APK rilis resmi (signed, production keystore):
 
 - [GitHub Releases](https://github.com/asfaraguest/shisen/releases):
-  - **Mobile (Stable `v1.2.7`):** [`shisen-release-v1.2.7.apk`](https://github.com/asfaraguest/shisen/releases/download/v1.2.7/shisen-release-v1.2.7.apk)
-  - **Android TV (Stable `v1.2.7`):** [`shisen-tv-release-v1.2.7.apk`](https://github.com/asfaraguest/shisen/releases/download/v1.2.7/shisen-tv-release-v1.2.7.apk)
+  - **Mobile (Stable `v1.2.8`):** [`shisen-release-v1.2.8.apk`](https://github.com/asfaraguest/shisen/releases/download/v1.2.8/shisen-release-v1.2.8.apk)
+  - **Android TV (Stable `v1.2.8`):** [`shisen-tv-release-v1.2.8.apk`](https://github.com/asfaraguest/shisen/releases/download/v1.2.8/shisen-tv-release-v1.2.8.apk)
 
 > Asset rilis resmi: `shisen-release-*.apk` dan `shisen-tv-release-*.apk`.
 

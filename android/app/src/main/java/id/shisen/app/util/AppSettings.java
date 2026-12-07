@@ -35,6 +35,7 @@ public class AppSettings {
 
     public static final String PLAYER_PREFS_NAME = "menatap_player_prefs";
     public static final String KEY_AUTO_SKIP = "pref_auto_skip";
+    public static final String KEY_AUTO_NEXT_EPISODE = "pref_auto_next_episode";
     public static final String KEY_DOWNLOAD_QUALITY = "pref_download_quality";
     public static final String DOWNLOAD_QUALITY_AUTO = "auto";
     public static final String KEY_SUB_POS = "sub_pos";
@@ -199,6 +200,18 @@ public class AppSettings {
         SharedPreferences sp = getPlayerPrefs(context);
         if (sp != null) {
             sp.edit().putBoolean(KEY_AUTO_SKIP, enabled).apply();
+        }
+    }
+
+    public static boolean isAutoNextEpisodeEnabled(Context context) {
+        SharedPreferences sp = getPlayerPrefs(context);
+        return sp == null || sp.getBoolean(KEY_AUTO_NEXT_EPISODE, true);
+    }
+
+    public static void setAutoNextEpisodeEnabled(Context context, boolean enabled) {
+        SharedPreferences sp = getPlayerPrefs(context);
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_AUTO_NEXT_EPISODE, enabled).apply();
         }
     }
 

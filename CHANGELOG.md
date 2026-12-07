@@ -2,6 +2,21 @@
 
 Semua perubahan pada Menatap didokumentasikan di berkas ini mengikuti kaidah [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.2.8] - 2026-12-07
+
+### Diperbaiki
+- **Portrait Video Player & Transisi Fullscreen → Portrait (`PlayerActivity.java`, `activity_player.xml`, `EpisodeAdapter.java`):**
+  - Memperbaiki ukuran video & wrapper yang membesar/terpotong setelah kembali dari Fullscreen + mode rasio (`Zoom`/`Fill`/pinch-to-zoom) ke Portrait lewat `resolvePortraitPlayerHeightPx()`, `applyEffectiveResizeMode()` (memaksa `RESIZE_MODE_FIT` saat Portrait), `clipChildren`/`clipToPadding`, dan verifikasi ulang `OnLayoutChangeListener`.
+  - Menghapus penguncian `startedInLandscape` dari `isLandscapeLayoutActive()` agar rotasi fisik ke Portrait selalu menampilkan panel Portrait, serta menjaga `setDecorFitsSystemWindows(false)` konsisten untuk mencegah padding status bar ganda.
+  - Merapikan overlay Portrait (`updateControllerResponsiveLayout()`, mengaktifkan tombol `-10s`/`+10s`, memposisikan `layout_buffering` saat controller aktif + label `BUFFERING...`, dan skala subtitle Portrait/PiP di `applySubtitleStyle()`).
+  - Menyelaraskan panel bawah & lifecycle: batas ekspansi sinopsis (`maxLines = 7`), sinkronisasi daftar episode pasca-enrichment, progres langsung via `updateEpisodeProgress()`, `btnPortraitServer`, `btnPortraitSub` (`SUB_LANG_OFF`), `onResume()`, `onNewIntent()`, dan `showPlayerUnifiedSettingsDialog()`.
+- **Navigasi Android TV (`SettingsViewController.java`, `PlayerActivity.java`):**
+  - Memperbaiki guard `isPressed()` pada switch `Auto-Skip` dan `Auto-Next` agar toggle via remote D-pad (`DPAD_CENTER`/`ENTER`) merespons normal, serta menyelaraskan dimensi tombol controller TV/Landscape ke XML asli.
+
+### Ditambahkan
+- **Toggle Auto-Next Episode (`AppSettings.java`, `layout_settings_view.xml`, `SettingsViewController.java`, `PlayerActivity.java`):**
+  - Menambahkan pengaturan `KEY_AUTO_NEXT_EPISODE` (default aktif) di halaman Settings maupun Quick Settings ExoPlayer (4 bahasa: `id`, `en`, `es`, `ja`), dengan fallback menampilkan kontrol player saat video selesai jika dimatikan.
+
 ## [1.2.7] - 2026-12-06
 
 ### Diperbaiki

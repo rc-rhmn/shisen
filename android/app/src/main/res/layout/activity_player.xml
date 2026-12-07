@@ -12,6 +12,8 @@
         android:id="@+id/fl_player_wrapper"
         android:layout_width="match_parent"
         android:layout_height="225dp"
+        android:clipChildren="true"
+        android:clipToPadding="true"
         android:background="#000000">
 
         <!-- Native Media3 PlayerView with Custom Cinema Controller -->
@@ -19,11 +21,15 @@
             android:id="@+id/player_view"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:clipChildren="true"
+            android:clipToPadding="true"
             app:controller_layout_id="@layout/custom_exo_control_view"
             app:use_controller="true"
             app:show_timeout="3500"
             app:show_next_button="true"
             app:show_previous_button="true"
+            app:show_rewind_button="true"
+            app:show_fastforward_button="true"
             app:show_subtitle_button="true"
             app:resize_mode="fit"
             app:surface_type="surface_view" />
@@ -144,6 +150,8 @@
             android:layout_gravity="center"
             android:gravity="center"
             android:orientation="vertical"
+            android:clickable="false"
+            android:focusable="false"
             android:paddingHorizontal="22dp"
             android:paddingVertical="14dp"
             android:background="@drawable/bg_buffering_hud"

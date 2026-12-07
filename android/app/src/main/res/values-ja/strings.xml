@@ -316,6 +316,7 @@
 
     <!-- Player Screen & Dialogs -->
     <string name="player_preparing_stream">配信を準備中...</string>
+    <string name="player_buffering_stream">バッファリング中...</string>
     <string name="player_loading_video">動画を読み込み中...</string>
     <string name="player_subtitle_auto">字幕: 自動 (日本語)</string>
     <string name="player_now_playing_default">第1話を再生中</string>
@@ -576,6 +577,10 @@
     <string name="settings_manage_downloads">オフラインダウンロード管理</string>
     <string name="settings_autoskip_title">OP/ED 自動スキップ (AniSkip v2)</string>
     <string name="settings_autoskip_desc">オープニングとエンディングを自動でスキップします</string>
+    <string name="settings_autonext_title">次の話を自動再生</string>
+    <string name="settings_autonext_desc">再生終了後に次のエピソードを自動で再生します</string>
+    <string name="player_qs_auto_next">次の話を自動再生</string>
+    <string name="player_toast_auto_next">次の話を自動再生 %s</string>
     <string name="settings_sub_style_title">字幕の表示スタイル</string>
     <string name="player_quick_settings_title">再生コントロール</string>
     <string name="player_qs_sub_track">字幕と翻訳</string>

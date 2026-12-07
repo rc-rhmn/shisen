@@ -269,6 +269,7 @@ public class PlayerActivity extends AppCompatActivity {
 
     private float currentSpeed = 1.0f;
     private boolean isScreenLocked = false;
+    private boolean isControllerVisible = false;
     private int currentResizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT;
     private String preferredServer = "hianime";
     private boolean isActivityRunning = false;
@@ -283,6 +284,7 @@ public class PlayerActivity extends AppCompatActivity {
     // Multi-source Subtitle Manager
     private SubtitleManager subtitleManager;
     private Dialog currentShowingDialog;
+    private Dialog activeQsDialog;
 
     private final Runnable subtitleSyncRunnable = new Runnable() {
         @Override
@@ -480,6 +482,7 @@ public class PlayerActivity extends AppCompatActivity {
     }
 
     private void bindPortraitAnimeInfo() {
+        updatePortraitServerButton();
         if (anime == null) return;
         id.shisen.app.data.cache.FeedCache.getInstance(this).hydrateAnime(anime);
         if (ivPortraitPoster != null) {
@@ -505,6 +508,11 @@ public class PlayerActivity extends AppCompatActivity {
             tvPortraitMeta.setVisibility(View.VISIBLE);
         }
         if (tvPortraitSynopsis != null) {
+            isPortraitSynopsisExpanded = false;
+            tvPortraitSynopsis.setMaxLines(2);
+            if (tvPortraitSynopsisToggle != null) {
+                tvPortraitSynopsisToggle.setText(R.string.detail_read_more);
+            }
             if (anime.synopsis != null && !anime.synopsis.isEmpty() && !"null".equalsIgnoreCase(anime.synopsis)) {
                 String clean = android.text.Html.fromHtml(anime.synopsis, android.text.Html.FROM_HTML_MODE_LEGACY).toString().trim();
                 if (cardPortraitSynopsis != null) cardPortraitSynopsis.setVisibility(View.VISIBLE);
@@ -764,19 +772,153 @@ public class PlayerActivity extends AppCompatActivity {
     }
 
     private boolean isLandscapeLayoutActive() {
-        if (PlayerKeys.isTv() || startedInLandscape) return true;
+        if (PlayerKeys.isTv()) return true;
         int orientation = lastAppliedOrientation != Configuration.ORIENTATION_UNDEFINED
                 ? lastAppliedOrientation
                 : getResources().getConfiguration().orientation;
         return orientation == Configuration.ORIENTATION_LANDSCAPE;
     }
 
+    static int resolvePortraitPlayerHeightPx(int rootW, int rootH, int displayW, int displayH, int fallbackPx) {
+        int portraitWidth = (rootW > 0 && (rootH <= 0 || rootW <= rootH))
+                ? rootW
+                : Math.min(displayW, displayH);
+        int playerHeight = (int) (portraitWidth * 9f / 16f);
+        return playerHeight > 0 ? playerHeight : fallbackPx;
+    }
+
     private int calculatePortraitPlayerHeight(@Nullable View root) {
-        int screenWidth = (root != null && root.getWidth() > 0)
-                ? root.getWidth()
-                : Math.min(getResources().getDisplayMetrics().widthPixels, getResources().getDisplayMetrics().heightPixels);
-        int playerHeight = (int) (screenWidth * 9f / 16f);
-        return playerHeight > 0 ? playerHeight : (int) dpToPx(220);
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        int rootW = root != null ? root.getWidth() : 0;
+        int rootH = root != null ? root.getHeight() : 0;
+        return resolvePortraitPlayerHeightPx(rootW, rootH, dm.widthPixels, dm.heightPixels, (int) dpToPx(220));
+    }
+
+    private int getEffectiveResizeMode() {
+        return isLandscapeLayoutActive() ? currentResizeMode : AspectRatioFrameLayout.RESIZE_MODE_FIT;
+    }
+
+    /** Menetapkan resizeMode aman: selalu FIT di Portrait, mengikuti pilihan user di Landscape/TV. */
+    private void applyEffectiveResizeMode() {
+        if (player != null) {
+            player.setVideoScalingMode(C.VIDEO_SCALING_MODE_SCALE_TO_FIT);
+        }
+        if (playerView != null) {
+            int targetMode = getEffectiveResizeMode();
+            if (playerView.getResizeMode() != targetMode) {
+                playerView.setResizeMode(targetMode);
+            }
+            playerView.post(playerView::requestLayout);
+        }
+    }
+
+    private void updatePortraitServerButton() {
+        if (btnPortraitServer == null) return;
+        String key = preferredServer != null ? preferredServer : "hianime";
+        String label = "hianimes_se".equalsIgnoreCase(key) ? "HI.SE"
+                : ("hianime".equalsIgnoreCase(key) ? "HiAnime"
+                : ("anichan".equalsIgnoreCase(key) ? "AniChan"
+                : ("otakudesu".equalsIgnoreCase(key) ? "Otakudesu"
+                : key.toUpperCase(Locale.US))));
+        btnPortraitServer.setText(label);
+    }
+
+    private void updateBufferingLayoutPosition(boolean controllerVisible) {
+        if (layoutBuffering == null || !(layoutBuffering.getLayoutParams() instanceof FrameLayout.LayoutParams)) {
+            return;
+        }
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) layoutBuffering.getLayoutParams();
+        boolean moveTop = !isLandscapeLayoutActive() && controllerVisible;
+        int targetGravity = moveTop ? (android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL) : android.view.Gravity.CENTER;
+        int targetTop = moveTop ? (int) dpToPx(10) : 0;
+        if (lp.gravity != targetGravity || lp.topMargin != targetTop) {
+            lp.gravity = targetGravity;
+            lp.topMargin = targetTop;
+            layoutBuffering.setLayoutParams(lp);
+        }
+    }
+
+    private void setViewSizeIfChanged(@Nullable View view, int widthPx, int heightPx, int marginStartPx, int marginEndPx) {
+        if (view == null || !(view.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) return;
+        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) view.getLayoutParams();
+        boolean changed = lp.width != widthPx || lp.height != heightPx;
+        if (lp.leftMargin != marginStartPx || lp.rightMargin != marginEndPx) {
+            lp.leftMargin = marginStartPx;
+            lp.rightMargin = marginEndPx;
+            changed = true;
+        }
+        if (changed) {
+            lp.width = widthPx;
+            lp.height = heightPx;
+            view.setLayoutParams(lp);
+        }
+    }
+
+    /** Menyesuaikan skala kontrol PlayerView agar tidak bertabrakan pada viewport Portrait ~202dp. */
+    private void updateControllerResponsiveLayout(boolean isLandscape, boolean controllerVisible) {
+        if (playerView != null) {
+            View centerControls = playerView.findViewById(androidx.media3.ui.R.id.exo_center_controls);
+            if (centerControls != null && centerControls.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+                FrameLayout.LayoutParams clp = (FrameLayout.LayoutParams) centerControls.getLayoutParams();
+                int targetBottom = isLandscape ? 0 : (int) dpToPx(28);
+                if (clp.bottomMargin != targetBottom) {
+                    clp.bottomMargin = targetBottom;
+                    centerControls.setLayoutParams(clp);
+                }
+            }
+            int playSize = (int) dpToPx(isLandscape ? 58 : 46);
+            int rewSize = (int) dpToPx(isLandscape ? 44 : 36);
+            int prevNextSize = (int) dpToPx(isLandscape ? 38 : 34);
+            int actionSize = (int) dpToPx(34);
+            setViewSizeIfChanged(btnExoPlayPause, playSize, playSize, 0, 0);
+            setViewSizeIfChanged(btnExoRew, rewSize, rewSize, 0, (int) dpToPx(isLandscape ? 16 : 6));
+            setViewSizeIfChanged(btnExoFfwd, rewSize, rewSize, (int) dpToPx(isLandscape ? 16 : 6), 0);
+            setViewSizeIfChanged(btnExoPrev, prevNextSize, prevNextSize, 0, (int) dpToPx(isLandscape ? 12 : 6));
+            setViewSizeIfChanged(btnExoNext, prevNextSize, prevNextSize, (int) dpToPx(isLandscape ? 12 : 6), 0);
+            setViewSizeIfChanged(btnExoSub, actionSize, actionSize, 0, (int) dpToPx(6));
+            setViewSizeIfChanged(btnExoPip, actionSize, actionSize, 0, (int) dpToPx(6));
+            setViewSizeIfChanged(btnExoSettings, actionSize, actionSize, 0, (int) dpToPx(6));
+            setViewSizeIfChanged(btnExoFullscreen, actionSize, actionSize, 0, 0);
+
+            View exoBottomBar = playerView.findViewById(androidx.media3.ui.R.id.exo_bottom_bar);
+            if (exoBottomBar != null) {
+                int padH = (int) dpToPx(isLandscape ? 14 : 8);
+                int padTop = (int) dpToPx(isLandscape ? 16 : 2);
+                int padBottom = (int) dpToPx(isLandscape ? 8 : 4);
+                if (exoBottomBar.getPaddingLeft() != padH || exoBottomBar.getPaddingTop() != padTop
+                        || exoBottomBar.getPaddingBottom() != padBottom) {
+                    exoBottomBar.setPadding(padH, padTop, padH, padBottom);
+                }
+            }
+        }
+        if (hudHoldSpeed != null && hudHoldSpeed.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams hlp = (ViewGroup.MarginLayoutParams) hudHoldSpeed.getLayoutParams();
+            int topM = (int) dpToPx(isLandscape ? 20 : 8);
+            if (hlp.topMargin != topM) {
+                hlp.topMargin = topM;
+                hudHoldSpeed.setLayoutParams(hlp);
+            }
+            int hPad = (int) dpToPx(isLandscape ? 18 : 12);
+            int vPad = (int) dpToPx(isLandscape ? 8 : 5);
+            if (hudHoldSpeed.getPaddingLeft() != hPad || hudHoldSpeed.getPaddingTop() != vPad) {
+                hudHoldSpeed.setPadding(hPad, vPad, hPad, vPad);
+            }
+        }
+        if (btnSkipOpEd != null && btnSkipOpEd.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams slp = (ViewGroup.MarginLayoutParams) btnSkipOpEd.getLayoutParams();
+            int bottomM = PlayerKeys.isTv()
+                    ? (int) dpToPx(48)
+                    : (int) dpToPx(isLandscape ? (controllerVisible ? 84 : 24) : (controllerVisible ? 64 : 14));
+            int rightM = PlayerKeys.isTv() ? (int) dpToPx(36) : (int) dpToPx(isLandscape ? 16 : 10);
+            if (slp.bottomMargin != bottomM || slp.rightMargin != rightM) {
+                slp.bottomMargin = bottomM;
+                slp.rightMargin = rightM;
+                btnSkipOpEd.setLayoutParams(slp);
+            }
+            btnSkipOpEd.setTextSize(TypedValue.COMPLEX_UNIT_SP, isLandscape ? 13f : 11f);
+            btnSkipOpEd.setMinHeight((int) dpToPx(isLandscape ? 40 : 32));
+        }
+        updateBufferingLayoutPosition(controllerVisible);
     }
 
     private void setupWindowInsets() {
@@ -821,13 +963,19 @@ public class PlayerActivity extends AppCompatActivity {
             } else {
                 portraitTopInset = insets.top;
                 if (flPlayerWrapper != null) {
-                    flPlayerWrapper.setPadding(0, portraitTopInset, 0, 0);
+                    if (flPlayerWrapper.getPaddingLeft() != 0 || flPlayerWrapper.getPaddingTop() != portraitTopInset
+                            || flPlayerWrapper.getPaddingRight() != 0 || flPlayerWrapper.getPaddingBottom() != 0) {
+                        flPlayerWrapper.setPadding(0, portraitTopInset, 0, 0);
+                    }
                     int playerHeight = calculatePortraitPlayerHeight(v);
                     ViewGroup.LayoutParams lp = flPlayerWrapper.getLayoutParams();
                     if (lp != null && lp.height != playerHeight + portraitTopInset) {
                         lp.height = playerHeight + portraitTopInset;
                         flPlayerWrapper.setLayoutParams(lp);
                     }
+                }
+                if (layoutPortraitBottom != null) {
+                    layoutPortraitBottom.setPadding(insets.left, 0, insets.right, 0);
                 }
                 if (rvPortraitEpisodes != null) {
                     Insets navInsets = windowInsets.getInsets(WindowInsetsCompat.Type.navigationBars());
@@ -840,7 +988,7 @@ public class PlayerActivity extends AppCompatActivity {
             return windowInsets;
         });
 
-        // Safeguard untuk perangkat yang mengubah bounds window ke landscape tanpa update Configuration.orientation tepat waktu
+        // Safeguard untuk perangkat yang mengubah bounds window ke landscape/portrait tanpa update tepat waktu
         root.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
             if (isFinishing() || isDestroyed()) return;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode()) return;
@@ -859,14 +1007,34 @@ public class PlayerActivity extends AppCompatActivity {
                         v.requestApplyInsets();
                     });
                 }
-            } else if (w < h && !startedInLandscape && !PlayerKeys.isTv() && isLandscapeLayoutActive()) {
-                v.post(() -> {
-                    if (isFinishing() || isDestroyed()) return;
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode()) return;
-                    if (v.getWidth() >= v.getHeight()) return;
-                    updateOrientationLayout(Configuration.ORIENTATION_PORTRAIT);
-                    v.requestApplyInsets();
-                });
+            } else if (w < h && !PlayerKeys.isTv()) {
+                if (isLandscapeLayoutActive()) {
+                    v.post(() -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode()) return;
+                        if (v.getWidth() >= v.getHeight()) return;
+                        updateOrientationLayout(Configuration.ORIENTATION_PORTRAIT);
+                        v.requestApplyInsets();
+                    });
+                } else if (flPlayerWrapper != null) {
+                    int expectedHeight = calculatePortraitPlayerHeight(v) + portraitTopInset;
+                    boolean heightMismatch = Math.abs(flPlayerWrapper.getHeight() - expectedHeight) > 2;
+                    boolean resizeMismatch = playerView != null && playerView.getResizeMode() != AspectRatioFrameLayout.RESIZE_MODE_FIT;
+                    if (heightMismatch || resizeMismatch) {
+                        v.post(() -> {
+                            if (isFinishing() || isDestroyed() || isLandscapeLayoutActive()) return;
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode()) return;
+                            if (v.getWidth() >= v.getHeight()) return;
+                            ViewGroup.LayoutParams flp = flPlayerWrapper.getLayoutParams();
+                            int targetH = calculatePortraitPlayerHeight(v) + portraitTopInset;
+                            if (flp != null && flp.height != targetH) {
+                                flp.height = targetH;
+                                flPlayerWrapper.setLayoutParams(flp);
+                            }
+                            applyEffectiveResizeMode();
+                        });
+                    }
+                }
             }
         });
     }
@@ -980,7 +1148,7 @@ public class PlayerActivity extends AppCompatActivity {
                 HapticHelper.performClick(v);
                 isPortraitSynopsisExpanded = !isPortraitSynopsisExpanded;
                 if (isPortraitSynopsisExpanded) {
-                    tvPortraitSynopsis.setMaxLines(Integer.MAX_VALUE);
+                    tvPortraitSynopsis.setMaxLines(7);
                     tvPortraitSynopsisToggle.setText(R.string.detail_hide);
                 } else {
                     tvPortraitSynopsis.setMaxLines(2);
@@ -1142,6 +1310,8 @@ public class PlayerActivity extends AppCompatActivity {
         playerView.setPlayer(forwardingPlayer);
         playerView.setShowNextButton(true);
         playerView.setShowPreviousButton(true);
+        playerView.setShowRewindButton(true);
+        playerView.setShowFastForwardButton(true);
         playerView.setShowSubtitleButton(true);
         playerView.setShowVrButton(isPipSupported());
 
@@ -1200,18 +1370,14 @@ public class PlayerActivity extends AppCompatActivity {
         player.addListener(new Player.Listener() {
             @Override
             public void onVideoSizeChanged(@NonNull androidx.media3.common.VideoSize videoSize) {
-                if (player != null) {
-                    player.setVideoScalingMode(C.VIDEO_SCALING_MODE_SCALE_TO_FIT);
-                }
-                if (playerView != null) {
-                    playerView.setResizeMode(currentResizeMode);
-                    playerView.post(playerView::requestLayout);
-                }
+                applyEffectiveResizeMode();
             }
 
             @Override
             public void onPlaybackStateChanged(int playbackState) {
                 if (playbackState == Player.STATE_BUFFERING) {
+                    if (tvBufferingText != null) tvBufferingText.setText(R.string.player_buffering_stream);
+                    updateBufferingLayoutPosition(isControllerVisible);
                     if (layoutBuffering != null) layoutBuffering.setVisibility(View.VISIBLE);
                 } else {
                     if (layoutBuffering != null) layoutBuffering.setVisibility(View.GONE);
@@ -1230,10 +1396,12 @@ public class PlayerActivity extends AppCompatActivity {
                             } catch (Throwable ignored) {}
                         });
                     }
-                    if (getNextEpisodeIndex() != -1) {
+                    if (AppSettings.isAutoNextEpisodeEnabled(PlayerActivity.this) && getNextEpisodeIndex() != -1) {
                         playNextEpisode();
                     } else if (PlayerKeys.isTv()) {
                         showTvController(true);
+                    } else if (playerView != null) {
+                        playerView.showController();
                     }
                 }
             }
@@ -1382,7 +1550,9 @@ public class PlayerActivity extends AppCompatActivity {
                     }
                 }
             }
+            isControllerVisible = (visibility == View.VISIBLE);
             boolean isLandscape = isLandscapeLayoutActive();
+            updateControllerResponsiveLayout(isLandscape, isControllerVisible);
             if (isLandscape && !isScreenLocked) {
                 if (visibility == View.VISIBLE) {
                     showTopBar(false, true);
@@ -1651,7 +1821,7 @@ public class PlayerActivity extends AppCompatActivity {
                 });
                 btnExoFullscreen.setOnLongClickListener(v -> {
                     HapticHelper.performClick(v);
-                    if (PlayerKeys.isTv() || startedInLandscape) {
+                    if (isLandscapeLayoutActive()) {
                         cycleAspectRatio();
                     } else {
                         toggleFullscreen();
@@ -1674,6 +1844,7 @@ public class PlayerActivity extends AppCompatActivity {
             if (btnPlayerBack != null && btnExoPlayPause != null && btnExoPlayPause.getId() != View.NO_ID) {
                 btnPlayerBack.setNextFocusDownId(btnExoPlayPause.getId());
             }
+            updateControllerResponsiveLayout(isLandscapeLayoutActive(), isControllerVisible);
         });
     }
 
@@ -2055,7 +2226,7 @@ public class PlayerActivity extends AppCompatActivity {
         scaleGestureDetector = new ScaleGestureDetector(this, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
             @Override
             public boolean onScale(ScaleGestureDetector detector) {
-                if (isScreenLocked || playerView == null) return false;
+                if (isScreenLocked || playerView == null || !isLandscapeLayoutActive()) return false;
                 float factor = detector.getScaleFactor();
                 if (factor > 1.08f && currentResizeMode != AspectRatioFrameLayout.RESIZE_MODE_ZOOM) {
                     currentResizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM;
@@ -2214,6 +2385,7 @@ public class PlayerActivity extends AppCompatActivity {
         currentIndex = index;
         updateNextPrevButtons();
         preferredServer = server != null ? server : "hianime";
+        updatePortraitServerButton();
         Episode ep = episodeList.get(index);
 
         String displayTitle = anime.getDisplayTitle();
@@ -2223,7 +2395,18 @@ public class PlayerActivity extends AppCompatActivity {
         episodeAdapter.setCurrentPlayingNumber(ep.number);
         rvPortraitEpisodes.smoothScrollToPosition(index);
 
+        if (tvBufferingText != null) tvBufferingText.setText(R.string.player_preparing_stream);
+        updateBufferingLayoutPosition(isControllerVisible);
         if (layoutBuffering != null) layoutBuffering.setVisibility(View.VISIBLE);
+        if (btnPortraitSub != null) {
+            if (AppSettings.SUB_LANG_OFF.equalsIgnoreCase(AppSettings.getDefaultSubtitleLang(this))) {
+                btnPortraitSub.setText(R.string.player_sub_off_short);
+                btnPortraitSub.setAlpha(0.6f);
+            } else {
+                btnPortraitSub.setText("Sub: ...");
+                btnPortraitSub.setAlpha(0.85f);
+            }
+        }
         btnSkipOpEd.setVisibility(View.GONE);
         currentSkipTimes = null;
         hasAutoSkippedIntro = false;
@@ -2295,10 +2478,15 @@ public class PlayerActivity extends AppCompatActivity {
                             if (!isSortAscending) {
                                 Collections.reverse(episodeList);
                             }
+                            if (episodeAdapter != null) {
+                                episodeAdapter.setData(episodeList);
+                                episodeAdapter.setCurrentPlayingNumber(ep.number);
+                            }
                             int newIdx = episodeAdapter.findPositionByNumber(ep.number);
                             if (newIdx != -1) currentIndex = newIdx;
                         }
                     }
+                    updatePortraitServerButton();
 
                     startExoPlayback(source, ep, explicitResumeMs);
 
@@ -2461,8 +2649,16 @@ public class PlayerActivity extends AppCompatActivity {
         subtitleManager.setMovieContext(isMovie);
         subtitleManager.setRawFallbackContext(isRaw);
         String defaultLang = AppSettings.getDefaultSubtitleLang(this);
-        if (AppSettings.SUB_LANG_OFF.equals(defaultLang)) {
+        if (AppSettings.SUB_LANG_OFF.equalsIgnoreCase(defaultLang)) {
             subtitleManager.setSubEnabled(false);
+            if (btnPortraitSub != null) {
+                btnPortraitSub.setText(R.string.player_sub_off_short);
+                btnPortraitSub.setAlpha(0.6f);
+            }
+            if (tvSubStatus != null) {
+                tvSubStatus.setText(R.string.player_sub_off);
+            }
+            enforceExoSubButtonReady();
             return;
         }
 
@@ -2764,9 +2960,9 @@ public class PlayerActivity extends AppCompatActivity {
 
             if (!ep.isWatched) {
                 ep.isWatched = true;
-                if (episodeAdapter != null) {
-                    episodeAdapter.notifyItemChanged(currentIndex);
-                }
+            }
+            if (episodeAdapter != null && (rvPortraitEpisodes == null || !rvPortraitEpisodes.isComputingLayout())) {
+                episodeAdapter.updateEpisodeProgress(epNum, pos, dur);
             }
         } catch (Throwable ignored) {}
     }
@@ -3126,11 +3322,7 @@ public class PlayerActivity extends AppCompatActivity {
             }
         }
         player.setTrackSelectionParameters(builder.build());
-        player.setVideoScalingMode(C.VIDEO_SCALING_MODE_SCALE_TO_FIT);
-        if (playerView != null) {
-            playerView.setResizeMode(currentResizeMode);
-            playerView.post(playerView::requestLayout);
-        }
+        applyEffectiveResizeMode();
     }
 
     private void applyHlsTrackSelection(String quality) {
@@ -3208,11 +3400,7 @@ public class PlayerActivity extends AppCompatActivity {
             syncQualityButtonWithActiveTrack();
         }
         player.setTrackSelectionParameters(builder.build());
-        player.setVideoScalingMode(C.VIDEO_SCALING_MODE_SCALE_TO_FIT);
-        if (playerView != null) {
-            playerView.setResizeMode(currentResizeMode);
-            playerView.post(playerView::requestLayout);
-        }
+        applyEffectiveResizeMode();
     }
 
     /** Memaksa ExoPlayer beralih ke track audio Jepang jika stream/kontainer menyediakan audio multi-bahasa. */
@@ -4157,16 +4345,22 @@ public class PlayerActivity extends AppCompatActivity {
     private void applySubtitleStyle() {
         if (tvSubtitles == null) return;
         boolean isTv = PlayerKeys.isTv();
+        boolean isPip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode();
+        boolean isPortraitMobile = !isTv && !isPip && !isLandscapeLayoutActive();
         String pos = AppSettings.getSubtitlePos(this);
         String bg = AppSettings.getSubtitleBg(this);
         String size = AppSettings.getSubtitleSize(this, isTv);
 
-        // 1. Posisi
+        // 1. Posisi (lebih ringkas pada viewport Portrait agar tidak memotong video)
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) tvSubtitles.getLayoutParams();
-        int marginDp = "high".equals(pos) ? 54 : ("mid".equals(pos) ? 36 : 22);
+        int marginDp = isPortraitMobile
+                ? ("high".equals(pos) ? 28 : ("mid".equals(pos) ? 18 : 10))
+                : ("high".equals(pos) ? 54 : ("mid".equals(pos) ? 36 : 22));
         int marginPx = (int) (marginDp * getResources().getDisplayMetrics().density);
-        lp.bottomMargin = marginPx;
-        tvSubtitles.setLayoutParams(lp);
+        if (lp.bottomMargin != marginPx) {
+            lp.bottomMargin = marginPx;
+            tvSubtitles.setLayoutParams(lp);
+        }
 
         // 2. Latar Belakang
         if ("transparent".equals(bg)) {
@@ -4193,7 +4387,9 @@ public class PlayerActivity extends AppCompatActivity {
         }
 
         // 3. Ukuran Huruf, Spasi Baris & Lebar Maksimum (10-Foot UI di Android TV hingga 42sp)
-        tvSubtitles.setTextSize(TypedValue.COMPLEX_UNIT_SP, resolveSubtitleSizeSp(size, isTv));
+        float baseSp = resolveSubtitleSizeSp(size, isTv);
+        float effectiveSp = isPip ? 10f : (isPortraitMobile ? Math.max(11f, baseSp * 0.72f) : baseSp);
+        tvSubtitles.setTextSize(TypedValue.COMPLEX_UNIT_SP, effectiveSp);
         if (isTv) {
             tvSubtitles.setMaxWidth((int) (getResources().getDisplayMetrics().widthPixels * 0.82f));
             tvSubtitles.setLineSpacing(0f, 1.25f);
@@ -4201,10 +4397,15 @@ public class PlayerActivity extends AppCompatActivity {
                 tvSubtitles.setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED);
                 tvSubtitles.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
             }
+        } else {
+            tvSubtitles.setMaxWidth((int) (getResources().getDisplayMetrics().widthPixels * (isPortraitMobile ? 0.90f : 0.85f)));
         }
     }
 
     private void showPlayerUnifiedSettingsDialog() {
+        if (activeQsDialog != null && activeQsDialog.isShowing()) {
+            activeQsDialog.dismiss();
+        }
         String subLabel = subtitleManager.isSubEnabled()
                 ? subtitleManager.getActiveLanguage().toUpperCase(Locale.US)
                 : getString(R.string.player_status_disabled);
@@ -4216,18 +4417,33 @@ public class PlayerActivity extends AppCompatActivity {
         String aspectLabel = btnAspect != null && btnAspect.getText() != null ? btnAspect.getText().toString() : "Fit";
 
         boolean isTv = PlayerKeys.isTv();
-        boolean isLandscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE || isTv;
+        boolean isLandscape = isLandscapeLayoutActive();
 
         View sheetView = LayoutInflater.from(this).inflate(R.layout.dialog_player_quick_settings, null);
         Dialog dialog = new Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setContentView(sheetView);
+        activeQsDialog = dialog;
+        dialog.setOnDismissListener(d -> {
+            if (activeQsDialog == d) activeQsDialog = null;
+        });
         trackDialog(dialog);
 
         AnimeThemeManager.applyCustomDialogTheme(sheetView, this);
         View handle = sheetView.findViewById(R.id.view_qs_handle);
         if (handle != null) {
             handle.setVisibility(isLandscape ? View.GONE : View.VISIBLE);
+        }
+        if (!isLandscape) {
+            final int origL = sheetView.getPaddingLeft();
+            final int origT = sheetView.getPaddingTop();
+            final int origR = sheetView.getPaddingRight();
+            final int origB = sheetView.getPaddingBottom();
+            ViewCompat.setOnApplyWindowInsetsListener(sheetView, (v, wi) -> {
+                Insets nav = wi.getInsets(WindowInsetsCompat.Type.navigationBars());
+                v.setPadding(origL, origT, origR, origB + nav.bottom);
+                return wi;
+            });
         }
         ImageView headerIcon = sheetView.findViewById(R.id.iv_qs_header_icon);
         int accent = AnimeThemeManager.getPrimaryAccentColor(this);
@@ -4248,7 +4464,17 @@ public class PlayerActivity extends AppCompatActivity {
             addQuickSettingRow(container, dialog, R.drawable.ic_tune, getString(R.string.player_qs_quality), qualityLabel, this::showQualityDialog);
             addQuickSettingRow(container, dialog, R.drawable.ic_server, getString(R.string.player_qs_server), serverLabel, this::showServerSelectorDialog);
             addQuickSettingRow(container, dialog, R.drawable.ic_speed, getString(R.string.player_qs_speed), speedLabel, this::showSpeedDialog);
-            addQuickSettingRow(container, dialog, R.drawable.ic_fullscreen, getString(R.string.player_qs_aspect), aspectLabel, this::cycleAspectRatio);
+            boolean autoNextOn = AppSettings.isAutoNextEpisodeEnabled(this);
+            addQuickSettingRow(container, dialog, R.drawable.ic_skip_next, getString(R.string.player_qs_auto_next),
+                    getString(autoNextOn ? R.string.label_enabled : R.string.label_disabled), () -> {
+                        boolean next = !AppSettings.isAutoNextEpisodeEnabled(this);
+                        AppSettings.setAutoNextEpisodeEnabled(this, next);
+                        Toast.makeText(this, getString(R.string.player_toast_auto_next,
+                                getString(next ? R.string.label_enabled : R.string.label_disabled)), Toast.LENGTH_SHORT).show();
+                    });
+            if (isLandscape) {
+                addQuickSettingRow(container, dialog, R.drawable.ic_fullscreen, getString(R.string.player_qs_aspect), aspectLabel, this::cycleAspectRatio);
+            }
             if (isTv && episodeList.size() > 1) {
                 addQuickSettingRow(container, dialog, R.drawable.ic_menu, getString(R.string.player_qs_episodes),
                         (currentIndex + 1) + "/" + episodeList.size(), this::showTvEpisodeSelectorDialog);
@@ -4491,6 +4717,9 @@ public class PlayerActivity extends AppCompatActivity {
         if (orientation != Configuration.ORIENTATION_UNDEFINED) {
             lastAppliedOrientation = orientation;
         }
+        if (activeQsDialog != null && activeQsDialog.isShowing()) {
+            activeQsDialog.dismiss();
+        }
         boolean useLandscapeLayout = isLandscapeLayoutActive();
         WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
 
@@ -4503,6 +4732,8 @@ public class PlayerActivity extends AppCompatActivity {
             }
             getWindow().setAttributes(lp);
         }
+
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
 
         if (useLandscapeLayout) {
             layoutPortraitBottom.setVisibility(View.GONE);
@@ -4522,7 +4753,6 @@ public class PlayerActivity extends AppCompatActivity {
                     ViewGroup.LayoutParams.MATCH_PARENT
             ));
 
-            WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
             if (controller != null) {
                 controller.hide(WindowInsetsCompat.Type.systemBars());
                 controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
@@ -4548,13 +4778,17 @@ public class PlayerActivity extends AppCompatActivity {
                     playerHeight + portraitTopInset
             ));
 
-            WindowCompat.setDecorFitsSystemWindows(getWindow(), true);
             getWindow().setStatusBarColor(Color.BLACK);
             if (controller != null) {
                 controller.show(WindowInsetsCompat.Type.systemBars());
                 controller.setAppearanceLightStatusBars(false);
                 controller.setAppearanceLightNavigationBars(false);
             }
+        }
+        applyEffectiveResizeMode();
+        applySubtitleStyle();
+        if (playerView != null) {
+            playerView.post(() -> updateControllerResponsiveLayout(useLandscapeLayout, isControllerVisible));
         }
     }
 
@@ -4615,7 +4849,11 @@ public class PlayerActivity extends AppCompatActivity {
             return;
         }
         isActivityRunning = true;
-        applySubtitleStyle();
+        updateOrientationLayout(getResources().getConfiguration().orientation);
+        View root = findViewById(R.id.layout_player_root);
+        if (root != null) {
+            root.requestApplyInsets();
+        }
         updateTopClock();
         if (!timeTickReceiverRegistered) {
             if (timeTickReceiver == null) {
@@ -4725,13 +4963,24 @@ public class PlayerActivity extends AppCompatActivity {
         setIntent(intent);
         int newOrient = getResources().getConfiguration().orientation;
         lastAppliedOrientation = newOrient;
-        startedInLandscape = (intent != null && intent.getBooleanExtra("startedInLandscape", false))
-                || newOrient == Configuration.ORIENTATION_LANDSCAPE;
+        startedInLandscape = intent != null && intent.getBooleanExtra("startedInLandscape", false);
         updateOrientationLayout(newOrient);
         if (PlaybackDataHolder.hasData()) {
             anime = PlaybackDataHolder.getAnime();
+            isSortAscending = true;
             episodeList.clear();
             episodeList.addAll(PlaybackDataHolder.getEpisodes());
+            bindPortraitAnimeInfo();
+            if (episodeAdapter != null) {
+                episodeAdapter.setData(episodeList);
+                if (anime != null && anime.slug != null) {
+                    episodeAdapter.setProgressMap(MenatapDatabase.getInstance(this).getEpisodeProgressMap(anime.slug));
+                }
+            }
+            refreshPortraitDownloads();
+            if (tvPortraitEpCount != null) {
+                tvPortraitEpCount.setText(getString(R.string.player_episodes_title) + " (" + episodeList.size() + ")");
+            }
             int newIndex = intent != null ? intent.getIntExtra("selectedIndex", PlaybackDataHolder.getIndex()) : PlaybackDataHolder.getIndex();
             if (newIndex >= 0 && newIndex < episodeList.size()) {
                 currentIndex = newIndex;

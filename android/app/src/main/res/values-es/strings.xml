@@ -316,6 +316,7 @@
 
     <!-- Player Screen & Dialogs -->
     <string name="player_preparing_stream">PREPARANDO TRANSMISIÓN...</string>
+    <string name="player_buffering_stream">CARGANDO BUFFER...</string>
     <string name="player_loading_video">Cargando Video...</string>
     <string name="player_subtitle_auto">Subtítulo: Auto (Español)</string>
     <string name="player_now_playing_default">Reproduciendo Episodio 1</string>
@@ -576,6 +577,10 @@
     <string name="settings_manage_downloads">Gestionar Descargas Offline</string>
     <string name="settings_autoskip_title">Auto-Saltar OP/ED (AniSkip v2)</string>
     <string name="settings_autoskip_desc">Saltar automáticamente apertura y cierre</string>
+    <string name="settings_autonext_title">Siguiente Episodio Automático</string>
+    <string name="settings_autonext_desc">Reproducir el siguiente episodio automáticamente al finalizar</string>
+    <string name="player_qs_auto_next">Auto-Siguiente</string>
+    <string name="player_toast_auto_next">Auto-Siguiente %s</string>
     <string name="settings_sub_style_title">Apariencia de Subtítulos</string>
     <string name="player_quick_settings_title">Controles de Reproducción</string>
     <string name="player_qs_sub_track">Subtítulos y Traducción</string>
