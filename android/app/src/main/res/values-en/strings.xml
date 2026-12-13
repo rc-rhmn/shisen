@@ -76,6 +76,7 @@
     <string name="action_select_genre">Select Genre...</string>
     <string name="sort_popular">Popular</string>
     <string name="sort_score">Top Rated</string>
+    <string name="schedule_sort_rating">★ Rating</string>
     <string name="sort_recent">Recent</string>
     <string name="sort_trending">Trending</string>
     <string name="sort_alpha">A-Z</string>

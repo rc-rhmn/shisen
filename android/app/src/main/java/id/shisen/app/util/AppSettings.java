@@ -21,6 +21,7 @@ public class AppSettings {
     public static final String KEY_DOWNLOAD_STORAGE_TYPE = "pref_download_storage_type";
     public static final String KEY_DOWNLOAD_WIFI_ONLY = "pref_download_wifi_only";
     public static final String KEY_UI_LAYOUT_MODE = "pref_ui_layout_mode";
+    public static final String KEY_SCHEDULE_SORT_RATING = "pref_schedule_sort_rating";
 
     public static final String LAYOUT_ORIGINAL = "original";
     public static final String LAYOUT_EDITORIAL = "editorial";
@@ -191,6 +192,18 @@ public class AppSettings {
         SharedPreferences sp = getPrefs(context);
         if (sp != null) {
             sp.edit().putBoolean(KEY_DOWNLOAD_WIFI_ONLY, enabled).apply();
+        }
+    }
+
+    public static boolean isScheduleSortByRating(Context context) {
+        SharedPreferences sp = getPrefs(context);
+        return sp != null && sp.getBoolean(KEY_SCHEDULE_SORT_RATING, false);
+    }
+
+    public static void setScheduleSortByRating(Context context, boolean enabled) {
+        SharedPreferences sp = getPrefs(context);
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_SCHEDULE_SORT_RATING, enabled).apply();
         }
     }
 

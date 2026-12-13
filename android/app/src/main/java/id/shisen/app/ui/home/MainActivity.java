@@ -49,6 +49,7 @@ import id.shisen.app.data.subtitle.AiSubtitleService;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -197,6 +198,7 @@ public class MainActivity extends AppCompatActivity {
 
     // Contextual Sub-Filter States
     private int selectedDayOfWeek = Calendar.MONDAY;
+    private boolean scheduleSortByRating = false;
     private String selectedGenre = "Action";
     private String selectedAiringLane = "ALL";
 
@@ -335,6 +337,7 @@ public class MainActivity extends AppCompatActivity {
         // Auto-select today in Jakarta / WIB timezone
         Calendar wibCal = Calendar.getInstance(TimeZone.getTimeZone("Asia/Jakarta"));
         selectedDayOfWeek = wibCal.get(Calendar.DAY_OF_WEEK);
+        scheduleSortByRating = AppSettings.isScheduleSortByRating(this);
 
         initViews();
         deviceNav = new id.shisen.app.ui.DeviceNav(this);
@@ -1432,6 +1435,29 @@ public class MainActivity extends AppCompatActivity {
                 });
                 layoutSubChips.addView(chip);
             }
+
+            // Separator
+            View div = new View(this);
+            LinearLayout.LayoutParams dLp = new LinearLayout.LayoutParams(
+                    (int) (1.5 * getResources().getDisplayMetrics().density),
+                    (int) (18 * getResources().getDisplayMetrics().density)
+            );
+            dLp.setMargins((int) (4 * getResources().getDisplayMetrics().density), 0, (int) (8 * getResources().getDisplayMetrics().density), 0);
+            div.setLayoutParams(dLp);
+            div.setBackgroundColor(AnimeThemeManager.getBorderColor(this));
+            layoutSubChips.addView(div);
+
+            // Toggle urutan: jam tayang (default) atau rating tertinggi
+            TextView chipSort = createSubFilterChip(getString(R.string.schedule_sort_rating), scheduleSortByRating);
+            chipSort.setTag("rating");
+            chipSort.setOnClickListener(v -> {
+                HapticHelper.performClick(v);
+                scheduleSortByRating = !scheduleSortByRating;
+                AppSettings.setScheduleSortByRating(this, scheduleSortByRating);
+                updateSubFilterUI("rating");
+                loadCurrentFeed();
+            });
+            layoutSubChips.addView(chipSort);
         } else if (currentTab == MainTab.KATALOG) {
             layoutContextualBar.setVisibility(View.VISIBLE);
             tvContextualTitle.setText(getCatalogFilterSummary());
@@ -2213,7 +2239,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void renderFeedList(List<Anime> rawList, boolean hasNextPage, int pageSize) {
-        final List<Anime> result = AppSettings.filterSafe(this, rawList);
+        final List<Anime> result = applyScheduleSort(AppSettings.filterSafe(this, rawList));
         syncAdapterLayoutMode(false);
         if (result != null && !result.isEmpty()) {
             layoutEmpty.setVisibility(View.GONE);
@@ -2754,9 +2780,31 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * Urutkan feed tab Jadwal menurut rating (skor AniList) menurun bila chip Rating aktif.
+     * Default tetap urutan jam tayang dari AniList. Salinan baru dipakai agar cache tidak berubah urutan.
+     */
+    private List<Anime> applyScheduleSort(List<Anime> list) {
+        if (!scheduleSortByRating || currentTab != MainTab.JADWAL || list == null || list.size() < 2) {
+            return list;
+        }
+        List<Anime> sorted = new ArrayList<>(list.size());
+        for (Anime a : list) {
+            if (a != null) sorted.add(a);
+        }
+        Collections.sort(sorted, (a, b) -> {
+            int byScore = Double.compare(b.score, a.score);
+            if (byScore != 0) return byScore;
+            int byTime = String.valueOf(a.airingDay).compareTo(String.valueOf(b.airingDay));
+            if (byTime != 0) return byTime;
+            return a.getDisplayTitle().compareToIgnoreCase(b.getDisplayTitle());
+        });
+        return sorted;
+    }
+
     private void displayResults(int expectedSeq, List<Anime> rawList, String emptyTitle, String emptyDesc, int pageSize, boolean hasNextPage, boolean hasStaleData) {
         if (expectedSeq != feedLoadSeq) return;
-        final List<Anime> list = AppSettings.filterSafe(this, rawList);
+        final List<Anime> list = applyScheduleSort(AppSettings.filterSafe(this, rawList));
         mainHandler.post(() -> {
             if (expectedSeq != feedLoadSeq || currentTab == MainTab.PENGATURAN) return;
             displayResultsPreFiltered(list, emptyTitle, emptyDesc, pageSize, hasNextPage, hasStaleData);

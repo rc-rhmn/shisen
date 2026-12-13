@@ -76,6 +76,7 @@
     <string name="action_select_genre">ジャンル選択...</string>
     <string name="sort_popular">人気順</string>
     <string name="sort_score">高評価</string>
+    <string name="schedule_sort_rating">★ 評価</string>
     <string name="sort_recent">新着順</string>
     <string name="sort_trending">急上昇</string>
     <string name="sort_alpha">五十音</string>

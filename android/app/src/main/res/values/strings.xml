@@ -76,6 +76,7 @@
     <string name="action_select_genre">Pilih Genre...</string>
     <string name="sort_popular">Terpopuler</string>
     <string name="sort_score">Skor Tertinggi</string>
+    <string name="schedule_sort_rating">★ Rating</string>
     <string name="sort_recent">Terbaru</string>
     <string name="sort_trending">Trending</string>
     <string name="sort_alpha">A-Z</string>
