@@ -36,6 +36,8 @@ public final class DeviceNav {
     private LinearLayout layoutBottomNav;
     private View viewBottomNavDivider;
     private View navBottomMusim, navBottomJadwal, navBottomKatalog, navBottomFavorit, navBottomMore;
+    private View dotBottomFavorit, dotMenuFavorit;
+    private boolean favoriteHasNew = false;
     private ImageView ivBottomMusim, ivBottomJadwal, ivBottomKatalog, ivBottomFavorit, ivBottomMore;
     private TextView tvBottomMusim, tvBottomJadwal, tvBottomKatalog, tvBottomFavorit, tvBottomMore;
 
@@ -113,6 +115,8 @@ public final class DeviceNav {
         ivBottomKatalog = root.findViewById(R.id.iv_bottom_katalog);
         ivBottomFavorit = root.findViewById(R.id.iv_bottom_favorit);
         ivBottomMore = root.findViewById(R.id.iv_bottom_more);
+        dotBottomFavorit = root.findViewById(R.id.dot_bottom_favorit);
+        dotMenuFavorit = root.findViewById(R.id.dot_menu_favorit);
         tvBottomMusim = root.findViewById(R.id.tv_bottom_musim);
         tvBottomJadwal = root.findViewById(R.id.tv_bottom_jadwal);
         tvBottomKatalog = root.findViewById(R.id.tv_bottom_katalog);
@@ -273,6 +277,20 @@ public final class DeviceNav {
                 layoutFoldedMenu.setLayoutParams(lp);
             }
         }
+    }
+
+    public void setFavoriteNewIndicator(boolean hasNew) {
+        favoriteHasNew = hasNew;
+        if (dotBottomFavorit != null) {
+            dotBottomFavorit.setVisibility(hasNew ? View.VISIBLE : View.GONE);
+        }
+        if (dotMenuFavorit != null) {
+            dotMenuFavorit.setVisibility(hasNew ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    public boolean isFavoriteHasNew() {
+        return favoriteHasNew;
     }
 
     public void onTabChanged(MainActivity.MainTab tab) {

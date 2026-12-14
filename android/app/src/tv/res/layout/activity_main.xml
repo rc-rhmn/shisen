@@ -301,11 +301,26 @@
                     android:clickable="true"
                     android:focusable="true">
 
-                    <ImageView
+                    <FrameLayout
                         android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:src="@drawable/ic_tab_favorite"
-                        app:tint="@color/accent_glacial" />
+                        android:layout_height="18dp">
+
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:src="@drawable/ic_tab_favorite"
+                            app:tint="@color/accent_glacial" />
+
+                        <View
+                            android:id="@+id/dot_menu_favorit"
+                            android:layout_width="8dp"
+                            android:layout_height="8dp"
+                            android:layout_gravity="top|end"
+                            android:layout_marginTop="-1dp"
+                            android:layout_marginEnd="-1dp"
+                            android:background="@drawable/bg_nav_dot"
+                            android:visibility="gone" />
+                    </FrameLayout>
 
                     <TextView
                         android:id="@+id/tv_menu_favorit"

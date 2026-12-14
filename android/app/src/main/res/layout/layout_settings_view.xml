@@ -1125,6 +1125,21 @@
                 android:clickable="true"
                 android:focusable="true" />
 
+            <!-- Buka halaman rilis terbaru di GitHub -->
+            <TextView
+                android:id="@+id/btn_settings_open_releases"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:background="?attr/selectableItemBackground"
+                android:gravity="center_vertical|start"
+                android:paddingHorizontal="14dp"
+                android:text="@string/settings_open_releases"
+                android:textColor="@color/accent_glacial"
+                android:textSize="12.5sp"
+                android:fontFamily="sans-serif-medium"
+                android:clickable="true"
+                android:focusable="true" />
+
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"

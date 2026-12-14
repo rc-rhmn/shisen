@@ -94,6 +94,7 @@ public class SettingsViewController {
     private TextView btnManageDownloads;
     private View btnTrakteer;
     private TextView btnCheckUpdate;
+    private TextView btnOpenReleases;
     private TextView btnClearCache;
     private View rowSystemToggle;
     private TextView tvToggleSystemIcon;
@@ -157,6 +158,7 @@ public class SettingsViewController {
         btnManageDownloads = root.findViewById(R.id.btn_settings_manage_downloads);
         btnTrakteer = root.findViewById(R.id.btn_settings_trakteer);
         btnCheckUpdate = root.findViewById(R.id.btn_settings_check_update);
+        btnOpenReleases = root.findViewById(R.id.btn_settings_open_releases);
         btnClearCache = root.findViewById(R.id.btn_settings_clear_cache);
         rowSystemToggle = root.findViewById(R.id.row_settings_system_toggle);
         tvToggleSystemIcon = root.findViewById(R.id.tv_toggle_system_icon);
@@ -866,6 +868,19 @@ public class SettingsViewController {
             });
         }
 
+        if (btnOpenReleases != null) {
+            btnOpenReleases.setOnClickListener(v -> {
+                HapticHelper.performClick(v);
+                try {
+                    Intent intent = new Intent(Intent.ACTION_VIEW,
+                            Uri.parse(AppUpdateManager.GITHUB_RELEASES_URL + "/latest"));
+                    host.startActivity(intent);
+                } catch (Exception e) {
+                    Toast.makeText(host, "Gagal membuka browser", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
         if (btnClearCache != null) {
             btnClearCache.setOnClickListener(v -> {
                 HapticHelper.performClick(v);
@@ -913,6 +928,7 @@ public class SettingsViewController {
                 cardSettingStorage, btnManageDownloads, btnClearCache,
                 switchSafeMode,
                 btnCheckUpdate,
+                btnOpenReleases,
                 rowSystemToggle
         };
 
@@ -950,6 +966,7 @@ public class SettingsViewController {
                 cardSettingStorage, btnManageDownloads, btnClearCache,
                 switchSafeMode,
                 btnCheckUpdate,
+                btnOpenReleases,
                 rowSystemToggle
         };
 

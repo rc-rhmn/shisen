@@ -64,6 +64,7 @@ import id.shisen.app.util.AppSettings;
 import id.shisen.app.data.model.Anime;
 import id.shisen.app.data.service.AniListClient;
 import id.shisen.app.data.service.HiAnimeClient;
+import id.shisen.app.data.service.FavoriteEpisodeUpdater;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import id.shisen.app.util.AnimeThemeManager;
@@ -389,6 +390,22 @@ public class MainActivity extends AppCompatActivity {
         outState.putInt("saved_page", currentPage);
     }
 
+    private void refreshFavoriteNewIndicator() {
+        new Thread(() -> {
+            final boolean hasNew = FavoriteEpisodeUpdater.hasNewEpisodes(this);
+            mainHandler.post(() -> {
+                if (deviceNav != null) deviceNav.setFavoriteNewIndicator(hasNew);
+            });
+        }, "shisen-fav-indicator").start();
+    }
+
+    private void onFavoriteUpdatesRefreshed() {
+        refreshFavoriteNewIndicator();
+        if (currentTab == MainTab.FAVORIT) {
+            loadCurrentFeed();
+        }
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
@@ -400,6 +417,8 @@ public class MainActivity extends AppCompatActivity {
         } else {
             refreshContinueLane();
         }
+        refreshFavoriteNewIndicator();
+        FavoriteEpisodeUpdater.refreshIfStale(this, this::onFavoriteUpdatesRefreshed);
         if (id.shisen.app.ui.player.PlayerKeys.isTv() && getCurrentFocus() == null && rvGrid != null) {
             rvGrid.post(() -> {
                 if (getCurrentFocus() == null && !focusFirstGridItem() && menuItemMusim != null) {
@@ -2374,9 +2393,11 @@ public class MainActivity extends AppCompatActivity {
                 }).start();
                 break;
             case FAVORIT:
+                FavoriteEpisodeUpdater.refreshIfStale(this, this::onFavoriteUpdatesRefreshed);
                 new Thread(() -> {
                     List<Anime> bookmarks = MenatapDatabase.getInstance(this).getBookmarkList();
                     FeedCache.getInstance(this).hydrateAnimeList(bookmarks);
+                    FavoriteEpisodeUpdater.applyNewFlags(this, bookmarks);
                     int total = bookmarks.size();
                     int pageSize = 40;
                     int fromIndex = (currentPage - 1) * pageSize;
@@ -2391,6 +2412,7 @@ public class MainActivity extends AppCompatActivity {
                         layoutContextualBar.setVisibility(View.VISIBLE);
                         tvContextualTitle.setText(getString(R.string.label_favorites_title, total));
                         btnClearHistoryAll.setVisibility(View.GONE);
+                        refreshFavoriteNewIndicator();
                     });
                     boolean hasNextPage = (fromIndex + pageSize) < total;
                     displayResults(reqSeq, finalPagedList, getString(R.string.label_empty_favorites_title), getString(R.string.label_empty_favorites_desc), pageSize, hasNextPage, false);

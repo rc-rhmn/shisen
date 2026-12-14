@@ -9,7 +9,9 @@ import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -706,6 +708,106 @@ public class AniListClient {
                 callback.onError(e);
             }
         }).start();
+    }
+
+    /** Info episode terbaru satu anime dari AniList (untuk penanda Episode Baru di Favorit). */
+    public static class LatestEpisodeInfo {
+        public final int latestEpisode;
+        public final String status;
+        public LatestEpisodeInfo(int latestEpisode, String status) {
+            this.latestEpisode = latestEpisode;
+            this.status = status != null ? status : "";
+        }
+        public boolean isAiring() {
+            return "RELEASING".equalsIgnoreCase(status) || "AIRING".equalsIgnoreCase(status);
+        }
+    }
+
+    /**
+     * Ambil episode terbaru yang sudah tayang untuk sekumpulan AniList ID.
+     * Dibatasi 50 ID per request (batas Page AniList).
+     */
+    public static void getMediaLatestEpisodes(List<Integer> ids, Callback<Map<Integer, LatestEpisodeInfo>> callback) {
+        if (ids == null || ids.isEmpty()) {
+            callback.onSuccess(new HashMap<>());
+            return;
+        }
+        LinkedHashSet<Integer> unique = new LinkedHashSet<>();
+        for (Integer id : ids) {
+            if (id != null && id > 0) unique.add(id);
+        }
+        if (unique.isEmpty()) {
+            callback.onSuccess(new HashMap<>());
+            return;
+        }
+        fetchLatestEpisodeChunk(new ArrayList<>(unique), 0, new HashMap<>(), callback);
+    }
+
+    private static void fetchLatestEpisodeChunk(List<Integer> ids, int offset,
+                                                Map<Integer, LatestEpisodeInfo> acc,
+                                                Callback<Map<Integer, LatestEpisodeInfo>> callback) {
+        int end = Math.min(offset + 50, ids.size());
+        List<Integer> chunk = ids.subList(offset, end);
+        try {
+            String query = "query ($ids: [Int]) { Page(page: 1, perPage: 50) { " +
+                    "media(id_in: $ids, type: ANIME) { id status episodes nextAiringEpisode { episode } } } }";
+            JSONArray idsArr = new JSONArray();
+            for (Integer id : chunk) idsArr.put(id);
+            JSONObject variables = new JSONObject();
+            variables.put("ids", idsArr);
+            JSONObject body = new JSONObject();
+            body.put("query", query);
+            body.put("variables", variables);
+
+            executePostCustom(body.toString(), new Callback<JSONObject>() {
+                @Override
+                public void onSuccess(JSONObject root) {
+                    try {
+                        JSONObject data = root != null ? root.optJSONObject("data") : null;
+                        JSONObject pageObj = data != null ? data.optJSONObject("Page") : null;
+                        JSONArray arr = pageObj != null ? pageObj.optJSONArray("media") : null;
+                        if (arr != null) {
+                            for (int i = 0; i < arr.length(); i++) {
+                                JSONObject m = arr.optJSONObject(i);
+                                if (m == null) continue;
+                                int id = m.optInt("id", 0);
+                                if (id <= 0) continue;
+                                String status = optSafeString(m, "status", "");
+                                int episodes = m.optInt("episodes", 0);
+                                int nextEp = 0;
+                                JSONObject nextObj = m.optJSONObject("nextAiringEpisode");
+                                if (nextObj != null) nextEp = nextObj.optInt("episode", 0);
+                                acc.put(id, new LatestEpisodeInfo(computeLatestEpisode(status, episodes, nextEp), status));
+                            }
+                        }
+                        if (end < ids.size()) {
+                            fetchLatestEpisodeChunk(ids, end, acc, callback);
+                        } else {
+                            callback.onSuccess(acc);
+                        }
+                    } catch (Exception e) {
+                        if (!acc.isEmpty()) callback.onSuccess(acc);
+                        else callback.onError(e);
+                    }
+                }
+
+                @Override
+                public void onError(Throwable t) {
+                    if (!acc.isEmpty()) callback.onSuccess(acc);
+                    else callback.onError(t);
+                }
+            });
+        } catch (Exception e) {
+            if (!acc.isEmpty()) callback.onSuccess(acc);
+            else callback.onError(e);
+        }
+    }
+
+    /** Hitung episode terakhir yang sudah tayang dari data AniList. */
+    static int computeLatestEpisode(String status, int episodes, int nextEpisode) {
+        if (nextEpisode > 0) return Math.max(0, nextEpisode - 1);
+        if ("FINISHED".equalsIgnoreCase(status) && episodes > 0) return episodes;
+        return 0;
     }
 
     private static void fetchSchedulePage(long startEpoch, long endEpoch, int page, int maxPages,

@@ -64,6 +64,7 @@
     <string name="badge_not_yet_aired">Not Yet Aired</string>
     <string name="badge_ongoing">Ongoing</string>
     <string name="badge_finished">Finished</string>
+    <string name="badge_new_episode">New Episode</string>
     <string name="badge_long_running">Long Running</string>
     <string name="card_last_played">Last watched: Ep %d</string>
     <string name="card_episodes_format">%d Episodes</string>
@@ -377,7 +378,8 @@
     <string name="update_loading_notes">Loading release notes...</string>
     <string name="update_later">Later</string>
     <string name="update_now">Download Update</string>
-    <string name="update_browser_fallback">Or open release page in browser</string>
+    <string name="update_open_github">View release on GitHub</string>
+    <string name="settings_open_releases">View latest release on GitHub</string>
     <string name="update_downloading_title">Downloading Shisen Update</string>
     <string name="update_connecting">Connecting to GitHub...</string>
     <string name="update_toast_checking">Checking for updates...</string>

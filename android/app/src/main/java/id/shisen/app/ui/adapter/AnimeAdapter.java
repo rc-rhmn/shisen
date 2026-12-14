@@ -784,14 +784,22 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         }
 
         // Episode counter / History / Localized Status badge
-        String badge = getLocalizedBadge(context, anime);
+        boolean isNewEpisode = anime.isNewEpisode;
+        String badge = isNewEpisode ? context.getString(R.string.badge_new_episode) : getLocalizedBadge(context, anime);
         if (badge != null && !badge.isEmpty()) {
             holder.tvBadgeEp.setVisibility(View.VISIBLE);
             holder.tvBadgeEp.setText(badge);
             boolean isFinished = "FINISHED".equalsIgnoreCase(anime.status) || "TAMAT".equalsIgnoreCase(anime.status);
-            int targetEpBgMode = isFinished ? 2 : 1;
+            int targetEpBgMode = isNewEpisode ? 3 : (isFinished ? 2 : 1);
             if (themeChanged || holder.epBadgeBgMode != targetEpBgMode) {
-                if (isFinished) {
+                if (targetEpBgMode == 3) {
+                    id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
+                            holder.tvBadgeEp,
+                            id.shisen.app.util.AnimeThemeManager.createPillDrawable(
+                                    context, 0x33FFB300, 0xFFFFB300, 1f, 10f));
+                    holder.tvBadgeEp.setTextColor(0xFFFFD166);
+                } else if (isFinished) {
+                    holder.tvBadgeEp.setTextColor(context.getColor(R.color.text_frost_bright));
                     if (sao || tensura || liquidGlass) {
                         id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
                                 holder.tvBadgeEp,
@@ -801,6 +809,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
                         holder.tvBadgeEp.setBackgroundResource(R.drawable.bg_badge_mint);
                     }
                 } else {
+                    holder.tvBadgeEp.setTextColor(context.getColor(R.color.text_frost_bright));
                     id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
                             holder.tvBadgeEp, id.shisen.app.util.AnimeThemeManager.createBadgeFrostDrawable(context));
                 }

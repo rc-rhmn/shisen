@@ -64,6 +64,7 @@
     <string name="badge_not_yet_aired">Aún no emitido</string>
     <string name="badge_ongoing">En curso</string>
     <string name="badge_finished">Finalizado</string>
+    <string name="badge_new_episode">Episodio nuevo</string>
     <string name="badge_long_running">Larga Duración</string>
     <string name="card_last_played">Visto por última vez: Ep %d</string>
     <string name="card_episodes_format">%d Episodios</string>
@@ -377,7 +378,8 @@
     <string name="update_loading_notes">Cargando notas de la versión...</string>
     <string name="update_later">Más tarde</string>
     <string name="update_now">Actualizar ahora</string>
-    <string name="update_browser_fallback">O abrir enlace de la versión en el navegador</string>
+    <string name="update_open_github">Ver la versión en GitHub</string>
+    <string name="settings_open_releases">Ver la última versión en GitHub</string>
     <string name="update_downloading_title">Descargando actualización de Shisen</string>
     <string name="update_connecting">Conectando a GitHub...</string>
     <string name="update_toast_checking">Buscando actualizaciones...</string>

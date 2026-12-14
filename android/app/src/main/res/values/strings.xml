@@ -64,6 +64,7 @@
     <string name="badge_not_yet_aired">Belum Tayang</string>
     <string name="badge_ongoing">Ongoing</string>
     <string name="badge_finished">Tamat</string>
+    <string name="badge_new_episode">Episode Baru</string>
     <string name="badge_long_running">Serial Panjang</string>
     <string name="card_last_played">Terakhir diputar: Ep %d</string>
     <string name="card_episodes_format">%d Episode</string>
@@ -377,7 +378,8 @@
     <string name="update_loading_notes">Memuat catatan rilis...</string>
     <string name="update_later">Nanti</string>
     <string name="update_now">Unduh Pembaruan</string>
-    <string name="update_browser_fallback">Atau buka tautan rilis di browser</string>
+    <string name="update_open_github">Lihat rilis di GitHub</string>
+    <string name="settings_open_releases">Lihat rilis terbaru di GitHub</string>
     <string name="update_downloading_title">Mengunduh Pembaruan Shisen (視線)</string>
     <string name="update_connecting">Menghubungkan ke GitHub...</string>
     <string name="update_toast_checking">Memeriksa pembaruan rilis...</string>

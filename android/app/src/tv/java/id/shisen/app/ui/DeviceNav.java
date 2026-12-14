@@ -27,6 +27,8 @@ public final class DeviceNav {
     private View[] railLabels;
     private View railDividerSettings;
     private boolean isRailExpanded = false;
+    private View dotMenuFavorit;
+    private boolean favoriteHasNew = false;
     private ValueAnimator railWidthAnimator;
 
     public DeviceNav(MainActivity host) {
@@ -38,6 +40,7 @@ public final class DeviceNav {
 
         layoutTvSideRail = root.findViewById(R.id.layout_tv_side_rail);
         railDividerSettings = root.findViewById(R.id.rail_divider_settings);
+        dotMenuFavorit = root.findViewById(R.id.dot_menu_favorit);
 
         railLabels = new View[]{
                 root.findViewById(R.id.tv_app_logo),
@@ -221,6 +224,13 @@ public final class DeviceNav {
 
     public void applyInsets(int topInset, int bottomInset, int leftInset, int rightInset, float density) {
         applyInsets(topInset, bottomInset, density);
+    }
+
+    public void setFavoriteNewIndicator(boolean hasNew) {
+        favoriteHasNew = hasNew;
+        if (dotMenuFavorit != null) {
+            dotMenuFavorit.setVisibility(hasNew ? View.VISIBLE : View.GONE);
+        }
     }
 
     public void onTabChanged(MainActivity.MainTab tab) {

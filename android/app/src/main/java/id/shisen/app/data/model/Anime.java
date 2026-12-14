@@ -34,6 +34,8 @@ public class Anime implements Serializable {
     public String studio = "";
     public boolean isAdult = false;
     public boolean isFavorite = false;
+    /** Penanda in-app: ada episode terbaru yang belum ditonton (hanya diisi di tab Favorit). */
+    public boolean isNewEpisode = false;
     public int lastPlayedEp = 0;
     public long lastPlayedProgressMs = 0;
     public String lastPlayedAt = "";
@@ -361,6 +363,7 @@ public class Anime implements Serializable {
                 this.nextAiringEpisode == o.nextAiringEpisode &&
                 this.isHeader == o.isHeader &&
                 this.isLongRunning == o.isLongRunning &&
+                this.isNewEpisode == o.isNewEpisode &&
                 this.isContinueRow == o.isContinueRow &&
                 rowItemsEquivalent(this.rowItems, o.rowItems) &&
                 java.util.Objects.equals(this.slug, o.slug) &&

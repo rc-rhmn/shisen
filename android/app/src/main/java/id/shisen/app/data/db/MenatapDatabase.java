@@ -17,7 +17,7 @@ import id.shisen.app.data.model.Anime;
 public class MenatapDatabase extends SQLiteOpenHelper {
     private static final String TAG = "ShisenDatabase";
     private static final String DATABASE_NAME = "menatap.db";
-    private static final int DATABASE_VERSION = 4; // Dinaikkan untuk tabel downloads
+    private static final int DATABASE_VERSION = 5; // v5: latest_ep/latest_status untuk penanda episode baru
 
     private static volatile MenatapDatabase instance;
 
@@ -56,7 +56,9 @@ public class MenatapDatabase extends SQLiteOpenHelper {
                 "eps_counter TEXT, " +
                 "created_at INTEGER, " +
                 "anilist_id INTEGER DEFAULT 0, " +   // BARU: ID AniList
-                "mal_id INTEGER DEFAULT 0)");        // BARU: MAL ID
+                "mal_id INTEGER DEFAULT 0, " +       // BARU: MAL ID
+                "latest_ep INTEGER DEFAULT 0, " +
+                "latest_status TEXT DEFAULT '')");
 
         db.execSQL("CREATE TABLE IF NOT EXISTS cache_kv (" +
                 "key TEXT PRIMARY KEY, " +
@@ -143,6 +145,18 @@ public class MenatapDatabase extends SQLiteOpenHelper {
                     db.execSQL("CREATE INDEX IF NOT EXISTS idx_watch_progress_slug ON watch_progress (slug)");
                 } catch (Exception e) {
                     android.util.Log.w(TAG, "Gagal membuat index idx_watch_progress_slug: " + e.getMessage());
+                }
+            }
+            if (oldVersion < 5) {
+                try {
+                    db.execSQL("ALTER TABLE bookmarks ADD COLUMN latest_ep INTEGER DEFAULT 0");
+                } catch (Exception e) {
+                    android.util.Log.w(TAG, "Gagal menambahkan kolom latest_ep: " + e.getMessage());
+                }
+                try {
+                    db.execSQL("ALTER TABLE bookmarks ADD COLUMN latest_status TEXT DEFAULT ''");
+                } catch (Exception e) {
+                    android.util.Log.w(TAG, "Gagal menambahkan kolom latest_status: " + e.getMessage());
                 }
             }
             if (oldVersion < 4) {
@@ -428,7 +442,47 @@ public class MenatapDatabase extends SQLiteOpenHelper {
         int mid = anime.idMal > 0 ? anime.idMal : existingMal;
         if (aid > 0) cv.put("anilist_id", aid);
         if (mid > 0) cv.put("mal_id", mid);
+        int existingLatest = 0;
+        String existingStatus = null;
+        try (Cursor lc = db.rawQuery("SELECT latest_ep, latest_status FROM bookmarks WHERE slug = ?", new String[]{anime.slug})) {
+            if (lc != null && lc.moveToFirst()) {
+                existingLatest = lc.getInt(0);
+                existingStatus = lc.getString(1);
+            }
+        } catch (Exception ignored) {}
+        cv.put("latest_ep", Math.max(existingLatest, Math.max(0, anime.airedEpisodesCount)));
+        if (existingStatus != null && !existingStatus.isEmpty()) {
+            cv.put("latest_status", existingStatus);
+        } else if (anime.status != null && !anime.status.isEmpty()) {
+            cv.put("latest_status", anime.status);
+        }
         db.insertWithOnConflict("bookmarks", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    /** Simpan hasil polling episode terbaru dari AniList untuk bookmark. */
+    public void updateBookmarkLatestEpisode(int anilistId, int latestEpisode, String status) {
+        if (anilistId <= 0) return;
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put("latest_ep", Math.max(0, latestEpisode));
+        if (status != null && !status.isEmpty()) cv.put("latest_status", status);
+        try {
+            db.update("bookmarks", cv, "anilist_id = ?", new String[]{String.valueOf(anilistId)});
+        } catch (Exception ignored) {}
+    }
+
+    /** Episode tertinggi yang pernah ditonton (history atau watched_eps). */
+    public int getMaxWatchedEpisode(String slug) {
+        if (slug == null || slug.isEmpty()) return 0;
+        SQLiteDatabase db = getReadableDatabase();
+        int ep = 0;
+        try (Cursor c = db.rawQuery(
+                "SELECT MAX(ep) FROM (" +
+                        "SELECT last_ep AS ep FROM history WHERE slug = ? " +
+                        "UNION ALL SELECT ep FROM watched_eps WHERE slug = ?)", new String[]{slug, slug})) {
+            if (c != null && c.moveToFirst()) ep = c.getInt(0);
+        } catch (Exception ignored) {}
+        return ep;
     }
 
     public void removeBookmark(String slug) {
@@ -448,7 +502,7 @@ public class MenatapDatabase extends SQLiteOpenHelper {
     public List<Anime> getBookmarkList() {
         List<Anime> list = new ArrayList<>();
         SQLiteDatabase db = getReadableDatabase();
-        Cursor c = db.rawQuery("SELECT slug, title, poster, score, format, eps_counter, anilist_id, mal_id FROM bookmarks WHERE title IS NOT NULL AND title != '' ORDER BY created_at DESC", null);
+        Cursor c = db.rawQuery("SELECT slug, title, poster, score, format, eps_counter, anilist_id, mal_id, latest_ep, latest_status FROM bookmarks WHERE title IS NOT NULL AND title != '' ORDER BY created_at DESC", null);
         if (c != null) {
             while (c.moveToNext()) {
                 Anime a = new Anime();
@@ -461,6 +515,11 @@ public class MenatapDatabase extends SQLiteOpenHelper {
                 a.anilistId = c.getInt(6);
                 a.id = c.getInt(6);
                 a.idMal = c.getInt(7);
+                a.airedEpisodesCount = c.getInt(8);
+                String latestStatus = c.getString(9);
+                if (latestStatus != null && !latestStatus.isEmpty()) {
+                    a.status = latestStatus;
+                }
                 a.isFavorite = true;
                 list.add(a);
             }
