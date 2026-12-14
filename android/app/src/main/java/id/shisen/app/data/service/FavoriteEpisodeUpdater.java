@@ -11,8 +11,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import id.shisen.app.data.cache.FeedCache;
 import id.shisen.app.data.db.MenatapDatabase;
 import id.shisen.app.data.model.Anime;
+import id.shisen.app.util.AppSettings;
 
 /**
  * Pelacak episode baru untuk daftar Favorit (in-app saja, tanpa background worker).
@@ -63,6 +65,35 @@ public final class FavoriteEpisodeUpdater {
             if (isNewEpisodeFor(a, db.getMaxWatchedEpisode(a.slug))) return true;
         }
         return false;
+    }
+
+    /**
+     * Daftar anime Favorit yang punya episode baru, siap dipakai section "Episode Baru"
+     * di tab Musim. Metadata di-hydrate dan filter Safe Mode ikut diterapkan.
+     */
+    public static List<Anime> getNewEpisodes(Context context, int limit) {
+        List<Anime> out = new ArrayList<>();
+        if (context == null || limit <= 0) return out;
+        MenatapDatabase db = MenatapDatabase.getInstance(context);
+        int candidates = Math.max(limit * 2, 20);
+        for (Anime a : db.getBookmarkList()) {
+            if (a == null) continue;
+            if (!isNewEpisodeFor(a, db.getMaxWatchedEpisode(a.slug))) continue;
+            a.isNewEpisode = true;
+            out.add(a);
+            if (out.size() >= candidates) break;
+        }
+        if (out.isEmpty()) return out;
+        try {
+            FeedCache.getInstance(context).hydrateAnimeList(out);
+            for (Anime a : out) {
+                a.isNewEpisode = isNewEpisodeFor(a, db.getMaxWatchedEpisode(a.slug));
+            }
+            out = AppSettings.filterSafe(context, out);
+        } catch (Throwable ignored) {}
+        if (out == null) return new ArrayList<>();
+        if (out.size() > limit) out = new ArrayList<>(out.subList(0, limit));
+        return out;
     }
 
     /**

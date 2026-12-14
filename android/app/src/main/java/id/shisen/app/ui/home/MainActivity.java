@@ -403,6 +403,8 @@ public class MainActivity extends AppCompatActivity {
         refreshFavoriteNewIndicator();
         if (currentTab == MainTab.FAVORIT) {
             loadCurrentFeed();
+        } else if (currentTab == MainTab.MUSIM && isContinueLaneContext()) {
+            refreshContinueLane();
         }
     }
 
@@ -2747,29 +2749,39 @@ public class MainActivity extends AppCompatActivity {
                 && (etSearch == null || etSearch.getText().toString().trim().isEmpty());
     }
 
-    /** Maks. anime di baris horizontal "Lanjut Tonton" (riwayat terbaru). */
+    /** Maks. anime di baris horizontal "Lanjut Tonton" (riwayat terbaru) / section Episode Baru. */
     private static final int CONTINUE_ROW_MAX = 10;
+    private static final int NEW_EPISODE_SECTION_MAX = 10;
 
     private List<Anime> withContinueLane(Anime hero, List<Anime> items) {
         if (items == null || !isContinueLaneContext()) return items;
 
-        List<Anime> cont;
+        List<Anime> out = new ArrayList<>(items.size() + 12);
+
+        List<Anime> cont = null;
         try {
             // Ambil sedikit lebih banyak supaya tetap penuh setelah filter Safe Mode
             cont = MenatapDatabase.getInstance(this).getContinueWatchingList(CONTINUE_ROW_MAX + 5);
             // Item riwayat itu sparse: lengkapi metadata lalu terapkan Safe Mode seperti tab Riwayat
             FeedCache.getInstance(this).hydrateAnimeList(cont);
             cont = AppSettings.filterSafe(this, cont);
-        } catch (Throwable t) {
-            return items;
+        } catch (Throwable ignored) {}
+        if (cont != null && !cont.isEmpty()) {
+            if (cont.size() > CONTINUE_ROW_MAX) cont = new ArrayList<>(cont.subList(0, CONTINUE_ROW_MAX));
+            // Baris horizontal tepat di bawah panel hero "Tren Hari Ini"
+            out.add(Anime.createContinueRow(getString(R.string.lane_header_continue),
+                    getString(R.string.lane_header_continue_sub), cont));
         }
-        if (cont == null || cont.isEmpty()) return items;
-        if (cont.size() > CONTINUE_ROW_MAX) cont = new ArrayList<>(cont.subList(0, CONTINUE_ROW_MAX));
 
-        // Baris horizontal tepat di bawah panel hero "Tren Hari Ini"; katalog di bawahnya tidak diubah
-        List<Anime> out = new ArrayList<>(items.size() + 1);
-        out.add(Anime.createContinueRow(getString(R.string.lane_header_continue),
-                getString(R.string.lane_header_continue_sub), cont));
+        try {
+            List<Anime> newEpisodes = FavoriteEpisodeUpdater.getNewEpisodes(this, NEW_EPISODE_SECTION_MAX);
+            if (newEpisodes != null && !newEpisodes.isEmpty()) {
+                out.add(Anime.createHeader(getString(R.string.lane_header_new_episodes),
+                        getString(R.string.lane_header_new_episodes_sub)));
+                out.addAll(newEpisodes);
+            }
+        } catch (Throwable ignored) {}
+
         out.addAll(items);
         return out;
     }

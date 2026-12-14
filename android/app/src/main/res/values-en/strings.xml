@@ -417,6 +417,8 @@
     <string name="lane_header_long_running">CONTINUOUS LONG-RUNNING SERIES</string>
     <string name="lane_header_continue">CONTINUE WATCHING</string>
     <string name="lane_header_continue_sub">Pick up where you left off</string>
+    <string name="lane_header_new_episodes">NEW EPISODES</string>
+    <string name="lane_header_new_episodes_sub">Latest releases from your favorites you have not watched</string>
     <string name="lane_tag_long_running">LONG RUNNING</string>
 
     <!-- Player Subtitle Options & Labels -->
