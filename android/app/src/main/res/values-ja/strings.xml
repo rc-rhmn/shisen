@@ -631,4 +631,19 @@
     <string name="widget_continue_desc">続きを見るウィジェット：直近の未完了エピソード3件</string>
     <string name="widget_ep_format">第%1$d話</string>
     <string name="widget_progress_format">%1$d%% 視聴済み</string>
+    <!-- お気に入りフォルダ -->
+    <string name="folder_default">Default</string>
+    <string name="folder_new">新しいフォルダ</string>
+    <string name="folder_rename">名前を変更</string>
+    <string name="folder_delete">フォルダを削除</string>
+    <string name="folder_delete_confirm_title">フォルダを削除しますか？</string>
+    <string name="folder_delete_confirm_msg">「%1$s」内のお気に入りは Default に移動します。</string>
+    <string name="folder_delete_done">フォルダを削除し、お気に入りを Default に戻しました</string>
+    <string name="folder_name_hint">フォルダ名</string>
+    <string name="folder_name_empty">フォルダ名を入力してください</string>
+    <string name="folder_name_exists">そのフォルダ名は使用済みか無効です</string>
+    <string name="folder_move_title">「%1$s」の移動先</string>
+    <string name="folder_move_none">他のフォルダがありません。+ フォルダ から作成してください。</string>
+    <string name="folder_moved">%1$s に移動しました</string>
+    <string name="label_favorites_folder_title">お気に入り · %1$s (%2$d)</string>
 </resources>

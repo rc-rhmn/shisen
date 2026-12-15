@@ -207,6 +207,8 @@ public class MainActivity extends AppCompatActivity {
     private boolean scheduleSortByRating = false;
     private String selectedGenre = "Action";
     private String selectedAiringLane = "ALL";
+    /** Folder Favorit terpilih di tab Favorit (0 = Default). */
+    private long selectedBookmarkFolderId = MenatapDatabase.DEFAULT_FOLDER_ID;
 
     // Full Tatap Catalog Cross-Filter States
     private String filterCatalogSort = "popularity";
@@ -517,6 +519,7 @@ public class MainActivity extends AppCompatActivity {
         if (settingsViewController != null) settingsViewController.refreshUI();
         refreshFavoriteNewIndicator();
         if (currentTab == MainTab.RIWAYAT || currentTab == MainTab.FAVORIT) {
+            if (currentTab == MainTab.FAVORIT) updateSubFilterUI();
             loadCurrentFeed();
         } else if (currentTab == MainTab.MUSIM) {
             refreshContinueLane();
@@ -974,6 +977,11 @@ public class MainActivity extends AppCompatActivity {
                 selectMenuItem(MainTab.AIRING);
             } else {
                 selectMenuItem(MainTab.KATALOG);
+            }
+        });
+        gridAdapter.setOnAnimeLongClickListener(anime -> {
+            if (currentTab == MainTab.FAVORIT && anime != null) {
+                showMoveToFolderDialog(anime);
             }
         });
         gridAdapter.setLayoutMode(AppSettings.getUiLayoutMode(this), shouldAllowSwimlanesForCurrentFeed());
@@ -1517,6 +1525,112 @@ public class MainActivity extends AppCompatActivity {
 
     // --- CONTEXTUAL SUB-FILTER BAR (Tatap Parity) ---
 
+    // ==========================================
+    // Folder Favorit: buat / rename / hapus / pindah
+    // ==========================================
+    private void showFolderNameDialog(final MenatapDatabase.BookmarkFolder existing) {
+        final android.widget.EditText input = new android.widget.EditText(this);
+        input.setSingleLine(true);
+        input.setHint(R.string.folder_name_hint);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        input.setPadding(pad, pad / 2, pad, pad / 2);
+        if (existing != null) input.setText(existing.name);
+        new AlertDialog.Builder(this)
+                .setTitle(existing == null ? R.string.folder_new : R.string.folder_rename)
+                .setView(input)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    String name = input.getText() != null ? input.getText().toString().trim() : "";
+                    if (name.isEmpty()) {
+                        Toast.makeText(this, R.string.folder_name_empty, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    MenatapDatabase db = MenatapDatabase.getInstance(this);
+                    if (existing == null) {
+                        long id = db.createBookmarkFolder(name);
+                        if (id <= 0) {
+                            Toast.makeText(this, R.string.folder_name_exists, Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        selectedBookmarkFolderId = id;
+                    } else if (!db.renameBookmarkFolder(existing.id, name)) {
+                        Toast.makeText(this, R.string.folder_name_exists, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    currentPage = 1;
+                    updateSubFilterUI();
+                    loadCurrentFeed();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void showFolderActionsDialog(final MenatapDatabase.BookmarkFolder folder) {
+        String[] options = {
+                getString(R.string.folder_rename),
+                getString(R.string.folder_delete)
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(folder.name != null ? folder.name : getString(R.string.folder_default))
+                .setItems(options, (d, which) -> {
+                    if (which == 0) {
+                        showFolderNameDialog(folder);
+                    } else {
+                        confirmDeleteFolder(folder);
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void confirmDeleteFolder(final MenatapDatabase.BookmarkFolder folder) {
+        String name = folder.name != null ? folder.name : getString(R.string.folder_default);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.folder_delete_confirm_title)
+                .setMessage(getString(R.string.folder_delete_confirm_msg, name))
+                .setPositiveButton(R.string.folder_delete, (d, w) -> {
+                    MenatapDatabase.getInstance(this).deleteBookmarkFolder(folder.id);
+                    if (selectedBookmarkFolderId == folder.id) {
+                        selectedBookmarkFolderId = MenatapDatabase.DEFAULT_FOLDER_ID;
+                    }
+                    currentPage = 1;
+                    updateSubFilterUI();
+                    loadCurrentFeed();
+                    Toast.makeText(this, R.string.folder_delete_done, Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void showMoveToFolderDialog(final Anime anime) {
+        if (anime == null || anime.slug == null) return;
+        MenatapDatabase db = MenatapDatabase.getInstance(this);
+        long currentFolder = db.getBookmarkFolderId(anime.slug);
+        List<MenatapDatabase.BookmarkFolder> targets = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        for (MenatapDatabase.BookmarkFolder f : db.getBookmarkFolders()) {
+            if (f.id == currentFolder) continue;
+            targets.add(f);
+            names.add(f.name != null ? f.name : getString(R.string.folder_default));
+        }
+        if (targets.isEmpty()) {
+            Toast.makeText(this, R.string.folder_move_none, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.folder_move_title, anime.getDisplayTitle()))
+                .setItems(names.toArray(new String[0]), (d, which) -> {
+                    MenatapDatabase.BookmarkFolder target = targets.get(which);
+                    db.moveBookmarkToFolder(anime.slug, target.id);
+                    Toast.makeText(this, getString(R.string.folder_moved,
+                            target.name != null ? target.name : getString(R.string.folder_default)),
+                            Toast.LENGTH_SHORT).show();
+                    updateSubFilterUI();
+                    loadCurrentFeed();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
     private void updateSubFilterUI() {
         updateSubFilterUI(null);
     }
@@ -1694,6 +1808,47 @@ public class MainActivity extends AppCompatActivity {
                 });
                 layoutSubChips.addView(chip);
             }
+        } else if (currentTab == MainTab.FAVORIT) {
+            layoutContextualBar.setVisibility(View.VISIBLE);
+            scrollSubFilters.setVisibility(View.VISIBLE);
+            List<MenatapDatabase.BookmarkFolder> folders = MenatapDatabase.getInstance(this).getBookmarkFolders();
+            boolean stillExists = false;
+            for (MenatapDatabase.BookmarkFolder f : folders) {
+                if (f.id == selectedBookmarkFolderId) {
+                    stillExists = true;
+                    break;
+                }
+            }
+            if (!stillExists) selectedBookmarkFolderId = MenatapDatabase.DEFAULT_FOLDER_ID;
+            for (MenatapDatabase.BookmarkFolder folder : folders) {
+                final long fid = folder.id;
+                String label = (folder.name != null ? folder.name : getString(R.string.folder_default))
+                        + " (" + folder.count + ")";
+                TextView chip = createSubFilterChip(label, fid == selectedBookmarkFolderId);
+                chip.setTag(fid);
+                chip.setOnClickListener(v -> {
+                    HapticHelper.performClick(v);
+                    selectedBookmarkFolderId = fid;
+                    currentPage = 1;
+                    updateSubFilterUI(fid);
+                    loadCurrentFeed();
+                });
+                if (fid != MenatapDatabase.DEFAULT_FOLDER_ID) {
+                    chip.setOnLongClickListener(v -> {
+                        HapticHelper.performSelection(v);
+                        showFolderActionsDialog(folder);
+                        return true;
+                    });
+                }
+                layoutSubChips.addView(chip);
+            }
+            TextView chipNew = createSubFilterChip("+ " + getString(R.string.folder_new), false);
+            chipNew.setTag("new_folder");
+            chipNew.setOnClickListener(v -> {
+                HapticHelper.performClick(v);
+                showFolderNameDialog(null);
+            });
+            layoutSubChips.addView(chipNew);
         } else {
             scrollSubFilters.setVisibility(View.GONE);
         }
@@ -2515,9 +2670,22 @@ public class MainActivity extends AppCompatActivity {
             case FAVORIT:
                 FavoriteEpisodeUpdater.refreshIfStale(this, this::onFavoriteUpdatesRefreshed);
                 new Thread(() -> {
-                    List<Anime> bookmarks = MenatapDatabase.getInstance(this).getBookmarkList();
+                    MenatapDatabase fdb = MenatapDatabase.getInstance(this);
+                    long folderId = selectedBookmarkFolderId;
+                    if (!fdb.bookmarkFolderExists(folderId)) folderId = MenatapDatabase.DEFAULT_FOLDER_ID;
+                    List<Anime> bookmarks = fdb.getBookmarkListByFolder(folderId);
                     FeedCache.getInstance(this).hydrateAnimeList(bookmarks);
                     FavoriteEpisodeUpdater.applyNewFlags(this, bookmarks);
+                    String folderName = getString(R.string.folder_default);
+                    if (folderId != MenatapDatabase.DEFAULT_FOLDER_ID) {
+                        for (MenatapDatabase.BookmarkFolder bf : fdb.getBookmarkFolders()) {
+                            if (bf.id == folderId && bf.name != null) {
+                                folderName = bf.name;
+                                break;
+                            }
+                        }
+                    }
+                    final String finalFolderName = folderName;
                     int total = bookmarks.size();
                     int pageSize = 40;
                     int fromIndex = (currentPage - 1) * pageSize;
@@ -2530,7 +2698,7 @@ public class MainActivity extends AppCompatActivity {
                     mainHandler.post(() -> {
                         if (reqSeq != feedLoadSeq || currentTab != MainTab.FAVORIT) return;
                         layoutContextualBar.setVisibility(View.VISIBLE);
-                        tvContextualTitle.setText(getString(R.string.label_favorites_title, total));
+                        tvContextualTitle.setText(getString(R.string.label_favorites_folder_title, finalFolderName, total));
                         btnClearHistoryAll.setVisibility(View.GONE);
                         refreshFavoriteNewIndicator();
                     });

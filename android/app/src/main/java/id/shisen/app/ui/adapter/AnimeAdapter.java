@@ -41,6 +41,11 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         void onSeeAll(String moreActionTag);
     }
 
+    /** Long-press kartu katalog/musim (dipakai tab Favorit untuk pindah folder). */
+    public interface OnAnimeLongClickListener {
+        void onAnimeLongClick(Anime anime);
+    }
+
     public static class SwimlaneSection {
         public final String title;
         public final List<Anime> items;
@@ -63,6 +68,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
     /** Baris horizontal khusus di atas rak swimlane (mode Beranda Swimlane): Lanjut Tonton / Episode Baru. */
     private final List<Anime> swimlaneRows = new ArrayList<>();
     private OnSwimlaneMoreClickListener swimlaneMoreClickListener;
+    private OnAnimeLongClickListener animeLongClickListener;
 
     public AnimeAdapter(Context context) {
         this.context = context;
@@ -71,6 +77,10 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
 
     public void setOnSwimlaneMoreClickListener(OnSwimlaneMoreClickListener listener) {
         this.swimlaneMoreClickListener = listener;
+    }
+
+    public void setOnAnimeLongClickListener(OnAnimeLongClickListener listener) {
+        this.animeLongClickListener = listener;
     }
 
     /** Memperbarui mode tata letak aktif dan menyusun ulang rak swimlane bila aktif. */
@@ -304,9 +314,22 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         } else {
             int actualPos = (heroAnime != null) ? position - 1 : position;
             if (actualPos >= 0 && actualPos < items.size()) {
-                bindCard((AnimeViewHolder) holder, items.get(actualPos));
+                Anime item = items.get(actualPos);
+                bindCard((AnimeViewHolder) holder, item);
+                attachCardLongClick((AnimeViewHolder) holder, item);
             }
         }
+    }
+
+    private void attachCardLongClick(AnimeViewHolder holder, Anime anime) {
+        View.OnLongClickListener l = animeLongClickListener == null ? null : v -> {
+            if (anime == null) return false;
+            HapticHelper.performSelection(v);
+            animeLongClickListener.onAnimeLongClick(anime);
+            return true;
+        };
+        holder.itemView.setOnLongClickListener(l);
+        if (holder.cardAnime != null) holder.cardAnime.setOnLongClickListener(l);
     }
 
     private Anime resolvePinnedRowForPosition(int position) {

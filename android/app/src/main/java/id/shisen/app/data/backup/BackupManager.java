@@ -51,7 +51,7 @@ public final class BackupManager {
     public static final String FILE_PREFIX = "shisen-backup-";
     private static final String APP_TAG = "shisen";
 
-    private static final String[] TABLES = {"bookmarks", "history", "watched_eps", "watch_progress"};
+    private static final String[] TABLES = {"bookmarks", "bookmark_folders", "history", "watched_eps", "watch_progress"};
     // Nama file SharedPreferences (sengaja literal: konstanta aslinya private di kelas masing-masing)
     private static final String[] PREF_FILES = {
             "menatap_app_settings",

@@ -631,4 +631,19 @@
     <string name="widget_continue_desc">Widget Lanjut Tonton: 3 episode terakhir yang belum selesai</string>
     <string name="widget_ep_format">Episode %1$d</string>
     <string name="widget_progress_format">%1$d%% ditonton</string>
+    <!-- Folder Favorit -->
+    <string name="folder_default">Default</string>
+    <string name="folder_new">Folder baru</string>
+    <string name="folder_rename">Ganti nama</string>
+    <string name="folder_delete">Hapus folder</string>
+    <string name="folder_delete_confirm_title">Hapus folder?</string>
+    <string name="folder_delete_confirm_msg">Favorit di folder "%1$s" akan dipindahkan ke Default.</string>
+    <string name="folder_delete_done">Folder dihapus, favorit kembali ke Default</string>
+    <string name="folder_name_hint">Nama folder</string>
+    <string name="folder_name_empty">Nama folder tidak boleh kosong</string>
+    <string name="folder_name_exists">Nama folder sudah dipakai atau tidak valid</string>
+    <string name="folder_move_title">Pindahkan "%1$s" ke</string>
+    <string name="folder_move_none">Belum ada folder lain. Buat folder dulu lewat chip + Folder.</string>
+    <string name="folder_moved">Dipindahkan ke %1$s</string>
+    <string name="label_favorites_folder_title">Anime Favorit · %1$s (%2$d)</string>
 </resources>

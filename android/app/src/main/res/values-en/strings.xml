@@ -631,4 +631,19 @@
     <string name="widget_continue_desc">Continue Watching widget: your 3 most recent unfinished episodes</string>
     <string name="widget_ep_format">Episode %1$d</string>
     <string name="widget_progress_format">%1$d%% watched</string>
+    <!-- Favorite folders -->
+    <string name="folder_default">Default</string>
+    <string name="folder_new">New folder</string>
+    <string name="folder_rename">Rename</string>
+    <string name="folder_delete">Delete folder</string>
+    <string name="folder_delete_confirm_title">Delete folder?</string>
+    <string name="folder_delete_confirm_msg">Favorites in folder "%1$s" will be moved to Default.</string>
+    <string name="folder_delete_done">Folder deleted, favorites moved back to Default</string>
+    <string name="folder_name_hint">Folder name</string>
+    <string name="folder_name_empty">Folder name cannot be empty</string>
+    <string name="folder_name_exists">Folder name already used or invalid</string>
+    <string name="folder_move_title">Move "%1$s" to</string>
+    <string name="folder_move_none">No other folder yet. Create one with the + Folder chip.</string>
+    <string name="folder_moved">Moved to %1$s</string>
+    <string name="label_favorites_folder_title">Favorite Anime · %1$s (%2$d)</string>
 </resources>

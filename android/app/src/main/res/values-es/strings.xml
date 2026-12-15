@@ -631,4 +631,19 @@
     <string name="widget_continue_desc">Widget Seguir viendo: tus 3 episodios recientes sin terminar</string>
     <string name="widget_ep_format">Episodio %1$d</string>
     <string name="widget_progress_format">%1$d%% visto</string>
+    <!-- Carpetas de favoritos -->
+    <string name="folder_default">Default</string>
+    <string name="folder_new">Nueva carpeta</string>
+    <string name="folder_rename">Cambiar nombre</string>
+    <string name="folder_delete">Eliminar carpeta</string>
+    <string name="folder_delete_confirm_title">¿Eliminar carpeta?</string>
+    <string name="folder_delete_confirm_msg">Los favoritos de la carpeta "%1$s" se moverán a Default.</string>
+    <string name="folder_delete_done">Carpeta eliminada, favoritos de vuelta en Default</string>
+    <string name="folder_name_hint">Nombre de la carpeta</string>
+    <string name="folder_name_empty">El nombre no puede estar vacío</string>
+    <string name="folder_name_exists">Nombre ya usado o no válido</string>
+    <string name="folder_move_title">Mover "%1$s" a</string>
+    <string name="folder_move_none">Aún no hay otra carpeta. Créala con el chip + Carpeta.</string>
+    <string name="folder_moved">Movido a %1$s</string>
+    <string name="label_favorites_folder_title">Anime favorito · %1$s (%2$d)</string>
 </resources>

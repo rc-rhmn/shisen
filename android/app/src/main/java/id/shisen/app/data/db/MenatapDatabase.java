@@ -17,7 +17,7 @@ import id.shisen.app.data.model.Anime;
 public class MenatapDatabase extends SQLiteOpenHelper {
     private static final String TAG = "ShisenDatabase";
     private static final String DATABASE_NAME = "menatap.db";
-    private static final int DATABASE_VERSION = 5; // v5: latest_ep/latest_status untuk penanda episode baru
+    private static final int DATABASE_VERSION = 6; // v6: folder favorit (bookmark_folders + bookmarks.folder_id)
 
     private static volatile MenatapDatabase instance;
 
@@ -58,7 +58,14 @@ public class MenatapDatabase extends SQLiteOpenHelper {
                 "anilist_id INTEGER DEFAULT 0, " +   // BARU: ID AniList
                 "mal_id INTEGER DEFAULT 0, " +       // BARU: MAL ID
                 "latest_ep INTEGER DEFAULT 0, " +
-                "latest_status TEXT DEFAULT '')");
+                "latest_status TEXT DEFAULT '', " +
+                "folder_id INTEGER DEFAULT 0)");
+
+        // Folder Favorit: id 0 = folder Default (bookmarks.folder_id = 0)
+        db.execSQL("CREATE TABLE IF NOT EXISTS bookmark_folders (" +
+                "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                "name TEXT NOT NULL, " +
+                "created_at INTEGER)");
 
         db.execSQL("CREATE TABLE IF NOT EXISTS cache_kv (" +
                 "key TEXT PRIMARY KEY, " +
@@ -107,6 +114,7 @@ public class MenatapDatabase extends SQLiteOpenHelper {
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_watched_eps_slug ON watched_eps (slug)");
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_watch_progress_slug ON watch_progress (slug)");
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_downloads_slug ON downloads (slug)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_bookmarks_folder_id ON bookmarks (folder_id)");
     }
 
     @Override
@@ -158,6 +166,24 @@ public class MenatapDatabase extends SQLiteOpenHelper {
                 } catch (Exception e) {
                     android.util.Log.w(TAG, "Gagal menambahkan kolom latest_status: " + e.getMessage());
                 }
+            }
+            if (oldVersion < 6) {
+                try {
+                    db.execSQL("ALTER TABLE bookmarks ADD COLUMN folder_id INTEGER DEFAULT 0");
+                } catch (Exception e) {
+                    android.util.Log.w(TAG, "Gagal menambahkan kolom folder_id: " + e.getMessage());
+                }
+                try {
+                    db.execSQL("CREATE TABLE IF NOT EXISTS bookmark_folders (" +
+                            "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                            "name TEXT NOT NULL, " +
+                            "created_at INTEGER)");
+                } catch (Exception e) {
+                    android.util.Log.w(TAG, "Gagal membuat tabel bookmark_folders: " + e.getMessage());
+                }
+                try {
+                    db.execSQL("CREATE INDEX IF NOT EXISTS idx_bookmarks_folder_id ON bookmarks (folder_id)");
+                } catch (Exception ignored) {}
             }
             if (oldVersion < 4) {
                 try {
@@ -443,13 +469,16 @@ public class MenatapDatabase extends SQLiteOpenHelper {
         if (aid > 0) cv.put("anilist_id", aid);
         if (mid > 0) cv.put("mal_id", mid);
         int existingLatest = 0;
+        long existingFolder = 0L;
         String existingStatus = null;
-        try (Cursor lc = db.rawQuery("SELECT latest_ep, latest_status FROM bookmarks WHERE slug = ?", new String[]{anime.slug})) {
+        try (Cursor lc = db.rawQuery("SELECT latest_ep, latest_status, folder_id FROM bookmarks WHERE slug = ?", new String[]{anime.slug})) {
             if (lc != null && lc.moveToFirst()) {
                 existingLatest = lc.getInt(0);
                 existingStatus = lc.getString(1);
+                existingFolder = lc.isNull(2) ? 0L : lc.getLong(2);
             }
         } catch (Exception ignored) {}
+        cv.put("folder_id", existingFolder);
         cv.put("latest_ep", Math.max(existingLatest, Math.max(0, anime.airedEpisodesCount)));
         if (existingStatus != null && !existingStatus.isEmpty()) {
             cv.put("latest_status", existingStatus);
@@ -500,9 +529,20 @@ public class MenatapDatabase extends SQLiteOpenHelper {
     }
 
     public List<Anime> getBookmarkList() {
-        List<Anime> list = new ArrayList<>();
         SQLiteDatabase db = getReadableDatabase();
         Cursor c = db.rawQuery("SELECT slug, title, poster, score, format, eps_counter, anilist_id, mal_id, latest_ep, latest_status FROM bookmarks WHERE title IS NOT NULL AND title != '' ORDER BY created_at DESC", null);
+        return readBookmarks(c);
+    }
+
+    /** Daftar Favorit dalam satu folder (0 = folder Default). */
+    public List<Anime> getBookmarkListByFolder(long folderId) {
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor c = db.rawQuery("SELECT slug, title, poster, score, format, eps_counter, anilist_id, mal_id, latest_ep, latest_status FROM bookmarks WHERE title IS NOT NULL AND title != '' AND COALESCE(folder_id, 0) = ? ORDER BY created_at DESC", new String[]{String.valueOf(folderId)});
+        return readBookmarks(c);
+    }
+
+    private List<Anime> readBookmarks(Cursor c) {
+        List<Anime> list = new ArrayList<>();
         if (c != null) {
             while (c.moveToNext()) {
                 Anime a = new Anime();
@@ -526,6 +566,113 @@ public class MenatapDatabase extends SQLiteOpenHelper {
             c.close();
         }
         return list;
+    }
+
+    // --- Folder Favorit (id 0 = Default) ---
+
+    public static final long DEFAULT_FOLDER_ID = 0L;
+
+    public static class BookmarkFolder {
+        public final long id;
+        /** null untuk folder Default (label diambil dari string resource). */
+        public final String name;
+        public final int count;
+
+        public BookmarkFolder(long id, String name, int count) {
+            this.id = id;
+            this.name = name;
+            this.count = count;
+        }
+    }
+
+    /** Folder Default selalu pertama, lalu folder buatan user (urut dibuat). */
+    public List<BookmarkFolder> getBookmarkFolders() {
+        List<BookmarkFolder> out = new ArrayList<>();
+        SQLiteDatabase db = getReadableDatabase();
+        int defaultCount = 0;
+        try (Cursor c = db.rawQuery("SELECT COUNT(*) FROM bookmarks WHERE title IS NOT NULL AND title != '' AND COALESCE(folder_id, 0) = 0", null)) {
+            if (c != null && c.moveToFirst()) defaultCount = c.getInt(0);
+        } catch (Exception ignored) {}
+        out.add(new BookmarkFolder(DEFAULT_FOLDER_ID, null, defaultCount));
+        try (Cursor c = db.rawQuery("SELECT f.id, f.name, (SELECT COUNT(*) FROM bookmarks b WHERE b.title IS NOT NULL AND b.title != '' AND b.folder_id = f.id) FROM bookmark_folders f ORDER BY f.created_at ASC, f.id ASC", null)) {
+            if (c != null) {
+                while (c.moveToNext()) {
+                    out.add(new BookmarkFolder(c.getLong(0), c.getString(1), c.getInt(2)));
+                }
+            }
+        } catch (Exception ignored) {}
+        return out;
+    }
+
+    public boolean bookmarkFolderExists(long id) {
+        if (id <= 0) return true;
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT 1 FROM bookmark_folders WHERE id = ?", new String[]{String.valueOf(id)})) {
+            return c != null && c.moveToFirst();
+        }
+    }
+
+    /** Nama unik case-insensitive; return false bila sudah dipakai folder lain. */
+    public boolean bookmarkFolderNameExists(String rawName, long excludeId) {
+        String name = rawName != null ? rawName.trim() : "";
+        if (name.isEmpty()) return false;
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT 1 FROM bookmark_folders WHERE LOWER(name) = LOWER(?) AND id != ?",
+                new String[]{name, String.valueOf(excludeId)})) {
+            return c != null && c.moveToFirst();
+        }
+    }
+
+    /** Buat folder baru; return id, atau -1 bila nama kosong/terlalu panjang/duplikat. */
+    public long createBookmarkFolder(String rawName) {
+        String name = rawName != null ? rawName.trim() : "";
+        if (name.isEmpty() || name.length() > 40) return -1L;
+        if (bookmarkFolderNameExists(name, -1L)) return -1L;
+        ContentValues cv = new ContentValues();
+        cv.put("name", name);
+        cv.put("created_at", System.currentTimeMillis());
+        return getWritableDatabase().insert("bookmark_folders", null, cv);
+    }
+
+    public boolean renameBookmarkFolder(long id, String rawName) {
+        String name = rawName != null ? rawName.trim() : "";
+        if (id <= 0 || name.isEmpty() || name.length() > 40) return false;
+        if (bookmarkFolderNameExists(name, id)) return false;
+        ContentValues cv = new ContentValues();
+        cv.put("name", name);
+        return getWritableDatabase().update("bookmark_folders", cv, "id = ?", new String[]{String.valueOf(id)}) > 0;
+    }
+
+    /** Hapus folder; favorit di dalamnya dikembalikan ke Default (tidak ikut terhapus). */
+    public void deleteBookmarkFolder(long id) {
+        if (id <= 0) return;
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            ContentValues cv = new ContentValues();
+            cv.put("folder_id", 0);
+            db.update("bookmarks", cv, "folder_id = ?", new String[]{String.valueOf(id)});
+            db.delete("bookmark_folders", "id = ?", new String[]{String.valueOf(id)});
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    public void moveBookmarkToFolder(String slug, long folderId) {
+        if (slug == null || slug.isEmpty()) return;
+        long target = folderId > 0 && bookmarkFolderExists(folderId) ? folderId : 0L;
+        ContentValues cv = new ContentValues();
+        cv.put("folder_id", target);
+        getWritableDatabase().update("bookmarks", cv, "slug = ?", new String[]{slug});
+    }
+
+    public long getBookmarkFolderId(String slug) {
+        if (slug == null || slug.isEmpty()) return 0L;
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT COALESCE(folder_id, 0) FROM bookmarks WHERE slug = ?", new String[]{slug})) {
+            if (c != null && c.moveToFirst()) return c.getLong(0);
+        } catch (Exception ignored) {}
+        return 0L;
     }
 
     // --- Key-Value Cache with TTL ---
