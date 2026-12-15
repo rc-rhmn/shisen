@@ -535,6 +535,8 @@ public class MainActivity extends AppCompatActivity {
             refreshContinueLane();
         }
         refreshFavoriteNewIndicator();
+        // Sinkronkan widget home screen "Lanjut Tonton" dengan riwayat terbaru
+        id.shisen.app.ui.widget.ContinueWatchingWidgetProvider.requestUpdate(this);
         FavoriteEpisodeUpdater.refreshIfStale(this, this::onFavoriteUpdatesRefreshed);
         if (id.shisen.app.ui.player.PlayerKeys.isTv() && getCurrentFocus() == null && rvGrid != null) {
             rvGrid.post(() -> {

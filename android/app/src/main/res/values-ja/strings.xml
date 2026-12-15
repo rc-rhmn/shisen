@@ -625,4 +625,10 @@
     <string name="backup_restore_failed">バックアップの復元に失敗しました: %1$s</string>
     <string name="backup_restore_invalid">有効な Shisen バックアップファイルではありません</string>
     <string name="backup_no_picker">バックアップファイルを選択するファイルマネージャーがありません</string>
+    <!-- Widget 続きを見る -->
+    <string name="widget_continue_title">続きを見る</string>
+    <string name="widget_continue_empty">視聴履歴はまだありません</string>
+    <string name="widget_continue_desc">続きを見るウィジェット：直近の未完了エピソード3件</string>
+    <string name="widget_ep_format">第%1$d話</string>
+    <string name="widget_progress_format">%1$d%% 視聴済み</string>
 </resources>

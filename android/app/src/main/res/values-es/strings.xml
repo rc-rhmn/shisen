@@ -625,4 +625,10 @@
     <string name="backup_restore_failed">No se pudo restaurar la copia de seguridad: %1$s</string>
     <string name="backup_restore_invalid">No es un archivo de copia de seguridad válido de Shisen</string>
     <string name="backup_no_picker">No hay un administrador de archivos para elegir el archivo</string>
+    <!-- Widget Seguir viendo -->
+    <string name="widget_continue_title">SEGUIR VIENDO</string>
+    <string name="widget_continue_empty">Aún no hay historial de visualización</string>
+    <string name="widget_continue_desc">Widget Seguir viendo: tus 3 episodios recientes sin terminar</string>
+    <string name="widget_ep_format">Episodio %1$d</string>
+    <string name="widget_progress_format">%1$d%% visto</string>
 </resources>

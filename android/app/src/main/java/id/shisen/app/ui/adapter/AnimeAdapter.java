@@ -261,7 +261,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             View view = LayoutInflater.from(context).inflate(R.layout.item_continue_row, parent, false);
             return new ContinueRowViewHolder(view, context);
         } else if (viewType == VIEW_TYPE_EPISODE_ROW) {
-            View view = LayoutInflater.from(context).inflate(R.layout.item_continue_row, parent, false);
+            View view = LayoutInflater.from(context).inflate(R.layout.item_episode_row, parent, false);
             return new EpisodeRowViewHolder(view, context);
         } else if (viewType == VIEW_TYPE_HEADER) {
             View view = LayoutInflater.from(context).inflate(R.layout.item_lane_header, parent, false);
@@ -327,8 +327,33 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
 
     private void bindEpisodeRow(EpisodeRowViewHolder holder, Anime row) {
         if (row == null) return;
-        if (holder.header != null) {
-            bindHeader(holder.header, Anime.createHeader(row.headerTitle, row.headerSubtitle));
+        int accent = id.shisen.app.util.AnimeThemeManager.getPrimaryAccentColor(context);
+        int border = id.shisen.app.util.AnimeThemeManager.getBorderColor(context);
+        if (holder.viewIndicator != null) {
+            holder.viewIndicator.setBackgroundColor(accent);
+        }
+        if (holder.tvTitle != null) {
+            holder.tvTitle.setTextColor(accent);
+            holder.tvTitle.setText(row.headerTitle != null ? row.headerTitle : "");
+        }
+        if (holder.tvSubtitle != null) {
+            if (row.headerSubtitle != null && !row.headerSubtitle.isEmpty()) {
+                holder.tvSubtitle.setText(row.headerSubtitle);
+                holder.tvSubtitle.setVisibility(View.VISIBLE);
+            } else {
+                holder.tvSubtitle.setVisibility(View.GONE);
+            }
+        }
+        if (holder.divider != null) {
+            if (id.shisen.app.util.AnimeThemeManager.isMobileSaoEnabled()) {
+                holder.divider.setVisibility(View.GONE);
+            } else {
+                holder.divider.setVisibility(View.VISIBLE);
+                holder.divider.setBackground(new android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                        new int[]{id.shisen.app.util.AnimeThemeManager.withAlpha(accent, 0x80),
+                                id.shisen.app.util.AnimeThemeManager.withAlpha(border, 0x66), 0x00000000}));
+            }
         }
         holder.adapter.setDataIfChanged(row.rowItems);
     }
@@ -928,15 +953,20 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
 
     /** Baris horizontal "Episode Baru": header + poster (bukan kartu riwayat). */
     public static class EpisodeRowViewHolder extends RecyclerView.ViewHolder {
-        final HeaderViewHolder header;
+        final View viewIndicator;
+        final TextView tvTitle;
+        final TextView tvSubtitle;
+        final View divider;
         final RecyclerView rvRow;
         final PosterHorizontalAdapter adapter;
 
         public EpisodeRowViewHolder(@NonNull View itemView, Context context) {
             super(itemView);
-            View headerView = itemView.findViewById(R.id.continue_row_header);
-            header = headerView != null ? new HeaderViewHolder(headerView) : null;
-            rvRow = itemView.findViewById(R.id.rv_continue_row);
+            viewIndicator = itemView.findViewById(R.id.episode_row_indicator);
+            tvTitle = itemView.findViewById(R.id.episode_row_title);
+            tvSubtitle = itemView.findViewById(R.id.episode_row_subtitle);
+            divider = itemView.findViewById(R.id.episode_row_divider);
+            rvRow = itemView.findViewById(R.id.rv_episode_row);
             rvRow.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(
                     context, androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL, false));
             rvRow.setNestedScrollingEnabled(false);

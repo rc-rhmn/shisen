@@ -625,4 +625,10 @@
     <string name="backup_restore_failed">Failed to restore backup: %1$s</string>
     <string name="backup_restore_invalid">Not a valid Shisen backup file</string>
     <string name="backup_no_picker">No File Manager available to pick the backup file</string>
+    <!-- Widget Continue Watching -->
+    <string name="widget_continue_title">CONTINUE WATCHING</string>
+    <string name="widget_continue_empty">No watch history yet</string>
+    <string name="widget_continue_desc">Continue Watching widget: your 3 most recent unfinished episodes</string>
+    <string name="widget_ep_format">Episode %1$d</string>
+    <string name="widget_progress_format">%1$d%% watched</string>
 </resources>

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Baris horizontal "Episode Baru" di home: judul penuh satu baris, subjudul di bawahnya -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingBottom="14dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="18dp"
+        android:paddingHorizontal="4dp">
+
+        <View
+            android:id="@+id/episode_row_indicator"
+            android:layout_width="3.5dp"
+            android:layout_height="16dp"
+            android:layout_marginEnd="8dp"
+            android:background="@color/accent_glacial" />
+
+        <TextView
+            android:id="@+id/episode_row_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-bold"
+            android:letterSpacing="0.04"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text=""
+            android:textColor="@color/accent_glacial"
+            android:textSize="12.5sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/episode_row_subtitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:layout_marginStart="15.5dp"
+        android:layout_marginEnd="4dp"
+        android:fontFamily="monospace"
+        android:text=""
+        android:textColor="@color/text_frost_subtle"
+        android:textSize="10.5sp" />
+
+    <View
+        android:id="@+id/episode_row_divider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginHorizontal="4dp"
+        android:background="#243859" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rv_episode_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipToPadding="false"
+        android:overScrollMode="never"
+        android:paddingTop="2dp"
+        android:paddingBottom="6dp"
+        android:scrollbars="none" />
+</LinearLayout>
