@@ -285,6 +285,7 @@ public class AppUpdateManager {
         TextView tvTitle = dialog.findViewById(R.id.tv_update_title);
         TextView tvVersionBadge = dialog.findViewById(R.id.tv_update_version_badge);
         TextView tvNotes = dialog.findViewById(R.id.tv_update_notes);
+        androidx.core.widget.NestedScrollView scrollNotes = dialog.findViewById(R.id.scroll_update_notes);
         ImageButton btnClose = dialog.findViewById(R.id.btn_close_update_dialog);
         MaterialButton btnLater = dialog.findViewById(R.id.btn_update_later);
         MaterialButton btnNow = dialog.findViewById(R.id.btn_update_now);
@@ -341,6 +342,42 @@ public class AppUpdateManager {
         }
 
         dialog.show();
+
+        // Batasi tinggi area catatan rilis (NestedScrollView tidak mendukung android:maxHeight).
+        // Tanpa clamp, deskripsi panjang mendorong tombol Nanti/Perbarui keluar layar.
+        if (scrollNotes != null && tvNotes != null) {
+            final float density = activity.getResources().getDisplayMetrics().density;
+            final int maxContentPx = Math.round(220f * density);
+            final int verticalPadPx = Math.round(24f * density);
+            final Runnable applyClamp = new Runnable() {
+                @Override
+                public void run() {
+                    int contentH = tvNotes.getHeight();
+                    if (contentH <= 0) return;
+                    int desiredH = Math.min(contentH + verticalPadPx, maxContentPx + verticalPadPx);
+                    android.view.ViewGroup.LayoutParams lp = scrollNotes.getLayoutParams();
+                    if (lp != null && lp.height != desiredH) {
+                        lp.height = desiredH;
+                        scrollNotes.setLayoutParams(lp);
+                    }
+                }
+            };
+            if (tvNotes.getHeight() > 0) {
+                applyClamp.run();
+            } else {
+                tvNotes.getViewTreeObserver().addOnGlobalLayoutListener(
+                        new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                            @Override
+                            public void onGlobalLayout() {
+                                if (tvNotes.getHeight() <= 0) return;
+                                if (tvNotes.getViewTreeObserver().isAlive()) {
+                                    tvNotes.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                                }
+                                applyClamp.run();
+                            }
+                        });
+            }
+        }
     }
 
     private void startStreamingDownload(Activity activity, String latestVer, String downloadUrl,

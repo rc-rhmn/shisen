@@ -79,9 +79,9 @@
 
     <!-- Scrollable Release Notes Container -->
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/scroll_update_notes"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:maxHeight="220dp"
         android:background="@color/frost_elevated"
         android:padding="12dp"
         android:overScrollMode="never"
