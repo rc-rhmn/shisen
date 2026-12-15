@@ -537,7 +537,7 @@ public class MenatapDatabase extends SQLiteOpenHelper {
     /** Daftar Favorit dalam satu folder (0 = folder Default). */
     public List<Anime> getBookmarkListByFolder(long folderId) {
         SQLiteDatabase db = getReadableDatabase();
-        Cursor c = db.rawQuery("SELECT slug, title, poster, score, format, eps_counter, anilist_id, mal_id, latest_ep, latest_status FROM bookmarks WHERE title IS NOT NULL AND title != '' AND COALESCE(folder_id, 0) = ? ORDER BY created_at DESC", new String[]{String.valueOf(folderId)});
+        Cursor c = db.rawQuery("SELECT slug, title, poster, score, format, eps_counter, anilist_id, mal_id, latest_ep, latest_status FROM bookmarks WHERE title IS NOT NULL AND title != '' AND COALESCE(folder_id, 0) = CAST(? AS INTEGER) ORDER BY created_at DESC", new String[]{String.valueOf(folderId)});
         return readBookmarks(c);
     }
 
