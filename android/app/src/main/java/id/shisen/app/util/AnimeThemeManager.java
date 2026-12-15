@@ -35,12 +35,14 @@ public class AnimeThemeManager {
     public static final String THEME_NEON_BLUE = "neon_blue";
     public static final String THEME_AINCRAD = "aincrad";
     public static final String THEME_CLASSIC = "classic";
-    public static final String THEME_TENSURA = "tensura";
+    public static final String THEME_TENSURA = "tensura"; // legacy, dimigrasi ke neon_blue
     public static final String THEME_LIQUID_GLASS = "liquid_glass";
+    public static final String THEME_OLED_BW = "oled_bw";
 
     private static volatile boolean tensuraActiveCache = false;
     private static volatile boolean liquidGlassActiveCache = false;
     private static volatile boolean classicActiveCache = false;
+    private static volatile boolean oledActiveCache = false;
     private static volatile String cachedThemeKey = null;
     private static volatile int themeVersion = 1;
 
@@ -51,11 +53,18 @@ public class AnimeThemeManager {
     /** Aktifkan estetika SAO S1 (Aincrad Night-Clean) khusus Shisen Mobile untuk tema SAO (Biru Neon & Aincrad). */
     public static boolean isMobileSaoEnabled() {
         return !id.shisen.app.ui.player.PlayerKeys.isTv()
-                && !tensuraActiveCache && !liquidGlassActiveCache && !classicActiveCache;
+                && !tensuraActiveCache && !liquidGlassActiveCache && !classicActiveCache && !oledActiveCache;
     }
 
     public static boolean isTensuraTheme() {
         return tensuraActiveCache;
+    }
+
+    public static boolean isOledTheme(Context context) {
+        if (context != null) {
+            return THEME_OLED_BW.equals(getTheme(context));
+        }
+        return oledActiveCache;
     }
 
     public static boolean isTensuraTheme(Context context) {
@@ -89,7 +98,7 @@ public class AnimeThemeManager {
 
     private static String normalizeThemeKey(String raw) {
         if (THEME_AINCRAD.equals(raw) || THEME_CLASSIC.equals(raw)
-                || THEME_TENSURA.equals(raw) || THEME_LIQUID_GLASS.equals(raw)) {
+                || THEME_LIQUID_GLASS.equals(raw) || THEME_OLED_BW.equals(raw)) {
             return raw;
         }
         // Migrasi otomatis tema lama yang dihapus ("shinkai", "cyber", "sakura", "ghibli") ke Biru Neon (Default)
@@ -106,6 +115,7 @@ public class AnimeThemeManager {
         tensuraActiveCache = THEME_TENSURA.equals(theme);
         liquidGlassActiveCache = THEME_LIQUID_GLASS.equals(theme);
         classicActiveCache = THEME_CLASSIC.equals(theme);
+        oledActiveCache = THEME_OLED_BW.equals(theme);
         return theme;
     }
 
@@ -117,6 +127,7 @@ public class AnimeThemeManager {
         tensuraActiveCache = THEME_TENSURA.equals(normalized);
         liquidGlassActiveCache = THEME_LIQUID_GLASS.equals(normalized);
         classicActiveCache = THEME_CLASSIC.equals(normalized);
+        oledActiveCache = THEME_OLED_BW.equals(normalized);
         if (changed) {
             themeVersion++;
         }
@@ -130,6 +141,7 @@ public class AnimeThemeManager {
         tensuraActiveCache = false;
         liquidGlassActiveCache = false;
         classicActiveCache = false;
+        oledActiveCache = false;
         themeVersion++;
         if (context != null) getTheme(context);
     }
@@ -147,10 +159,17 @@ public class AnimeThemeManager {
             case THEME_AINCRAD:
                 return R.drawable.bg_anime_canvas_shinkai;
             case THEME_LIQUID_GLASS:
+                return R.drawable.bg_anime_canvas_cyber;
+            case THEME_OLED_BW:
+                return R.drawable.bg_oled_canvas;
             case THEME_NEON_BLUE:
             default:
                 return R.drawable.bg_anime_canvas_cyber;
         }
+    }
+
+    public static int getOledCanvasBackgroundResId() {
+        return R.drawable.bg_oled_canvas;
     }
 
     public static int getPrimaryAccentColor(Context context) {
@@ -159,6 +178,7 @@ public class AnimeThemeManager {
 
     public static int getPrimaryAccentColorForTheme(String theme) {
         String normalized = normalizeThemeKey(theme);
+        if (THEME_OLED_BW.equals(normalized)) return 0xFFFFFFFF;
         switch (normalized) {
             case THEME_AINCRAD:
                 return 0xFFF59E0B;
@@ -173,13 +193,13 @@ public class AnimeThemeManager {
                 return 0xFF00F0FF;
         }
     }
-
     public static int getSecondaryAccentColor(Context context) {
         return getSecondaryAccentColorForTheme(getTheme(context));
     }
 
     public static int getSecondaryAccentColorForTheme(String theme) {
         String normalized = normalizeThemeKey(theme);
+        if (THEME_OLED_BW.equals(normalized)) return 0xFF9CA3AF;
         switch (normalized) {
             case THEME_AINCRAD:
                 return 0xFFFBBF24;
@@ -202,6 +222,7 @@ public class AnimeThemeManager {
     public static int getSurfaceColorForTheme(String theme) {
         if (isMobileSaoEnabled()) return getSaoSurfaceColor();
         String normalized = normalizeThemeKey(theme);
+        if (THEME_OLED_BW.equals(normalized)) return 0xFF000000;
         switch (normalized) {
             case THEME_AINCRAD:
                 return 0xFF191C22;
@@ -224,6 +245,7 @@ public class AnimeThemeManager {
     public static int getBorderColorForTheme(String theme) {
         if (isMobileSaoEnabled()) return getSaoHairlineColor();
         String normalized = normalizeThemeKey(theme);
+        if (THEME_OLED_BW.equals(normalized)) return 0xFF262626;
         switch (normalized) {
             case THEME_AINCRAD:
                 return 0xFF2E3440;
@@ -251,6 +273,7 @@ public class AnimeThemeManager {
     public static int getVoidColorForTheme(String theme) {
         if (isMobileSaoEnabled()) return getSaoVoidColor();
         String normalized = normalizeThemeKey(theme);
+        if (THEME_OLED_BW.equals(normalized)) return 0xFF000000;
         switch (normalized) {
             case THEME_AINCRAD:
                 return 0xFF111317;
@@ -1801,6 +1824,7 @@ public class AnimeThemeManager {
         if (isMobileSaoEnabled()) {
             return getSaoVoidColor();
         }
+        if (THEME_OLED_BW.equals(normalizeThemeKey(theme))) return 0xFF000000;
         if (context == null) return Color.parseColor("#0A0D18");
         String normalized = normalizeThemeKey(theme);
         switch (normalized) {

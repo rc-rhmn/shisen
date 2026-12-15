@@ -22,6 +22,22 @@ public class AppSettings {
     public static final String KEY_DOWNLOAD_WIFI_ONLY = "pref_download_wifi_only";
     public static final String KEY_UI_LAYOUT_MODE = "pref_ui_layout_mode";
     public static final String KEY_SCHEDULE_SORT_RATING = "pref_schedule_sort_rating";
+    public static final String KEY_ADULT_CONTENT = "pref_adult_content_enabled";
+
+    public static boolean isAdultContentEnabled(Context context) {
+        SharedPreferences sp = getPrefs(context);
+        return sp != null && sp.getBoolean(KEY_ADULT_CONTENT, false);
+    }
+
+    public static void setAdultContentEnabled(Context context, boolean enabled) {
+        SharedPreferences sp = getPrefs(context);
+        if (sp != null) sp.edit().putBoolean(KEY_ADULT_CONTENT, enabled).apply();
+    }
+
+    /** Safe Mode efektif: preferensi Safe Mode aktif dan mode konten dewasa tidak diaktifkan. */
+    public static boolean isEffectiveSafeMode(Context context) {
+        return isSafeMode(context) && !isAdultContentEnabled(context);
+    }
 
     public static final String LAYOUT_ORIGINAL = "original";
     public static final String LAYOUT_EDITORIAL = "editorial";
@@ -91,7 +107,7 @@ public class AppSettings {
     }
 
     public static boolean isSafeQuery(Context context, String query) {
-        return isSafeQuery(query, isSafeMode(context));
+        return isSafeQuery(query, isEffectiveSafeMode(context));
     }
 
     public static boolean isSafeQuery(String query, boolean safeMode) {
@@ -109,7 +125,7 @@ public class AppSettings {
     }
 
     public static boolean isSafeAnime(Context context, Anime anime) {
-        return isSafeAnime(anime, isSafeMode(context));
+        return isSafeAnime(anime, isEffectiveSafeMode(context));
     }
 
     public static boolean isSafeAnime(Anime anime, boolean safeMode) {
@@ -156,7 +172,7 @@ public class AppSettings {
     }
 
     public static List<Anime> filterSafe(Context context, List<Anime> list) {
-        return filterSafe(list, isSafeMode(context));
+        return filterSafe(list, isEffectiveSafeMode(context));
     }
 
     public static List<Anime> filterSafe(List<Anime> list, boolean safeMode) {

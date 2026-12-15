@@ -44,6 +44,16 @@ public class AniListClient {
     }
 
     private static volatile boolean safeModeEnabled = true;
+    private static volatile boolean adultContentEnabled = false;
+
+    public static void setAdultContentEnabled(boolean enabled) {
+        adultContentEnabled = enabled;
+    }
+
+    private static String stripHentaiClause(String query) {
+        if (query == null) return null;
+        return query.replace(", genre_not_in: [\"Hentai\"]", "");
+    }
 
     public static void setSafeModeEnabled(boolean enabled) {
         safeModeEnabled = enabled;
@@ -1365,6 +1375,7 @@ public class AniListClient {
 
     private static void executePagedQuery(String query, int page, int perPage, PagedCallback<List<Anime>> callback) {
         try {
+            if (adultContentEnabled) query = stripHentaiClause(query);
             JSONObject variables = new JSONObject();
             variables.put("page", page);
             variables.put("perPage", perPage);

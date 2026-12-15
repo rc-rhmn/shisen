@@ -648,4 +648,14 @@
     <string name="label_favorites_folder_title">Anime favorito · %1$s (%2$d)</string>
     <string name="lane_header_ongoing">ANIME EN EMISIÓN</string>
     <string name="lane_header_ongoing_sub">En emisión esta temporada</string>
+    <!-- Tema OLED y modo 18+ -->
+    <string name="settings_theme_oled_bw_title">OLED Blanco y Negro</string>
+    <string name="settings_theme_oled_bw_desc">Negro puro con acentos blancos</string>
+    <string name="settings_adult_title">Modo 18+ (todos los géneros)</string>
+    <string name="settings_adult_desc">Muestra y busca todos los géneros, incluido Hentai. Desactivado por defecto.</string>
+    <string name="settings_adult_confirm_title">¿Activar el modo 18+?</string>
+    <string name="settings_adult_confirm_msg">Contenido para adultos (Hentai) y géneros restringidos aparecerán en búsqueda, catálogo y géneros. Asegúrate de ser mayor de edad.</string>
+    <string name="settings_adult_confirm_ok">Sí, activar</string>
+    <string name="settings_toast_adult_on">Modo 18+ activado</string>
+    <string name="settings_toast_adult_off">Modo 18+ desactivado</string>
 </resources>

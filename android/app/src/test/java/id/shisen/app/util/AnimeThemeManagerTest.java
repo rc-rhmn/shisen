@@ -25,10 +25,13 @@ public class AnimeThemeManagerTest {
                 AnimeThemeManager.getCanvasBackgroundResIdForTheme(AnimeThemeManager.THEME_AINCRAD));
         assertEquals(R.drawable.bg_anime_canvas_shinkai,
                 AnimeThemeManager.getCanvasBackgroundResIdForTheme(AnimeThemeManager.THEME_CLASSIC));
-        assertEquals(R.drawable.bg_tensura_canvas,
+        // Tema Tensura dihapus -> dimigrasi otomatis ke Biru Neon (Default)
+        assertEquals(R.drawable.bg_anime_canvas_cyber,
                 AnimeThemeManager.getCanvasBackgroundResIdForTheme(AnimeThemeManager.THEME_TENSURA));
         assertEquals(R.drawable.bg_anime_canvas_cyber,
                 AnimeThemeManager.getCanvasBackgroundResIdForTheme(AnimeThemeManager.THEME_LIQUID_GLASS));
+        assertEquals(R.drawable.bg_oled_canvas,
+                AnimeThemeManager.getCanvasBackgroundResIdForTheme(AnimeThemeManager.THEME_OLED_BW));
         // Migrasi otomatis tema lama & fallback null/unknown ke Biru Neon (Default)
         assertEquals(R.drawable.bg_anime_canvas_cyber,
                 AnimeThemeManager.getCanvasBackgroundResIdForTheme("shinkai"));
@@ -52,7 +55,8 @@ public class AnimeThemeManagerTest {
         assertEquals(0xFF00F0FF, AnimeThemeManager.getPrimaryAccentColorForTheme(AnimeThemeManager.THEME_NEON_BLUE));
         assertEquals(0xFFF59E0B, AnimeThemeManager.getPrimaryAccentColorForTheme(AnimeThemeManager.THEME_AINCRAD));
         assertEquals(0xFF38BDF8, AnimeThemeManager.getPrimaryAccentColorForTheme(AnimeThemeManager.THEME_CLASSIC));
-        assertEquals(0xFF4DC3FF, AnimeThemeManager.getPrimaryAccentColorForTheme(AnimeThemeManager.THEME_TENSURA));
+        assertEquals(0xFF00F0FF, AnimeThemeManager.getPrimaryAccentColorForTheme(AnimeThemeManager.THEME_TENSURA));
+        assertEquals(0xFFFFFFFF, AnimeThemeManager.getPrimaryAccentColorForTheme(AnimeThemeManager.THEME_OLED_BW));
         assertEquals(0xFF67E8F9, AnimeThemeManager.getPrimaryAccentColorForTheme(AnimeThemeManager.THEME_LIQUID_GLASS));
         assertEquals(0xFF00F0FF, AnimeThemeManager.getPrimaryAccentColorForTheme("shinkai"));
         assertEquals(0xFF00F0FF, AnimeThemeManager.getPrimaryAccentColorForTheme(null));
@@ -71,17 +75,20 @@ public class AnimeThemeManagerTest {
         } else {
             assertEquals(0xFF0E1424, AnimeThemeManager.getSurfaceColorForTheme(AnimeThemeManager.THEME_NEON_BLUE));
             assertEquals(0xFF10162A, AnimeThemeManager.getSurfaceColorForTheme(AnimeThemeManager.THEME_CLASSIC));
-            assertEquals(0xC40A1B38, AnimeThemeManager.getSurfaceColorForTheme(AnimeThemeManager.THEME_TENSURA));
+            assertEquals(0xFF0E1424, AnimeThemeManager.getSurfaceColorForTheme(AnimeThemeManager.THEME_TENSURA));
+            assertEquals(0xFF000000, AnimeThemeManager.getSurfaceColorForTheme(AnimeThemeManager.THEME_OLED_BW));
             assertEquals(0x6B121E33, AnimeThemeManager.getSurfaceColorForTheme(AnimeThemeManager.THEME_LIQUID_GLASS));
 
             assertEquals(0xFF1E2C4A, AnimeThemeManager.getBorderColorForTheme(AnimeThemeManager.THEME_NEON_BLUE));
             assertEquals(0xFF233252, AnimeThemeManager.getBorderColorForTheme(AnimeThemeManager.THEME_CLASSIC));
-            assertEquals(0x6638BDF8, AnimeThemeManager.getBorderColorForTheme(AnimeThemeManager.THEME_TENSURA));
+            assertEquals(0xFF1E2C4A, AnimeThemeManager.getBorderColorForTheme(AnimeThemeManager.THEME_TENSURA));
+            assertEquals(0xFF262626, AnimeThemeManager.getBorderColorForTheme(AnimeThemeManager.THEME_OLED_BW));
             assertEquals(0x59FFFFFF, AnimeThemeManager.getBorderColorForTheme(AnimeThemeManager.THEME_LIQUID_GLASS));
 
             assertEquals(0xFF060810, AnimeThemeManager.getVoidColorForTheme(AnimeThemeManager.THEME_NEON_BLUE));
             assertEquals(0xFF0A0D18, AnimeThemeManager.getVoidColorForTheme(AnimeThemeManager.THEME_CLASSIC));
-            assertEquals(0xFF050E22, AnimeThemeManager.getVoidColorForTheme(AnimeThemeManager.THEME_TENSURA));
+            assertEquals(0xFF060810, AnimeThemeManager.getVoidColorForTheme(AnimeThemeManager.THEME_TENSURA));
+            assertEquals(0xFF000000, AnimeThemeManager.getVoidColorForTheme(AnimeThemeManager.THEME_OLED_BW));
             assertEquals(0xFF060B14, AnimeThemeManager.getVoidColorForTheme(AnimeThemeManager.THEME_LIQUID_GLASS));
         }
     }

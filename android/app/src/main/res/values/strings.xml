@@ -648,4 +648,14 @@
     <string name="label_favorites_folder_title">Anime Favorit · %1$s (%2$d)</string>
     <string name="lane_header_ongoing">ONGOING ANIME</string>
     <string name="lane_header_ongoing_sub">Sedang tayang musim ini</string>
+    <!-- Tema OLED & Mode 18+ -->
+    <string name="settings_theme_oled_bw_title">OLED Black &amp; White</string>
+    <string name="settings_theme_oled_bw_desc">Hitam pekat dengan aksen putih bersih</string>
+    <string name="settings_adult_title">Mode 18+ (semua genre)</string>
+    <string name="settings_adult_desc">Tampilkan dan cari semua genre, termasuk Hentai. Default nonaktif.</string>
+    <string name="settings_adult_confirm_title">Aktifkan Mode 18+?</string>
+    <string name="settings_adult_confirm_msg">Konten dewasa (Hentai) dan genre terbatas akan muncul di pencarian, katalog, dan genre. Pastikan kamu sudah cukup umur.</string>
+    <string name="settings_adult_confirm_ok">Yakin, aktifkan</string>
+    <string name="settings_toast_adult_on">Mode 18+ aktif</string>
+    <string name="settings_toast_adult_off">Mode 18+ nonaktif</string>
 </resources>

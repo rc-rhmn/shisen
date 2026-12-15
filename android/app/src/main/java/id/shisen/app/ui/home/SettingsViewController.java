@@ -69,6 +69,8 @@ public class SettingsViewController {
 
     // Section 3: Keamanan & Haptic
     private SwitchMaterial switchSafeMode;
+    private SwitchMaterial switchAdultContent;
+    private boolean updatingAdultSwitch = false;
     private View containerHaptic;
     private SwitchMaterial switchHaptic;
 
@@ -134,6 +136,7 @@ public class SettingsViewController {
 
         // Safety & Haptic
         switchSafeMode = root.findViewById(R.id.switch_safe_mode);
+        switchAdultContent = root.findViewById(R.id.switch_adult_content);
         containerHaptic = root.findViewById(R.id.container_setting_haptic);
         switchHaptic = root.findViewById(R.id.switch_haptic);
 
@@ -213,24 +216,24 @@ public class SettingsViewController {
                 AnimeThemeManager.THEME_NEON_BLUE,
                 AnimeThemeManager.THEME_AINCRAD,
                 AnimeThemeManager.THEME_CLASSIC,
-                AnimeThemeManager.THEME_TENSURA,
+                AnimeThemeManager.THEME_OLED_BW,
                 AnimeThemeManager.THEME_LIQUID_GLASS
         };
         final int[] themeTitles = {
                 R.string.settings_theme_neon_blue_title,
                 R.string.settings_theme_aincrad_title,
                 R.string.settings_theme_classic_title,
-                R.string.settings_theme_tensura_title,
+                R.string.settings_theme_oled_bw_title,
                 R.string.settings_theme_liquid_glass_title
         };
         final int[] themeDescs = {
                 R.string.settings_theme_neon_blue_desc,
                 R.string.settings_theme_aincrad_desc,
                 R.string.settings_theme_classic_desc,
-                R.string.settings_theme_tensura_desc,
+                R.string.settings_theme_oled_bw_desc,
                 R.string.settings_theme_liquid_glass_desc
         };
-        final int[] themeColors = {0xFF00F0FF, 0xFFF59E0B, 0xFF38BDF8, 0xFF4DC3FF, 0xFF67E8F9};
+        final int[] themeColors = {0xFF00F0FF, 0xFFF59E0B, 0xFF38BDF8, 0xFFFFFFFF, 0xFF67E8F9};
 
         showOptionPickerDialog(
                 R.string.settings_theme_picker_title,
@@ -679,6 +682,37 @@ public class SettingsViewController {
                         : R.string.settings_toast_safe_mode_off), Toast.LENGTH_SHORT).show();
             });
         }
+        if (switchAdultContent != null) {
+            switchAdultContent.setChecked(AppSettings.isAdultContentEnabled(host));
+            switchAdultContent.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (updatingAdultSwitch) return;
+                if (isChecked) {
+                    // Kembalikan dulu; baru aktif setelah user konfirmasi
+                    updatingAdultSwitch = true;
+                    buttonView.setChecked(false);
+                    updatingAdultSwitch = false;
+                    new AlertDialog.Builder(host)
+                            .setTitle(R.string.settings_adult_confirm_title)
+                            .setMessage(R.string.settings_adult_confirm_msg)
+                            .setPositiveButton(R.string.settings_adult_confirm_ok, (d, w) -> {
+                                HapticHelper.performClick(buttonView);
+                                AppSettings.setAdultContentEnabled(host, true);
+                                updatingAdultSwitch = true;
+                                buttonView.setChecked(true);
+                                updatingAdultSwitch = false;
+                                host.onAdultContentChanged();
+                                Toast.makeText(host, R.string.settings_toast_adult_on, Toast.LENGTH_SHORT).show();
+                            })
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .show();
+                    return;
+                }
+                HapticHelper.performClick(buttonView);
+                AppSettings.setAdultContentEnabled(host, false);
+                host.onAdultContentChanged();
+                Toast.makeText(host, R.string.settings_toast_adult_off, Toast.LENGTH_SHORT).show();
+            });
+        }
 
         if (containerHaptic != null) {
             View dividerHaptic = root.findViewById(R.id.divider_setting_haptic);
@@ -1029,7 +1063,7 @@ public class SettingsViewController {
             switch (currentTheme) {
                 case AnimeThemeManager.THEME_AINCRAD: titleRes = R.string.settings_theme_aincrad_title; break;
                 case AnimeThemeManager.THEME_CLASSIC: titleRes = R.string.settings_theme_classic_title; break;
-                case AnimeThemeManager.THEME_TENSURA: titleRes = R.string.settings_theme_tensura_title; break;
+                case AnimeThemeManager.THEME_OLED_BW: titleRes = R.string.settings_theme_oled_bw_title; break;
                 case AnimeThemeManager.THEME_LIQUID_GLASS: titleRes = R.string.settings_theme_liquid_glass_title; break;
             }
             tvCurrentThemeName.setText(titleRes);
@@ -1088,6 +1122,11 @@ public class SettingsViewController {
         isRefreshingUi = true;
         try {
             if (switchSafeMode != null) switchSafeMode.setChecked(AppSettings.isSafeMode(host));
+            if (switchAdultContent != null) {
+                updatingAdultSwitch = true;
+                switchAdultContent.setChecked(AppSettings.isAdultContentEnabled(host));
+                updatingAdultSwitch = false;
+            }
             if (switchHaptic != null) switchHaptic.setChecked(AppSettings.isHapticEnabled(host));
             if (switchAutoSkip != null) switchAutoSkip.setChecked(AppSettings.isAutoSkipEnabled(host));
             if (switchAutoNext != null) switchAutoNext.setChecked(AppSettings.isAutoNextEpisodeEnabled(host));
@@ -1175,6 +1214,7 @@ public class SettingsViewController {
                     R.id.btn_settings_backup_restore,
                     R.id.btn_settings_clear_cache,
                     R.id.btn_settings_check_update,
+                    R.id.card_setting_adult_content,
                     R.id.row_settings_system_toggle
             };
             for (int rowId : tvRowIds) {

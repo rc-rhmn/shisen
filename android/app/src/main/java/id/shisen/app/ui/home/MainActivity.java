@@ -318,7 +318,8 @@ public class MainActivity extends AppCompatActivity {
             new GenreItem("Video Game", "video-game"),
             new GenreItem("Villainess", "villainess"),
             new GenreItem("Visual Arts", "visual-arts"),
-            new GenreItem("Workplace", "workplace")
+            new GenreItem("Workplace", "workplace"),
+            new GenreItem("Hentai", "hentai")
     );
 
     private String[] getDayNames() {
@@ -364,7 +365,8 @@ public class MainActivity extends AppCompatActivity {
         setupRecyclerView();
         setupListeners();
         setupBackHandler();
-        AniListClient.setSafeModeEnabled(AppSettings.isSafeMode(this));
+        AniListClient.setAdultContentEnabled(AppSettings.isAdultContentEnabled(this));
+        AniListClient.setSafeModeEnabled(AppSettings.isEffectiveSafeMode(this));
 
         // Bersihkan sisa APK pembaruan lama di subfolder updates/ cache
         AppUpdateManager.cleanupAtStart(this);
@@ -518,7 +520,8 @@ public class MainActivity extends AppCompatActivity {
     private void afterBackupRestore() {
         AnimeThemeManager.reloadTheme(this);
         applyCurrentTheme();
-        AniListClient.setSafeModeEnabled(AppSettings.isSafeMode(this));
+        AniListClient.setAdultContentEnabled(AppSettings.isAdultContentEnabled(this));
+        AniListClient.setSafeModeEnabled(AppSettings.isEffectiveSafeMode(this));
         if (settingsViewController != null) settingsViewController.refreshUI();
         refreshFavoriteNewIndicator();
         if (currentTab == MainTab.RIWAYAT || currentTab == MainTab.FAVORIT) {
@@ -1027,7 +1030,7 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
                 super.onScrolled(recyclerView, dx, dy);
-                if (currentTab == MainTab.MUSIM) {
+                if (currentTab == MainTab.MUSIM || currentTab == MainTab.KATALOG) {
                     syncMusimPaginationWithScroll();
                 }
                 if (!isFloatingPaginationVisible()) return;
@@ -1720,8 +1723,7 @@ public class MainActivity extends AppCompatActivity {
         } else if (currentTab == MainTab.KATALOG) {
             layoutContextualBar.setVisibility(View.VISIBLE);
             tvContextualTitle.setText(getCatalogFilterSummary());
-            btnClearHistoryAll.setText(isCatalogFilterActive() ? getString(R.string.action_reset) : getString(R.string.action_filter));
-            btnClearHistoryAll.setVisibility(View.VISIBLE);
+            btnClearHistoryAll.setVisibility(View.GONE);
             scrollSubFilters.setVisibility(View.VISIBLE);
 
             // 1. Primary Action Chip: Open Full Cross-Filter Dialog
@@ -2122,9 +2124,12 @@ public class MainActivity extends AppCompatActivity {
         });
         rvGenres.setAdapter(genreAdapter);
         boolean safeMode = AppSettings.isSafeMode(this);
+        boolean adult = AppSettings.isAdultContentEnabled(this);
         List<GenreItem> visibleGenres = new ArrayList<>();
         for (GenreItem item : TATAP_GENRES) {
-            if (!safeMode || !"ecchi".equalsIgnoreCase(item.slug)) {
+            if ("hentai".equalsIgnoreCase(item.slug)) {
+                if (adult) visibleGenres.add(item);
+            } else if (!safeMode || adult || !"ecchi".equalsIgnoreCase(item.slug)) {
                 visibleGenres.add(item);
             }
         }
@@ -2473,8 +2478,9 @@ public class MainActivity extends AppCompatActivity {
         mainHandler.removeCallbacks(expandPaginationRunnable);
         isPaginationFolded = false;
 
-        // Tab Musim: kontrol halaman hanya muncul saat daftar sudah di dasar (tidak melayang terus)
-        if (currentTab == MainTab.MUSIM && rvGrid != null && rvGrid.canScrollVertically(1)) {
+        // Tab Musim & Katalog: kontrol halaman hanya muncul saat daftar sudah di dasar
+        if ((currentTab == MainTab.MUSIM || currentTab == MainTab.KATALOG)
+                && rvGrid != null && rvGrid.canScrollVertically(1)) {
             hideAllPaginationChrome();
             return;
         }
@@ -2739,8 +2745,7 @@ public class MainActivity extends AppCompatActivity {
             case KATALOG:
                 layoutContextualBar.setVisibility(View.VISIBLE);
                 tvContextualTitle.setText(getCatalogFilterSummary());
-                btnClearHistoryAll.setText(isCatalogFilterActive() ? getString(R.string.action_reset) : getString(R.string.action_filter));
-                btnClearHistoryAll.setVisibility(View.VISIBLE);
+                btnClearHistoryAll.setVisibility(View.GONE);
                 AniListClient.getCatalogCrossFiltered(
                         filterCatalogSort, filterCatalogYear, filterCatalogSeason, filterCatalogMonth,
                         filterCatalogType, filterCatalogStatus, currentPage, 40,
@@ -3363,9 +3368,22 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void onSafeModeChanged(boolean isSafeMode) {
-        AniListClient.setSafeModeEnabled(isSafeMode);
+        AniListClient.setAdultContentEnabled(AppSettings.isAdultContentEnabled(this));
+        AniListClient.setSafeModeEnabled(AppSettings.isEffectiveSafeMode(this));
         swipeRefresh.setRefreshing(true);
         loadCurrentFeed();
+    }
+
+    /** Dipanggil Settings setelah preferensi mode konten dewasa berubah. */
+    public void onAdultContentChanged() {
+        AniListClient.setAdultContentEnabled(AppSettings.isAdultContentEnabled(this));
+        AniListClient.setSafeModeEnabled(AppSettings.isEffectiveSafeMode(this));
+        if (currentTab != MainTab.PENGATURAN) {
+            swipeRefresh.setRefreshing(true);
+            currentPage = 1;
+            updateSubFilterUI();
+            loadCurrentFeed();
+        }
     }
 
     /* package */ void openSettingsDialog(boolean focusTheme) {
