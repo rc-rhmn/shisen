@@ -34,9 +34,9 @@ public class AppSettings {
         if (sp != null) sp.edit().putBoolean(KEY_ADULT_CONTENT, enabled).apply();
     }
 
-    /** Safe Mode efektif: preferensi Safe Mode aktif dan mode konten dewasa tidak diaktifkan. */
+    /** Satu mode saja: Mode 18+ nonaktif = filter aman aktif. */
     public static boolean isEffectiveSafeMode(Context context) {
-        return isSafeMode(context) && !isAdultContentEnabled(context);
+        return !isAdultContentEnabled(context);
     }
 
     public static final String LAYOUT_ORIGINAL = "original";
@@ -112,14 +112,12 @@ public class AppSettings {
 
     public static boolean isSafeQuery(String query, boolean safeMode) {
         if (query == null) return true;
+        if (!safeMode) return true;
         String q = query.trim().toLowerCase(Locale.US);
-        // Hentai is always blocked regardless of Safe Mode
+        // Mode 18+ nonaktif: Hentai & adult tags diblokir
         if (q.contains("hentai")) return false;
-
-        if (safeMode) {
-            for (String tag : ADULT_TAGS) {
-                if (q.contains(tag)) return false;
-            }
+        for (String tag : ADULT_TAGS) {
+            if (q.contains(tag)) return false;
         }
         return true;
     }
@@ -131,7 +129,12 @@ public class AppSettings {
     public static boolean isSafeAnime(Anime anime, boolean safeMode) {
         if (anime == null) return false;
 
-        // Blacklist Hentai 100% permanen
+        // Mode 18+ aktif: semua konten (termasuk Hentai) diizinkan
+        if (!safeMode) {
+            return true;
+        }
+
+        // Filter aman: blokir Hentai
         if (anime.genres != null) {
             for (String g : anime.genres) {
                 if (g != null && "hentai".equalsIgnoreCase(g.trim())) {
@@ -143,11 +146,6 @@ public class AppSettings {
         String s = (anime.slug != null ? anime.slug : "").toLowerCase(Locale.US);
         if (t.contains("hentai") || s.contains("hentai")) {
             return false;
-        }
-
-        // Jika Safe Mode nonaktif, izinkan konten ecchi / erotica
-        if (!safeMode) {
-            return true;
         }
 
         // Jika Safe Mode aktif, saring konten isAdult, ecchi, erotica, dan adult tags

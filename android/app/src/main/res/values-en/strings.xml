@@ -651,8 +651,8 @@
     <!-- OLED theme & 18+ mode -->
     <string name="settings_theme_oled_bw_title">OLED Black &amp; White</string>
     <string name="settings_theme_oled_bw_desc">True black with clean white accents</string>
-    <string name="settings_adult_title">18+ Mode (all genres)</string>
-    <string name="settings_adult_desc">Show and search every genre, including Hentai. Off by default.</string>
+    <string name="settings_adult_title">18+ Mode</string>
+    <string name="settings_adult_desc">Single content switch: off = safe filter on, on = all genres including Hentai.</string>
     <string name="settings_adult_confirm_title">Enable 18+ Mode?</string>
     <string name="settings_adult_confirm_msg">Adult content (Hentai) and restricted genres will appear in search, catalog, and genres. Make sure you are of legal age.</string>
     <string name="settings_adult_confirm_ok">Yes, enable</string>

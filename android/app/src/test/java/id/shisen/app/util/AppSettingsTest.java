@@ -59,8 +59,8 @@ public class AppSettingsTest {
         assertTrue(AppSettings.isSafeAnime(normalAnime, safeModeOff));
         assertTrue("Ecchi anime allowed when Safe Mode is OFF", AppSettings.isSafeAnime(ecchiAnime, safeModeOff));
         assertTrue("Erotica anime allowed when Safe Mode is OFF", AppSettings.isSafeAnime(eroticaAnime, safeModeOff));
-        assertFalse("Hentai genre must STILL be blocked when Safe Mode is OFF", AppSettings.isSafeAnime(hentaiAnime, safeModeOff));
-        assertFalse("Hentai title must STILL be blocked when Safe Mode is OFF", AppSettings.isSafeAnime(hentaiTitleAnime, safeModeOff));
+        assertTrue("Mode 18+ (safeModeOff) harus mengizinkan genre Hentai", AppSettings.isSafeAnime(hentaiAnime, safeModeOff));
+        assertTrue("Mode 18+ (safeModeOff) harus mengizinkan judul Hentai", AppSettings.isSafeAnime(hentaiTitleAnime, safeModeOff));
     }
 
     @Test
@@ -78,8 +78,8 @@ public class AppSettingsTest {
         assertTrue(AppSettings.isSafeQuery("Naruto Shippuden", safeModeOff));
         assertTrue(AppSettings.isSafeQuery("highschool dxd ecchi", safeModeOff));
         assertTrue(AppSettings.isSafeQuery("erotica romance", safeModeOff));
-        // Hentai is unconditionally blocked even if Safe Mode is OFF
-        assertFalse(AppSettings.isSafeQuery("hentai uncensored", safeModeOff));
+        // Mode 18+ (safeModeOff): query Hentai diizinkan
+        assertTrue(AppSettings.isSafeQuery("hentai uncensored", safeModeOff));
     }
 
     @Test
@@ -106,11 +106,12 @@ public class AppSettingsTest {
         assertEquals(1, filteredOn.size());
         assertEquals("Anime Satu", filteredOn.get(0).title);
 
-        // Safe Mode OFF: normal1 and ecchi1 pass, hentai1 is NEVER included
+        // Mode 18+ (safeModeOff): semua lolos, termasuk Hentai
         List<Anime> filteredOff = AppSettings.filterSafe(list, false);
-        assertEquals(2, filteredOff.size());
+        assertEquals(3, filteredOff.size());
         assertEquals("Anime Satu", filteredOff.get(0).title);
         assertEquals("Ecchi Spesial", filteredOff.get(1).title);
+        assertEquals("Hentai OVA", filteredOff.get(2).title);
     }
 
     @Test
@@ -131,7 +132,7 @@ public class AppSettingsTest {
         adultHentai.isAdult = true;
 
         assertFalse(AppSettings.isSafeAnime(adultHentai, true));
-        assertFalse(AppSettings.isSafeAnime(adultHentai, false));
+        assertTrue(AppSettings.isSafeAnime(adultHentai, false));
     }
 
     @Test

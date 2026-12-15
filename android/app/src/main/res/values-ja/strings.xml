@@ -651,8 +651,8 @@
     <!-- OLEDテーマ & 18+モード -->
     <string name="settings_theme_oled_bw_title">OLED ブラック＆ホワイト</string>
     <string name="settings_theme_oled_bw_desc">真っ黒の背景に白いアクセント</string>
-    <string name="settings_adult_title">18+モード（全ジャンル）</string>
-    <string name="settings_adult_desc">Hentai を含む全ジャンルを表示・検索します。既定はオフ。</string>
+    <string name="settings_adult_title">18+モード</string>
+    <string name="settings_adult_desc">コンテンツ切替はこれ1つ：オフ＝セーフフィルター有効、オン＝Hentaiを含む全ジャンル。</string>
     <string name="settings_adult_confirm_title">18+モードを有効にしますか？</string>
     <string name="settings_adult_confirm_msg">検索・カタログ・ジャンルに成人向けコンテンツ（Hentai）が表示されます。年齢を確認してください。</string>
     <string name="settings_adult_confirm_ok">有効にする</string>

@@ -661,6 +661,8 @@ public class AniListClient {
                     MEDIA_FIELDS + " } } }";
         }
 
+        if (adultContentEnabled) query = stripHentaiClause(query);
+
         try {
             JSONObject variables = new JSONObject();
             variables.put("page", page);

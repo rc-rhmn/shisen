@@ -651,8 +651,8 @@
     <!-- Tema OLED & Mode 18+ -->
     <string name="settings_theme_oled_bw_title">OLED Black &amp; White</string>
     <string name="settings_theme_oled_bw_desc">Hitam pekat dengan aksen putih bersih</string>
-    <string name="settings_adult_title">Mode 18+ (semua genre)</string>
-    <string name="settings_adult_desc">Tampilkan dan cari semua genre, termasuk Hentai. Default nonaktif.</string>
+    <string name="settings_adult_title">Mode 18+</string>
+    <string name="settings_adult_desc">Satu pengatur konten: nonaktif = filter aman aktif, aktif = semua genre termasuk Hentai.</string>
     <string name="settings_adult_confirm_title">Aktifkan Mode 18+?</string>
     <string name="settings_adult_confirm_msg">Konten dewasa (Hentai) dan genre terbatas akan muncul di pencarian, katalog, dan genre. Pastikan kamu sudah cukup umur.</string>
     <string name="settings_adult_confirm_ok">Yakin, aktifkan</string>

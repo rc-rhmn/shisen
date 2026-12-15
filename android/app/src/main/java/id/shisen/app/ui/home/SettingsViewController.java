@@ -134,8 +134,7 @@ public class SettingsViewController {
         switchAutoSkip = root.findViewById(R.id.switch_auto_skip);
         switchAutoNext = root.findViewById(R.id.switch_auto_next);
 
-        // Safety & Haptic
-        switchSafeMode = root.findViewById(R.id.switch_safe_mode);
+        // Safety & Haptic (Safe Mode lama digabung ke Mode 18+)
         switchAdultContent = root.findViewById(R.id.switch_adult_content);
         containerHaptic = root.findViewById(R.id.container_setting_haptic);
         switchHaptic = root.findViewById(R.id.switch_haptic);
