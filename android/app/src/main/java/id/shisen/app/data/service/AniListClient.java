@@ -513,7 +513,7 @@ public class AniListClient {
     private static final Set<String> ANILIST_OFFICIAL_GENRES = new HashSet<>(Arrays.asList(
             "action", "adventure", "comedy", "drama", "ecchi", "fantasy", "horror",
             "mahou shoujo", "mecha", "music", "mystery", "psychological", "romance",
-            "sci-fi", "slice of life", "sports", "supernatural", "thriller"
+            "sci-fi", "slice of life", "sports", "supernatural", "thriller", "hentai"
     ));
 
     public static void getCatalog(String format, String sort, int page, int perPage, Callback<List<Anime>> callback) {
@@ -1674,9 +1674,9 @@ public class AniListClient {
         if (a.slug.isEmpty()) {
             a.slug = "anime-" + a.id;
         }
-        if (a.title.toLowerCase(Locale.US).contains("hentai")
+        if (!adultContentEnabled && (a.title.toLowerCase(Locale.US).contains("hentai")
                 || a.romajiTitle.toLowerCase(Locale.US).contains("hentai")
-                || a.slug.contains("hentai")) {
+                || a.slug.contains("hentai"))) {
             return null;
         }
 
@@ -1745,7 +1745,7 @@ public class AniListClient {
         if (gArr != null) {
             for (int i = 0; i < gArr.length(); i++) {
                 String g = optSafeString(gArr, i, "");
-                if ("hentai".equalsIgnoreCase(g)) return null;
+                if (!adultContentEnabled && "hentai".equalsIgnoreCase(g)) return null;
                 if (!g.isEmpty()) {
                     a.genres.add(g);
                 }

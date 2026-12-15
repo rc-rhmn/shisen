@@ -1226,6 +1226,7 @@ public class SettingsViewController {
         }
 
         if (switchSafeMode != null) switchSafeMode.setThumbTintList(accentTint);
+        if (switchAdultContent != null) switchAdultContent.setThumbTintList(accentTint);
         if (ivLayoutIcon != null) ivLayoutIcon.setImageTintList(accentTint);
         if (switchHaptic != null) switchHaptic.setThumbTintList(accentTint);
         if (switchAutoSkip != null) switchAutoSkip.setThumbTintList(accentTint);
@@ -1236,6 +1237,36 @@ public class SettingsViewController {
         if (tvToggleSystemIcon != null) tvToggleSystemIcon.setTextColor(accent);
         if (btnResetPrompt != null) btnResetPrompt.setTextColor(accent);
         if (btnAiSave != null) btnAiSave.setTextColor(Color.parseColor("#080C14"));
+        applyLegacyAccentRecursive(root, accent);
+    }
+
+    /** Ganti sisa aksen biru hardcoded di layout Settings dengan warna aksen tema aktif. */
+    private void applyLegacyAccentRecursive(View view, int accent) {
+        if (view == null) return;
+        final int legacyBlue = 0xFF38BDF8;
+        if (view instanceof TextView) {
+            TextView tv = (TextView) view;
+            if (tv.getCurrentTextColor() == legacyBlue) tv.setTextColor(accent);
+        }
+        if (view instanceof android.widget.ImageView) {
+            android.widget.ImageView iv = (android.widget.ImageView) view;
+            android.content.res.ColorStateList tint = iv.getImageTintList();
+            if (tint != null && tint.getDefaultColor() == legacyBlue) {
+                iv.setImageTintList(android.content.res.ColorStateList.valueOf(accent));
+            }
+        }
+        android.graphics.drawable.Drawable bg = view.getBackground();
+        if (bg instanceof android.graphics.drawable.ColorDrawable) {
+            if (((android.graphics.drawable.ColorDrawable) bg).getColor() == legacyBlue) {
+                view.setBackgroundColor(accent);
+            }
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup vg = (android.view.ViewGroup) view;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                applyLegacyAccentRecursive(vg.getChildAt(i), accent);
+            }
+        }
     }
 
     private void applyDividerColorRecursive(View view, int dividerColor) {

@@ -1734,6 +1734,14 @@ public class MainActivity extends AppCompatActivity {
             });
             layoutSubChips.addView(btnFilterDialog);
 
+            // Shortcut Genre di sebelah Filter (sebelumnya tersembunyi di menu More)
+            TextView btnGenreQuick = createSubFilterChip("🎭 " + getString(R.string.action_select_genre), false);
+            btnGenreQuick.setOnClickListener(v -> {
+                HapticHelper.performClick(v);
+                showGenreSelectorDialog();
+            });
+            layoutSubChips.addView(btnGenreQuick);
+
             // Separator
             View div = new View(this);
             LinearLayout.LayoutParams dLp = new LinearLayout.LayoutParams(
