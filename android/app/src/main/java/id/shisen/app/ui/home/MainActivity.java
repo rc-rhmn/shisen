@@ -1850,6 +1850,10 @@ public class MainActivity extends AppCompatActivity {
             });
             layoutSubChips.addView(chipNew);
         } else {
+            if (currentTab != MainTab.RIWAYAT && layoutContextualBar != null) {
+                layoutContextualBar.setVisibility(View.GONE);
+                if (tvContextualTitle != null) tvContextualTitle.setText("");
+            }
             scrollSubFilters.setVisibility(View.GONE);
         }
 
@@ -2677,15 +2681,15 @@ public class MainActivity extends AppCompatActivity {
                     FeedCache.getInstance(this).hydrateAnimeList(bookmarks);
                     FavoriteEpisodeUpdater.applyNewFlags(this, bookmarks);
                     String folderName = getString(R.string.folder_default);
-                    if (folderId != MenatapDatabase.DEFAULT_FOLDER_ID) {
-                        for (MenatapDatabase.BookmarkFolder bf : fdb.getBookmarkFolders()) {
-                            if (bf.id == folderId && bf.name != null) {
-                                folderName = bf.name;
-                                break;
-                            }
+                    int grandTotal = 0;
+                    for (MenatapDatabase.BookmarkFolder bf : fdb.getBookmarkFolders()) {
+                        grandTotal += bf.count;
+                        if (folderId != MenatapDatabase.DEFAULT_FOLDER_ID && bf.id == folderId && bf.name != null) {
+                            folderName = bf.name;
                         }
                     }
                     final String finalFolderName = folderName;
+                    final int finalGrandTotal = grandTotal;
                     int total = bookmarks.size();
                     int pageSize = 40;
                     int fromIndex = (currentPage - 1) * pageSize;
@@ -2698,7 +2702,7 @@ public class MainActivity extends AppCompatActivity {
                     mainHandler.post(() -> {
                         if (reqSeq != feedLoadSeq || currentTab != MainTab.FAVORIT) return;
                         layoutContextualBar.setVisibility(View.VISIBLE);
-                        tvContextualTitle.setText(getString(R.string.label_favorites_folder_title, finalFolderName, total));
+                        tvContextualTitle.setText(getString(R.string.label_favorites_folder_title, finalFolderName, finalGrandTotal));
                         btnClearHistoryAll.setVisibility(View.GONE);
                         refreshFavoriteNewIndicator();
                     });
@@ -3161,7 +3165,8 @@ public class MainActivity extends AppCompatActivity {
             }
             applyPendingTvFocus(true);
             if (currentTab != MainTab.JADWAL
-                    && !((currentTab == MainTab.RIWAYAT || currentTab == MainTab.FAVORIT) && currentPage == 1 && !hasNextPage)) {
+                    && !((currentTab == MainTab.RIWAYAT || currentTab == MainTab.FAVORIT) && currentPage == 1 && !hasNextPage)
+                    && !(currentTab == MainTab.MUSIM && currentPage == 1 && !hasNextPage)) {
                 updatePaginationUI(list.size(), pageSize, hasNextPage);
             } else {
                 lastPaginationVisible = false;
