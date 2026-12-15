@@ -171,6 +171,9 @@ public class MainActivity extends AppCompatActivity {
     private boolean focusGridOnNextLoad = false;
     // Basis feed home (tanpa lane) untuk menyusun ulang lane "Lanjut Tonton" saat kembali ke home
     private Anime lastHomeHero = null;
+    private static final String PREF_TRENDING_HERO = "shisen_trending_hero";
+    private static final long TRENDING_HERO_TTL_MS = 6L * 60L * 60L * 1000L;
+    private boolean trendingHeroFetchInFlight = false;
     private List<Anime> lastHomeItems = null;
 
     public boolean isSearchExpanded() {
@@ -1024,6 +1027,9 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
                 super.onScrolled(recyclerView, dx, dy);
+                if (currentTab == MainTab.MUSIM) {
+                    syncMusimPaginationWithScroll();
+                }
                 if (!isFloatingPaginationVisible()) return;
 
                 if (Math.abs(dy) > 6 && !isPaginationFolded) {
@@ -2325,6 +2331,20 @@ public class MainActivity extends AppCompatActivity {
                 : (layoutPagination != null && layoutPagination.getVisibility() == View.VISIBLE);
     }
 
+    /** Tab Musim: tampilkan pagination hanya saat sudah di dasar daftar. */
+    private void syncMusimPaginationWithScroll() {
+        if (!lastPaginationVisible) return;
+        if (currentTab == MainTab.MUSIM && currentPage == 1 && !lastPaginationHasNext) return;
+        boolean atBottom = rvGrid == null || !rvGrid.canScrollVertically(1);
+        if (atBottom) {
+            if (!isFloatingPaginationVisible()) {
+                updatePaginationUI(lastPaginationCount, lastPaginationPageSize, lastPaginationHasNext);
+            }
+        } else if (isFloatingPaginationVisible()) {
+            hideAllPaginationChrome();
+        }
+    }
+
     private void hideAllPaginationChrome() {
         mainHandler.removeCallbacks(expandPaginationRunnable);
         isPaginationFolded = false;
@@ -2452,6 +2472,12 @@ public class MainActivity extends AppCompatActivity {
         lastPaginationVisible = true;
         mainHandler.removeCallbacks(expandPaginationRunnable);
         isPaginationFolded = false;
+
+        // Tab Musim: kontrol halaman hanya muncul saat daftar sudah di dasar (tidak melayang terus)
+        if (currentTab == MainTab.MUSIM && rvGrid != null && rvGrid.canScrollVertically(1)) {
+            hideAllPaginationChrome();
+            return;
+        }
 
         if (usesSplitPagination()) {
             if (layoutPagination != null) layoutPagination.setVisibility(View.GONE);
@@ -3005,6 +3031,62 @@ public class MainActivity extends AppCompatActivity {
         };
     }
 
+    /**
+     * Hero "TRENDING" tab Musim: ambil top-1 AniList TRENDING_DESC (cache 6 jam).
+     * Fallback tetap item pertama feed musim berjalan bila belum ada data.
+     */
+    private void maybeApplyTrendingHero() {
+        if (!shouldShowHero()) return;
+        android.content.SharedPreferences sp = getSharedPreferences(PREF_TRENDING_HERO, MODE_PRIVATE);
+        String json = sp.getString("json", null);
+        long ts = sp.getLong("ts", 0L);
+        boolean fresh = json != null && System.currentTimeMillis() - ts < TRENDING_HERO_TTL_MS;
+        if (json != null) {
+            try {
+                Anime cached = Anime.fromJson(new org.json.JSONObject(json));
+                if (cached != null && cached.slug != null && !cached.slug.isEmpty()) applyTrendingHero(cached);
+            } catch (Throwable ignored) {}
+        }
+        if (fresh || trendingHeroFetchInFlight) return;
+        trendingHeroFetchInFlight = true;
+        AniListClient.getTrending(1, 1, new AniListClient.Callback<List<Anime>>() {
+            @Override
+            public void onSuccess(List<Anime> result) {
+                trendingHeroFetchInFlight = false;
+                if (result == null || result.isEmpty()) return;
+                final Anime top = result.get(0);
+                if (top == null) return;
+                try {
+                    getSharedPreferences(PREF_TRENDING_HERO, MODE_PRIVATE).edit()
+                            .putString("json", top.toJson().toString())
+                            .putLong("ts", System.currentTimeMillis()).apply();
+                } catch (Throwable ignored) {}
+                mainHandler.post(() -> applyTrendingHero(top));
+            }
+
+            @Override
+            public void onError(Throwable t) {
+                trendingHeroFetchInFlight = false;
+            }
+        });
+    }
+
+    private void applyTrendingHero(Anime trending) {
+        if (trending == null || trending.slug == null || trending.slug.isEmpty()) return;
+        if (!shouldShowHero() || lastHomeItems == null || lastHomeHero == null) return;
+        if (!AppSettings.isSafeAnime(this, trending)) return;
+        if (trending.slug.equals(lastHomeHero.slug)) return;
+        List<Anime> grid = new ArrayList<>(lastHomeItems);
+        for (int i = 0; i < grid.size(); i++) {
+            Anime a = grid.get(i);
+            if (a != null && trending.slug.equals(a.slug)) {
+                grid.remove(i);
+                break;
+            }
+        }
+        applyFeedWithContinueLane(trending, grid);
+    }
+
     private boolean shouldShowHero() {
         return currentTab == MainTab.MUSIM && currentPage == 1
                 && (etSearch == null || etSearch.getText().toString().trim().isEmpty());
@@ -3070,6 +3152,11 @@ public class MainActivity extends AppCompatActivity {
                         getString(R.string.lane_header_new_episodes_sub), newEpisodes));
             }
         } catch (Throwable ignored) {}
+
+        if (items != null && !items.isEmpty() && isContinueLaneContext()) {
+            out.add(Anime.createHeader(getString(R.string.lane_header_ongoing),
+                    getString(R.string.lane_header_ongoing_sub)));
+        }
 
         out.addAll(items);
         return out;
@@ -3157,6 +3244,7 @@ public class MainActivity extends AppCompatActivity {
                 Anime hero = list.get(0);
                 List<Anime> gridList = (list.size() > 1) ? list.subList(1, list.size()) : new ArrayList<>();
                 applyFeedWithContinueLane(hero, gridList);
+                maybeApplyTrendingHero();
             } else {
                 applyFeedWithContinueLane(null, list);
             }

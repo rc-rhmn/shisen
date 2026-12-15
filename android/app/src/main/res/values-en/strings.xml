@@ -56,7 +56,7 @@
     <string name="page_indicator_format">Page %d</string>
 
     <!-- Hero Card Actions & Badges -->
-    <string name="hero_trending_today">TRENDING TODAY</string>
+    <string name="hero_trending_today">TRENDING</string>
     <string name="hero_play_now">Watch Now</string>
     <string name="hero_info_detail">Details</string>
 
@@ -646,4 +646,6 @@
     <string name="folder_move_none">No other folder yet. Create one with the + Folder chip.</string>
     <string name="folder_moved">Moved to %1$s</string>
     <string name="label_favorites_folder_title">Favorite Anime · %1$s (%2$d)</string>
+    <string name="lane_header_ongoing">ONGOING ANIME</string>
+    <string name="lane_header_ongoing_sub">Airing this season</string>
 </resources>
