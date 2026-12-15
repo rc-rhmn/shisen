@@ -172,6 +172,28 @@ public class AnimeThemeManager {
         return R.drawable.bg_oled_canvas;
     }
 
+    /** Background input field yang ikut tema (dipakai halaman Settings, terutama OLED). */
+    public static Drawable createInputFieldDrawable(Context context) {
+        float d = density(context);
+        int fill = getVoidColor(context);
+        int border = getBorderColor(context);
+        int accent = getPrimaryAccentColor(context);
+        StateListDrawable sld = new StateListDrawable();
+        GradientDrawable focused = new GradientDrawable();
+        focused.setShape(GradientDrawable.RECTANGLE);
+        focused.setCornerRadius(10f * d);
+        focused.setColor(fill);
+        focused.setStroke(Math.max(1, Math.round(2f * d)), accent);
+        GradientDrawable normal = new GradientDrawable();
+        normal.setShape(GradientDrawable.RECTANGLE);
+        normal.setCornerRadius(10f * d);
+        normal.setColor(fill);
+        normal.setStroke(Math.max(1, Math.round(1f * d)), border);
+        sld.addState(new int[]{android.R.attr.state_focused}, focused);
+        sld.addState(android.util.StateSet.WILD_CARD, normal);
+        return sld;
+    }
+
     public static int getPrimaryAccentColor(Context context) {
         return getPrimaryAccentColorForTheme(getTheme(context));
     }
@@ -1174,6 +1196,9 @@ public class AnimeThemeManager {
         if (isMobileSaoEnabled()) {
             applyBackgroundPreservingPadding(card,
                     createPillDrawable(context, withAlpha(surface, 0xE6), withAlpha(border, 0xC8), 1f, 0f));
+        } else if (isOledTheme(context)) {
+            applyBackgroundPreservingPadding(card,
+                    createPillDrawable(context, surface, border, 1f, 12f));
         } else if (isTensuraTheme(context)) {
             applyBackgroundPreservingPadding(card,
                     createPillDrawable(context, 0xB8081834, 0x664DC3FF, 1.1f, 12f));

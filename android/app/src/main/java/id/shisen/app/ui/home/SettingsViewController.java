@@ -1225,12 +1225,17 @@ public class SettingsViewController {
             }
         }
 
-        if (switchSafeMode != null) switchSafeMode.setThumbTintList(accentTint);
-        if (switchAdultContent != null) switchAdultContent.setThumbTintList(accentTint);
+        android.content.res.ColorStateList trackTint = new android.content.res.ColorStateList(
+                new int[][]{new int[]{android.R.attr.state_checked}, new int[]{-android.R.attr.state_checked}},
+                new int[]{AnimeThemeManager.withAlpha(accent, 0x80), AnimeThemeManager.getBorderColor(host)});
+        SwitchMaterial[] switches = {switchSafeMode, switchAdultContent, switchHaptic, switchAutoSkip, switchAutoNext};
+        for (SwitchMaterial sw : switches) {
+            if (sw != null) {
+                sw.setThumbTintList(accentTint);
+                sw.setTrackTintList(trackTint);
+            }
+        }
         if (ivLayoutIcon != null) ivLayoutIcon.setImageTintList(accentTint);
-        if (switchHaptic != null) switchHaptic.setThumbTintList(accentTint);
-        if (switchAutoSkip != null) switchAutoSkip.setThumbTintList(accentTint);
-        if (switchAutoNext != null) switchAutoNext.setThumbTintList(accentTint);
         if (etAiModel != null) etAiModel.setTextColor(accent);
         if (tvToggleAiIcon != null) tvToggleAiIcon.setTextColor(accent);
         if (tvTogglePromptIcon != null) tvTogglePromptIcon.setTextColor(accent);
@@ -1238,6 +1243,26 @@ public class SettingsViewController {
         if (btnResetPrompt != null) btnResetPrompt.setTextColor(accent);
         if (btnAiSave != null) btnAiSave.setTextColor(Color.parseColor("#080C14"));
         applyLegacyAccentRecursive(root, accent);
+
+        // Tema OLED: input field, tombol simpan, dan kotak info ikut hitam/putih (bukan navy blue)
+        if (AnimeThemeManager.isOledTheme(host)) {
+            View[] inputs = {etAiKey, etAiModel, etAiPrompt};
+            for (View input : inputs) {
+                if (input != null) {
+                    AnimeThemeManager.applyBackgroundPreservingPadding(
+                            input, AnimeThemeManager.createInputFieldDrawable(host));
+                }
+            }
+            View sysInfo = root.findViewById(R.id.tv_settings_system_info);
+            if (sysInfo != null) {
+                AnimeThemeManager.applyBackgroundPreservingPadding(sysInfo,
+                        AnimeThemeManager.createInputFieldDrawable(host));
+            }
+            if (btnAiSave != null) {
+                AnimeThemeManager.applyBackgroundPreservingPadding(btnAiSave,
+                        AnimeThemeManager.createPillDrawable(host, accent, accent, 0f, 16f));
+            }
+        }
     }
 
     /** Ganti sisa aksen biru hardcoded di layout Settings dengan warna aksen tema aktif. */
@@ -1274,6 +1299,13 @@ public class SettingsViewController {
         if ("settings_divider".equals(view.getTag())) {
             view.setBackgroundColor(dividerColor);
             return;
+        }
+        android.graphics.drawable.Drawable bg = view.getBackground();
+        if (bg instanceof android.graphics.drawable.ColorDrawable) {
+            int c = ((android.graphics.drawable.ColorDrawable) bg).getColor();
+            if (c == 0xFF233252 || c == 0xFF1A253E) {
+                view.setBackgroundColor(dividerColor);
+            }
         }
         if (view instanceof android.view.ViewGroup) {
             android.view.ViewGroup vg = (android.view.ViewGroup) view;

@@ -1735,7 +1735,7 @@ public class MainActivity extends AppCompatActivity {
             layoutSubChips.addView(btnFilterDialog);
 
             // Shortcut Genre di sebelah Filter (sebelumnya tersembunyi di menu More)
-            TextView btnGenreQuick = createSubFilterChip("🎭 " + getString(R.string.action_select_genre), false);
+            TextView btnGenreQuick = createSubFilterChip(getString(R.string.action_select_genre), false);
             btnGenreQuick.setOnClickListener(v -> {
                 HapticHelper.performClick(v);
                 showGenreSelectorDialog();
@@ -1786,7 +1786,7 @@ public class MainActivity extends AppCompatActivity {
             scrollSubFilters.setVisibility(View.VISIBLE);
 
             // 1. Primary Action Chip: Open Genre Selector Dialog
-            TextView btnPickGenre = createSubFilterChip("🔍 " + getString(R.string.action_select_genre), true);
+            TextView btnPickGenre = createSubFilterChip(getString(R.string.action_select_genre), true);
             btnPickGenre.setOnClickListener(v -> {
                 HapticHelper.performClick(v);
                 showGenreSelectorDialog();
