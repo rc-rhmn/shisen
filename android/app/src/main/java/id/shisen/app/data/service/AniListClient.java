@@ -579,7 +579,21 @@ public class AniListClient {
         return filters.toString();
     }
 
+    private static String buildCatalogGenreClause(String genre) {
+        if (genre == null) return "";
+        String trimmed = genre.trim();
+        if (trimmed.isEmpty()) return "";
+        String clean = mapGenreAlias(trimmed);
+        boolean official = ANILIST_OFFICIAL_GENRES.contains(clean.toLowerCase(Locale.US));
+        String escaped = clean.replace("\\", "\\\\").replace("\"", "\\\"");
+        return (official ? ", genre: \"" : ", tag: \"") + escaped + "\"";
+    }
+
     public static void getCatalogCrossFiltered(String sort, String year, String season, String month, String type, String status, int page, int perPage, PagedCallback<List<Anime>> callback) {
+        getCatalogCrossFiltered(sort, year, season, month, type, status, "", page, perPage, callback);
+    }
+
+    public static void getCatalogCrossFiltered(String sort, String year, String season, String month, String type, String status, String genre, int page, int perPage, PagedCallback<List<Anime>> callback) {
         String sortOrder = "POPULARITY_DESC";
         if ("score".equalsIgnoreCase(sort)) sortOrder = "SCORE_DESC";
         else if ("latest".equalsIgnoreCase(sort)) sortOrder = "START_DATE_DESC";
@@ -588,13 +602,14 @@ public class AniListClient {
         else if ("most_favorite".equalsIgnoreCase(sort)) sortOrder = "FAVOURITES_DESC";
 
         String filters = buildCatalogFilters(year, season, month, type, status);
+        String genreClause = buildCatalogGenreClause(genre);
 
         String query = String.format(Locale.US,
                 "query ($page: Int, $perPage: Int) { " +
                 "Page(page: $page, perPage: $perPage) { " +
                 "pageInfo { hasNextPage total currentPage } " +
-                "media(sort: %s, type: ANIME%s, genre_not_in: [\"Hentai\"]%s) { " +
-                MEDIA_FIELDS + " } } }", sortOrder, adultFilterClause(), filters);
+                "media(sort: %s, type: ANIME%s, genre_not_in: [\"Hentai\"]%s%s) { " +
+                MEDIA_FIELDS + " } } }", sortOrder, adultFilterClause(), genreClause, filters);
         executePagedQuery(query, page, perPage, callback);
     }
 

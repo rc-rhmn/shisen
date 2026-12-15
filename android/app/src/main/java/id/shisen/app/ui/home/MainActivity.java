@@ -220,6 +220,7 @@ public class MainActivity extends AppCompatActivity {
     private String filterCatalogMonth = "";
     private String filterCatalogType = "";
     private String filterCatalogStatus = "";
+    private String filterCatalogGenre = "";
 
     public static class GenreItem {
         public final String title;
@@ -1030,7 +1031,7 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
                 super.onScrolled(recyclerView, dx, dy);
-                if (currentTab == MainTab.MUSIM || currentTab == MainTab.KATALOG) {
+                if (currentTab == MainTab.MUSIM || currentTab == MainTab.KATALOG || currentTab == MainTab.GENRE) {
                     syncMusimPaginationWithScroll();
                 }
                 if (!isFloatingPaginationVisible()) return;
@@ -1735,7 +1736,9 @@ public class MainActivity extends AppCompatActivity {
             layoutSubChips.addView(btnFilterDialog);
 
             // Shortcut Genre di sebelah Filter (sebelumnya tersembunyi di menu More)
-            TextView btnGenreQuick = createSubFilterChip(getString(R.string.action_select_genre), false);
+            TextView btnGenreQuick = createSubFilterChip(
+                    filterCatalogGenre.isEmpty() ? getString(R.string.action_select_genre) : filterCatalogGenre,
+                    !filterCatalogGenre.isEmpty());
             btnGenreQuick.setOnClickListener(v -> {
                 HapticHelper.performClick(v);
                 showGenreSelectorDialog();
@@ -1890,7 +1893,8 @@ public class MainActivity extends AppCompatActivity {
                 !filterCatalogSeason.isEmpty() ||
                 !filterCatalogMonth.isEmpty() ||
                 !filterCatalogType.isEmpty() ||
-                !filterCatalogStatus.isEmpty();
+                !filterCatalogStatus.isEmpty() ||
+                !filterCatalogGenre.isEmpty();
     }
 
     private String getCatalogFilterSummary() {
@@ -1901,6 +1905,8 @@ public class MainActivity extends AppCompatActivity {
         else if ("az".equals(filterCatalogSort)) parts.add(getString(R.string.sort_alpha).toUpperCase(Locale.US));
         else if ("most_favorite".equals(filterCatalogSort)) parts.add(getString(R.string.sort_favorites).toUpperCase(Locale.US));
         else parts.add(getString(R.string.sort_popular).toUpperCase(Locale.US));
+
+        if (!filterCatalogGenre.isEmpty()) parts.add(filterCatalogGenre.toUpperCase(Locale.US));
 
         if (!filterCatalogYear.isEmpty()) parts.add(filterCatalogYear.toUpperCase(Locale.US));
         if (!filterCatalogSeason.isEmpty()) {
@@ -1940,6 +1946,7 @@ public class MainActivity extends AppCompatActivity {
         filterCatalogMonth = "";
         filterCatalogType = "";
         filterCatalogStatus = "";
+        filterCatalogGenre = "";
         currentPage = 1;
     }
 
@@ -2114,6 +2121,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showGenreSelectorDialog() {
+        // Di tab Katalog, genre jadi bagian dari cross-filter katalog (tetap di tab Katalog)
+        final boolean catalogMode = currentTab == MainTab.KATALOG;
         Dialog dialog = new Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setContentView(R.layout.dialog_genre_selector);
@@ -2128,7 +2137,14 @@ public class MainActivity extends AppCompatActivity {
         rvGenres.setLayoutManager(new GridLayoutManager(this, 2));
         GenreChipAdapter genreAdapter = new GenreChipAdapter((slug, title) -> {
             dialog.dismiss();
-            setGenreFilter(title);
+            if (catalogMode) {
+                filterCatalogGenre = title;
+                currentPage = 1;
+                updateSubFilterUI();
+                loadCurrentFeed();
+            } else {
+                setGenreFilter(title);
+            }
         });
         rvGenres.setAdapter(genreAdapter);
         boolean safeMode = AppSettings.isSafeMode(this);
@@ -2159,6 +2175,13 @@ public class MainActivity extends AppCompatActivity {
             btnReset.setOnClickListener(v -> {
                 HapticHelper.performClick(v);
                 dialog.dismiss();
+                if (catalogMode) {
+                    filterCatalogGenre = "";
+                    currentPage = 1;
+                    updateSubFilterUI();
+                    loadCurrentFeed();
+                    return;
+                }
                 selectedGenre = "Action";
                 currentTab = MainTab.GENRE;
                 currentPage = 1;
@@ -2486,8 +2509,8 @@ public class MainActivity extends AppCompatActivity {
         mainHandler.removeCallbacks(expandPaginationRunnable);
         isPaginationFolded = false;
 
-        // Tab Musim & Katalog: kontrol halaman hanya muncul saat daftar sudah di dasar
-        if ((currentTab == MainTab.MUSIM || currentTab == MainTab.KATALOG)
+        // Tab Musim, Katalog & Genre: kontrol halaman hanya muncul saat daftar sudah di dasar
+        if ((currentTab == MainTab.MUSIM || currentTab == MainTab.KATALOG || currentTab == MainTab.GENRE)
                 && rvGrid != null && rvGrid.canScrollVertically(1)) {
             hideAllPaginationChrome();
             return;
@@ -2569,7 +2592,8 @@ public class MainActivity extends AppCompatActivity {
             return "feed_jadwal_" + selectedDayOfWeek + safeSuffix;
         } else if (currentTab == MainTab.KATALOG) {
             return "feed_katalog_" + filterCatalogSort + "_" + filterCatalogYear + "_" + filterCatalogSeason +
-                    "_" + filterCatalogMonth + "_" + filterCatalogType + "_" + filterCatalogStatus + "_p" + page + safeSuffix;
+                    "_" + filterCatalogMonth + "_" + filterCatalogType + "_" + filterCatalogStatus + "_" +
+                    filterCatalogGenre + "_p" + page + safeSuffix;
         } else if (currentTab == MainTab.GENRE) {
             return "feed_genre_" + selectedGenre + "_p" + page + safeSuffix;
         }
@@ -2756,7 +2780,7 @@ public class MainActivity extends AppCompatActivity {
                 btnClearHistoryAll.setVisibility(View.GONE);
                 AniListClient.getCatalogCrossFiltered(
                         filterCatalogSort, filterCatalogYear, filterCatalogSeason, filterCatalogMonth,
-                        filterCatalogType, filterCatalogStatus, currentPage, 40,
+                        filterCatalogType, filterCatalogStatus, filterCatalogGenre, currentPage, 40,
                         createPagedCallback(getString(R.string.error_load_catalog), false, 40, cacheKey, hasStaleData, reqSeq)
                 );
                 break;
