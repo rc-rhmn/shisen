@@ -35,6 +35,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
     public static final int VIEW_TYPE_CARD_COMPACT = 4;
     public static final int VIEW_TYPE_SWIMLANE = 5;
     public static final int VIEW_TYPE_CONTINUE_ROW = 6;
+    public static final int VIEW_TYPE_EPISODE_ROW = 7;
 
     public interface OnSwimlaneMoreClickListener {
         void onSeeAll(String moreActionTag);
@@ -59,8 +60,8 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
     private Anime heroAnime = null;
     private String layoutMode = AppSettings.LAYOUT_ORIGINAL;
     private boolean swimlaneActive = false;
-    /** Baris "Lanjut Tonton" yang tampil di atas rak swimlane (mode Beranda Swimlane). */
-    private Anime swimlaneContinueRow = null;
+    /** Baris horizontal khusus di atas rak swimlane (mode Beranda Swimlane): Lanjut Tonton / Episode Baru. */
+    private final List<Anime> swimlaneRows = new ArrayList<>();
     private OnSwimlaneMoreClickListener swimlaneMoreClickListener;
 
     public AnimeAdapter(Context context) {
@@ -117,40 +118,58 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         notifyDataSetChanged();
     }
 
+    private static boolean isPinnedRow(Anime a) {
+        return a != null && (a.isContinueRow || a.isEpisodeRow);
+    }
+
+    private static boolean sameRowKind(Anime a, Anime b) {
+        return a != null && b != null
+                && a.isContinueRow == b.isContinueRow
+                && a.isEpisodeRow == b.isEpisodeRow;
+    }
+
+    private static int viewTypeForRow(Anime row) {
+        return row != null && row.isEpisodeRow ? VIEW_TYPE_EPISODE_ROW : VIEW_TYPE_CONTINUE_ROW;
+    }
+
     /**
-     * Ganti hanya baris "Lanjut Tonton" bila item lain identik, supaya kembali dari player tidak
-     * me-rebind seluruh grid. Return false bila struktur feed berubah (pakai updateFeed).
+     * Ganti baris horizontal khusus (Lanjut Tonton / Episode Baru) bila item lain identik, supaya
+     * kembali dari player tidak me-rebind seluruh grid. Return false bila struktur feed berubah.
      */
-    public boolean replaceContinueRow(List<Anime> newItems) {
+    public boolean replacePinnedRows(List<Anime> newItems) {
         if (newItems == null || newItems.size() != items.size()) return false;
-        int idx = -1;
+        List<Integer> rowIdx = new ArrayList<>();
         for (int i = 0; i < items.size(); i++) {
-            Anime a = items.get(i);
-            if (a != null && a.isContinueRow) {
-                idx = i;
-                break;
-            }
+            if (isPinnedRow(items.get(i))) rowIdx.add(i);
         }
-        if (idx < 0) return false;
-        Anime incoming = newItems.get(idx);
-        if (incoming == null || !incoming.isContinueRow) return false;
+        if (rowIdx.isEmpty()) return false;
+        for (int idx : rowIdx) {
+            if (!sameRowKind(items.get(idx), newItems.get(idx))) return false;
+        }
         for (int i = 0; i < items.size(); i++) {
-            if (i == idx) continue;
+            if (rowIdx.contains(i)) continue;
             Anime a = items.get(i);
             Anime b = newItems.get(i);
             if (a != b && (a == null || !a.isVisuallyEquivalent(b))) return false;
         }
-        if (!items.get(idx).isVisuallyEquivalent(incoming)) {
+        int heroOffset = heroAnime != null ? 1 : 0;
+        for (int idx : rowIdx) {
+            Anime incoming = newItems.get(idx);
+            if (items.get(idx).isVisuallyEquivalent(incoming)) continue;
             items.set(idx, incoming);
-            int heroOffset = heroAnime != null ? 1 : 0;
-            int adapterPos = heroOffset + idx;
             if (swimlaneActive) {
-                // Mode swimlane: baris ini selalu tepat setelah hero, bukan di indeks items
-                swimlaneContinueRow = incoming;
-                adapterPos = heroOffset;
+                for (int r = 0; r < swimlaneRows.size(); r++) {
+                    if (sameRowKind(swimlaneRows.get(r), incoming)) {
+                        swimlaneRows.set(r, incoming);
+                        // Mode swimlane: baris-baris ini tepat setelah hero
+                        notifyItemChanged(heroOffset + r, "pinned_row");
+                        break;
+                    }
+                }
+            } else {
+                // Payload: holder yang sama dipakai ulang, posisi scroll horizontal tetap
+                notifyItemChanged(heroOffset + idx, "pinned_row");
             }
-            // Payload: holder yang sama dipakai ulang, posisi scroll horizontal tetap
-            notifyItemChanged(adapterPos, "continue_row");
         }
         return true;
     }
@@ -195,8 +214,8 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         }
         if (swimlaneActive) {
             int contentPos = (heroAnime != null) ? position - 1 : position;
-            if (swimlaneContinueRow != null && contentPos == 0) {
-                return VIEW_TYPE_CONTINUE_ROW;
+            if (contentPos >= 0 && contentPos < swimlaneRows.size()) {
+                return viewTypeForRow(swimlaneRows.get(contentPos));
             }
             return VIEW_TYPE_SWIMLANE;
         }
@@ -204,6 +223,9 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         if (actualPos >= 0 && actualPos < items.size()) {
             if (items.get(actualPos).isContinueRow) {
                 return VIEW_TYPE_CONTINUE_ROW;
+            }
+            if (items.get(actualPos).isEpisodeRow) {
+                return VIEW_TYPE_EPISODE_ROW;
             }
             if (items.get(actualPos).isHeader) {
                 return VIEW_TYPE_HEADER;
@@ -221,7 +243,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
     @Override
     public int getItemCount() {
         int count = swimlaneActive
-                ? swimlanes.size() + (swimlaneContinueRow != null ? 1 : 0)
+                ? swimlanes.size() + swimlaneRows.size()
                 : items.size();
         if (heroAnime != null) {
             count += 1;
@@ -238,6 +260,9 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         } else if (viewType == VIEW_TYPE_CONTINUE_ROW) {
             View view = LayoutInflater.from(context).inflate(R.layout.item_continue_row, parent, false);
             return new ContinueRowViewHolder(view, context);
+        } else if (viewType == VIEW_TYPE_EPISODE_ROW) {
+            View view = LayoutInflater.from(context).inflate(R.layout.item_continue_row, parent, false);
+            return new EpisodeRowViewHolder(view, context);
         } else if (viewType == VIEW_TYPE_HEADER) {
             View view = LayoutInflater.from(context).inflate(R.layout.item_lane_header, parent, false);
             return new HeaderViewHolder(view);
@@ -262,11 +287,9 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         if (viewType == VIEW_TYPE_HERO) {
             bindHero((HeroViewHolder) holder, heroAnime);
         } else if (viewType == VIEW_TYPE_CONTINUE_ROW) {
-            int actualPos = (heroAnime != null) ? position - 1 : position;
-            Anime row = swimlaneActive
-                    ? swimlaneContinueRow
-                    : (actualPos >= 0 && actualPos < items.size() ? items.get(actualPos) : null);
-            bindContinueRow((ContinueRowViewHolder) holder, row);
+            bindContinueRow((ContinueRowViewHolder) holder, resolvePinnedRowForPosition(position));
+        } else if (viewType == VIEW_TYPE_EPISODE_ROW) {
+            bindEpisodeRow((EpisodeRowViewHolder) holder, resolvePinnedRowForPosition(position));
         } else if (viewType == VIEW_TYPE_HEADER) {
             int actualPos = (heroAnime != null) ? position - 1 : position;
             if (actualPos >= 0 && actualPos < items.size()) {
@@ -274,7 +297,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             }
         } else if (viewType == VIEW_TYPE_SWIMLANE) {
             int actualPos = ((heroAnime != null) ? position - 1 : position)
-                    - (swimlaneContinueRow != null ? 1 : 0);
+                    - swimlaneRows.size();
             if (actualPos >= 0 && actualPos < swimlanes.size()) {
                 bindSwimlane((SwimlaneViewHolder) holder, swimlanes.get(actualPos));
             }
@@ -286,12 +309,28 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         }
     }
 
+    private Anime resolvePinnedRowForPosition(int position) {
+        int actualPos = (heroAnime != null) ? position - 1 : position;
+        if (swimlaneActive) {
+            return actualPos >= 0 && actualPos < swimlaneRows.size() ? swimlaneRows.get(actualPos) : null;
+        }
+        return actualPos >= 0 && actualPos < items.size() ? items.get(actualPos) : null;
+    }
+
     private void bindContinueRow(ContinueRowViewHolder holder, Anime row) {
         if (row == null) return;
         if (holder.header != null) {
             bindHeader(holder.header, Anime.createHeader(row.headerTitle, row.headerSubtitle));
         }
         holder.adapter.setData(row.rowItems);
+    }
+
+    private void bindEpisodeRow(EpisodeRowViewHolder holder, Anime row) {
+        if (row == null) return;
+        if (holder.header != null) {
+            bindHeader(holder.header, Anime.createHeader(row.headerTitle, row.headerSubtitle));
+        }
+        holder.adapter.setDataIfChanged(row.rowItems);
     }
 
     private void bindHeader(HeaderViewHolder holder, Anime header) {
@@ -356,20 +395,23 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
 
     private void rebuildSwimlanes() {
         swimlanes.clear();
-        swimlaneContinueRow = null;
+        swimlaneRows.clear();
         if (!swimlaneActive || items.isEmpty()) return;
 
-        // Penanda baris "Lanjut Tonton" dirender sendiri (bukan sebagai kartu di rak poster)
+        // Baris horizontal khusus (Lanjut Tonton / Episode Baru) dirender sendiri di atas rak poster
         List<Anime> src = items;
+        List<Anime> remaining = new ArrayList<>(items.size());
+        boolean hasRow = false;
         for (int i = 0; i < items.size(); i++) {
             Anime a = items.get(i);
-            if (a != null && a.isContinueRow) {
-                swimlaneContinueRow = a;
-                src = new ArrayList<>(items);
-                src.remove(i);
-                break;
+            if (isPinnedRow(a)) {
+                swimlaneRows.add(a);
+                hasRow = true;
+            } else {
+                remaining.add(a);
             }
         }
+        if (hasRow) src = remaining;
         if (src.isEmpty()) return;
 
         boolean hasHeaders = false;
@@ -880,6 +922,26 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             rvRow.setNestedScrollingEnabled(false);
             rvRow.setItemAnimator(null);
             adapter = new HistoryHorizontalAdapter(context);
+            rvRow.setAdapter(adapter);
+        }
+    }
+
+    /** Baris horizontal "Episode Baru": header + poster (bukan kartu riwayat). */
+    public static class EpisodeRowViewHolder extends RecyclerView.ViewHolder {
+        final HeaderViewHolder header;
+        final RecyclerView rvRow;
+        final PosterHorizontalAdapter adapter;
+
+        public EpisodeRowViewHolder(@NonNull View itemView, Context context) {
+            super(itemView);
+            View headerView = itemView.findViewById(R.id.continue_row_header);
+            header = headerView != null ? new HeaderViewHolder(headerView) : null;
+            rvRow = itemView.findViewById(R.id.rv_continue_row);
+            rvRow.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(
+                    context, androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL, false));
+            rvRow.setNestedScrollingEnabled(false);
+            rvRow.setItemAnimator(null);
+            adapter = new PosterHorizontalAdapter(context);
             rvRow.setAdapter(adapter);
         }
     }

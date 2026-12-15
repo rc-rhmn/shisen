@@ -610,4 +610,19 @@
     <string name="player_qs_aspect">画面比率</string>
     <string name="player_qs_episodes">エピソード選択</string>
     <string name="player_qs_pip">ピクチャー・イン・ピクチャー</string>
+    <!-- Backup & Restore -->
+    <string name="settings_backup_title">バックアップと復元</string>
+    <string name="settings_backup_desc">お気に入り、履歴、進捗、設定を保存または復元</string>
+    <string name="settings_backup_create">バックアップを作成</string>
+    <string name="settings_backup_restore">ファイルから復元</string>
+    <string name="backup_creating">バックアップを作成中…</string>
+    <string name="backup_success">バックアップを保存しました:\n%1$s</string>
+    <string name="backup_failed">バックアップの作成に失敗しました: %1$s</string>
+    <string name="backup_restore_confirm_title">バックアップを復元しますか？</string>
+    <string name="backup_restore_confirm_msg">同じタイトルのデータは上書きされます。バックアップにないデータは保持されます。アプリ設定はバックアップの内容に置き換えられます。</string>
+    <string name="backup_restore_confirm_ok">復元</string>
+    <string name="backup_restore_success">バックアップを復元しました — お気に入り %1$d、履歴 %2$d、エピソード %3$d、進捗 %4$d</string>
+    <string name="backup_restore_failed">バックアップの復元に失敗しました: %1$s</string>
+    <string name="backup_restore_invalid">有効な Shisen バックアップファイルではありません</string>
+    <string name="backup_no_picker">バックアップファイルを選択するファイルマネージャーがありません</string>
 </resources>

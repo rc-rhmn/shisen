@@ -100,10 +100,19 @@ public class PosterHorizontalAdapter extends RecyclerView.Adapter<PosterHorizont
             holder.tvBadgeScore.setVisibility(View.GONE);
         }
 
-        String badge = AnimeAdapter.getLocalizedBadge(context, anime);
+        String badge = anime.isNewEpisode
+                ? context.getString(R.string.badge_new_episode)
+                : AnimeAdapter.getLocalizedBadge(context, anime);
         if (badge != null && !badge.isEmpty()) {
             holder.tvBadgeEp.setVisibility(View.VISIBLE);
             holder.tvBadgeEp.setText(badge);
+            if (anime.isNewEpisode) {
+                id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
+                        holder.tvBadgeEp,
+                        id.shisen.app.util.AnimeThemeManager.createPillDrawable(
+                                context, 0x33FFB300, 0xFFFFB300, 1f, 10f));
+                holder.tvBadgeEp.setTextColor(0xFFFFD166);
+            }
         } else if (anime.epsCounter != null && !anime.epsCounter.isEmpty() && !"null".equalsIgnoreCase(anime.epsCounter)) {
             holder.tvBadgeEp.setVisibility(View.VISIBLE);
             holder.tvBadgeEp.setText(anime.epsCounter);

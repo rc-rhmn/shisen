@@ -139,6 +139,11 @@ public class MainActivity extends AppCompatActivity {
 
     private AnimeAdapter gridAdapter;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
+    // Backup & restore data lokal (Settings → Backup & Restore)
+    private static final int REQ_BACKUP_STORAGE_PERMISSION = 4107;
+    private boolean pendingBackupAfterStoragePermission = false;
+    private androidx.activity.result.ActivityResultLauncher<Intent> backupRestoreLauncher;
     private Runnable searchDebounceRunnable;
     private boolean suppressSearchWatch = false;
 
@@ -331,6 +336,13 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        backupRestoreLauncher = registerForActivityResult(
+                new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    if (result == null || result.getResultCode() != RESULT_OK || result.getData() == null) return;
+                    android.net.Uri uri = result.getData().getData();
+                    if (uri != null) restoreBackupFromUri(uri);
+                });
         lastBoundOrientation = getResources().getConfiguration().orientation;
         setContentView(R.layout.activity_main);
         SystemUiHelper.applySystemBarsTheme(this);
@@ -404,6 +416,109 @@ public class MainActivity extends AppCompatActivity {
         if (currentTab == MainTab.FAVORIT) {
             loadCurrentFeed();
         } else if (currentTab == MainTab.MUSIM && isContinueLaneContext()) {
+            refreshContinueLane();
+        }
+    }
+
+    // ==========================================
+    // Backup & restore data lokal (Settings)
+    // ==========================================
+    /** Dipanggil Settings: buat file backup di Download/Shisen (Android 10+ tanpa izin). */
+    public void createBackupFromSettings() {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q
+                && ContextCompat.checkSelfPermission(this, android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            pendingBackupAfterStoragePermission = true;
+            androidx.core.app.ActivityCompat.requestPermissions(this,
+                    new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE},
+                    REQ_BACKUP_STORAGE_PERMISSION);
+            return;
+        }
+        runCreateBackup(false);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQ_BACKUP_STORAGE_PERMISSION) return;
+        boolean granted = grantResults.length > 0
+                && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        boolean shouldRun = pendingBackupAfterStoragePermission;
+        pendingBackupAfterStoragePermission = false;
+        if (shouldRun) runCreateBackup(!granted);
+    }
+
+    private void runCreateBackup(boolean fallbackInternal) {
+        Toast.makeText(this, R.string.backup_creating, Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            try {
+                String json = id.shisen.app.data.backup.BackupManager.exportJson(this);
+                String fileName = id.shisen.app.data.backup.BackupManager.defaultFileName();
+                String location = fallbackInternal
+                        ? id.shisen.app.data.backup.BackupManager.writeBackupFileInternal(this, fileName, json)
+                        : id.shisen.app.data.backup.BackupManager.writeBackupFile(this, fileName, json);
+                final String msg = getString(R.string.backup_success, location);
+                mainHandler.post(() -> Toast.makeText(this, msg, Toast.LENGTH_LONG).show());
+            } catch (Exception e) {
+                final String reason = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                final String msg = getString(R.string.backup_failed, reason);
+                mainHandler.post(() -> Toast.makeText(this, msg, Toast.LENGTH_LONG).show());
+            }
+        }, "shisen-backup-export").start();
+    }
+
+    /** Dipanggil Settings: pilih file backup lewat SAF, picker mulai di Download/Shisen bila didukung. */
+    public void pickBackupFile() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/json", "text/plain", "application/octet-stream"});
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            try {
+                android.net.Uri initial = android.provider.DocumentsContract.buildDocumentUri(
+                        "com.android.externalstorage.documents",
+                        "primary:Download/" + id.shisen.app.data.backup.BackupManager.BACKUP_DIR_NAME);
+                intent.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, initial);
+            } catch (Throwable ignored) {}
+        }
+        try {
+            backupRestoreLauncher.launch(intent);
+        } catch (Exception e) {
+            Toast.makeText(this, R.string.backup_no_picker, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void restoreBackupFromUri(android.net.Uri uri) {
+        new Thread(() -> {
+            try {
+                String json = id.shisen.app.data.backup.BackupManager.readText(this, uri);
+                id.shisen.app.data.backup.BackupManager.RestoreResult res =
+                        id.shisen.app.data.backup.BackupManager.restoreJson(this, json);
+                final String msg = getString(R.string.backup_restore_success,
+                        res.bookmarks, res.history, res.watchedEps, res.watchProgress);
+                mainHandler.post(() -> {
+                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                    afterBackupRestore();
+                });
+            } catch (Exception e) {
+                final String msg = e instanceof org.json.JSONException
+                        ? getString(R.string.backup_restore_invalid)
+                        : getString(R.string.backup_restore_failed,
+                                e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
+                mainHandler.post(() -> Toast.makeText(this, msg, Toast.LENGTH_LONG).show());
+            }
+        }, "shisen-backup-restore").start();
+    }
+
+    private void afterBackupRestore() {
+        AnimeThemeManager.reloadTheme(this);
+        applyCurrentTheme();
+        AniListClient.setSafeModeEnabled(AppSettings.isSafeMode(this));
+        if (settingsViewController != null) settingsViewController.refreshUI();
+        refreshFavoriteNewIndicator();
+        if (currentTab == MainTab.RIWAYAT || currentTab == MainTab.FAVORIT) {
+            loadCurrentFeed();
+        } else if (currentTab == MainTab.MUSIM) {
             refreshContinueLane();
         }
     }
@@ -869,8 +984,9 @@ public class MainActivity extends AppCompatActivity {
                 if (type == AnimeAdapter.VIEW_TYPE_HERO
                         || type == AnimeAdapter.VIEW_TYPE_HEADER
                         || type == AnimeAdapter.VIEW_TYPE_SWIMLANE
-                        || type == AnimeAdapter.VIEW_TYPE_CONTINUE_ROW) {
-                    return glm.getSpanCount(); // Spans full columns for Hero, Headers, Swimlanes & baris Lanjut Tonton
+                        || type == AnimeAdapter.VIEW_TYPE_CONTINUE_ROW
+                        || type == AnimeAdapter.VIEW_TYPE_EPISODE_ROW) {
+                    return glm.getSpanCount(); // Spans full columns for Hero, Headers, Swimlanes & baris horizontal
                 }
                 return 1;
             }
@@ -2738,8 +2854,8 @@ public class MainActivity extends AppCompatActivity {
         if (gridAdapter.getItemCount() == 0) return;
         if (layoutEmpty != null && layoutEmpty.getVisibility() == View.VISIBLE) return;
         List<Anime> next = withContinueLane(lastHomeHero, lastHomeItems);
-        // Cukup refresh satu baris bila katalog tidak berubah (tanpa rebind seluruh grid)
-        if (!gridAdapter.replaceContinueRow(next)) {
+        // Cukup refresh baris horizontal bila katalog tidak berubah (tanpa rebind seluruh grid)
+        if (!gridAdapter.replacePinnedRows(next)) {
             gridAdapter.updateFeed(lastHomeHero, next);
         }
     }
@@ -2776,9 +2892,8 @@ public class MainActivity extends AppCompatActivity {
         try {
             List<Anime> newEpisodes = FavoriteEpisodeUpdater.getNewEpisodes(this, NEW_EPISODE_SECTION_MAX);
             if (newEpisodes != null && !newEpisodes.isEmpty()) {
-                out.add(Anime.createHeader(getString(R.string.lane_header_new_episodes),
-                        getString(R.string.lane_header_new_episodes_sub)));
-                out.addAll(newEpisodes);
+                out.add(Anime.createEpisodeRow(getString(R.string.lane_header_new_episodes),
+                        getString(R.string.lane_header_new_episodes_sub), newEpisodes));
             }
         } catch (Throwable ignored) {}
 

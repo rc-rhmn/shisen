@@ -610,4 +610,19 @@
     <string name="player_qs_aspect">Rasio Layar</string>
     <string name="player_qs_episodes">Pilih Episode</string>
     <string name="player_qs_pip">Picture-in-Picture</string>
+    <!-- Backup & Restore -->
+    <string name="settings_backup_title">Backup &amp; Restore</string>
+    <string name="settings_backup_desc">Simpan atau pulihkan Favorit, Riwayat, progres, dan pengaturan</string>
+    <string name="settings_backup_create">Buat backup</string>
+    <string name="settings_backup_restore">Pulihkan dari file</string>
+    <string name="backup_creating">Membuat backup…</string>
+    <string name="backup_success">Backup tersimpan:\n%1$s</string>
+    <string name="backup_failed">Gagal membuat backup: %1$s</string>
+    <string name="backup_restore_confirm_title">Pulihkan backup?</string>
+    <string name="backup_restore_confirm_msg">Data dengan judul yang sama akan ditimpa; data lain yang tidak ada di backup tetap dipertahankan. Pengaturan aplikasi diganti sesuai isi backup.</string>
+    <string name="backup_restore_confirm_ok">Pulihkan</string>
+    <string name="backup_restore_success">Backup dipulihkan — %1$d favorit, %2$d riwayat, %3$d episode, %4$d progres</string>
+    <string name="backup_restore_failed">Gagal memulihkan backup: %1$s</string>
+    <string name="backup_restore_invalid">File bukan backup Shisen yang valid</string>
+    <string name="backup_no_picker">Tidak ada File Manager untuk memilih file backup</string>
 </resources>

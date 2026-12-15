@@ -610,4 +610,19 @@
     <string name="player_qs_aspect">Aspect Ratio</string>
     <string name="player_qs_episodes">Select Episode</string>
     <string name="player_qs_pip">Picture-in-Picture</string>
+    <!-- Backup & Restore -->
+    <string name="settings_backup_title">Backup &amp; Restore</string>
+    <string name="settings_backup_desc">Save or restore Favorites, History, progress, and settings</string>
+    <string name="settings_backup_create">Create backup</string>
+    <string name="settings_backup_restore">Restore from file</string>
+    <string name="backup_creating">Creating backup…</string>
+    <string name="backup_success">Backup saved:\n%1$s</string>
+    <string name="backup_failed">Failed to create backup: %1$s</string>
+    <string name="backup_restore_confirm_title">Restore backup?</string>
+    <string name="backup_restore_confirm_msg">Entries with the same title will be overwritten; other data not in the backup is kept. App settings are replaced with the settings from the backup.</string>
+    <string name="backup_restore_confirm_ok">Restore</string>
+    <string name="backup_restore_success">Backup restored — %1$d favorites, %2$d history, %3$d episodes, %4$d progress</string>
+    <string name="backup_restore_failed">Failed to restore backup: %1$s</string>
+    <string name="backup_restore_invalid">Not a valid Shisen backup file</string>
+    <string name="backup_no_picker">No File Manager available to pick the backup file</string>
 </resources>

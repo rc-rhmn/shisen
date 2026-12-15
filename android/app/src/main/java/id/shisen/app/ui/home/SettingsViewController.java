@@ -92,6 +92,7 @@ public class SettingsViewController {
     private View cardSettingStorage;
     private TextView tvCurrentStorageName;
     private TextView btnManageDownloads;
+    private View btnBackupRestore;
     private View btnTrakteer;
     private TextView btnCheckUpdate;
     private TextView btnOpenReleases;
@@ -156,6 +157,7 @@ public class SettingsViewController {
         cardSettingStorage = root.findViewById(R.id.card_setting_storage);
         tvCurrentStorageName = root.findViewById(R.id.tv_current_storage_name);
         btnManageDownloads = root.findViewById(R.id.btn_settings_manage_downloads);
+        btnBackupRestore = root.findViewById(R.id.btn_settings_backup_restore);
         btnTrakteer = root.findViewById(R.id.btn_settings_trakteer);
         btnCheckUpdate = root.findViewById(R.id.btn_settings_check_update);
         btnOpenReleases = root.findViewById(R.id.btn_settings_open_releases);
@@ -834,6 +836,33 @@ public class SettingsViewController {
     // ==========================================
     // 5. SISTEM & PEMBARUAN
     // ==========================================
+    private void showBackupDialog() {
+        String[] options = {
+                host.getString(R.string.settings_backup_create),
+                host.getString(R.string.settings_backup_restore)
+        };
+        new AlertDialog.Builder(host)
+                .setTitle(R.string.settings_backup_title)
+                .setItems(options, (dialog, which) -> {
+                    if (which == 0) {
+                        host.createBackupFromSettings();
+                    } else {
+                        showRestoreConfirmDialog();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void showRestoreConfirmDialog() {
+        new AlertDialog.Builder(host)
+                .setTitle(R.string.backup_restore_confirm_title)
+                .setMessage(R.string.backup_restore_confirm_msg)
+                .setPositiveButton(R.string.backup_restore_confirm_ok, (d, w) -> host.pickBackupFile())
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
     private void setupSupportAndUpdates() {
         if (btnTrakteer != null) {
             btnTrakteer.setOnClickListener(v -> {
@@ -858,6 +887,13 @@ public class SettingsViewController {
             btnManageDownloads.setOnClickListener(v -> {
                 HapticHelper.performClick(v);
                 id.shisen.app.ui.dialog.DownloadsDialog.show(host);
+            });
+        }
+
+        if (btnBackupRestore != null) {
+            btnBackupRestore.setOnClickListener(v -> {
+                HapticHelper.performClick(v);
+                showBackupDialog();
             });
         }
 
@@ -1136,6 +1172,7 @@ public class SettingsViewController {
                     R.id.btn_settings_ai_reset_prompt,
                     R.id.card_setting_storage,
                     R.id.btn_settings_manage_downloads,
+                    R.id.btn_settings_backup_restore,
                     R.id.btn_settings_clear_cache,
                     R.id.btn_settings_check_update,
                     R.id.row_settings_system_toggle

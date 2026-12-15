@@ -43,6 +43,8 @@ public class Anime implements Serializable {
     public long lastPlayedDurationMs = 0;
     /** Item penanda baris horizontal "Lanjut Tonton" di home; isinya ada di {@link #rowItems}. */
     public boolean isContinueRow = false;
+    /** Item penanda baris horizontal "Episode Baru" di home; isinya ada di {@link #rowItems}. */
+    public boolean isEpisodeRow = false;
     public transient List<Anime> rowItems = null;
 
     // Dual-Lane Header & Long-Running support
@@ -102,6 +104,17 @@ public class Anime implements Serializable {
         a.headerSubtitle = subtitle;
         a.title = title;
         a.slug = "continue_row";
+        a.rowItems = items != null ? new ArrayList<>(items) : new ArrayList<>();
+        return a;
+    }
+
+    public static Anime createEpisodeRow(String title, String subtitle, List<Anime> items) {
+        Anime a = new Anime();
+        a.isEpisodeRow = true;
+        a.headerTitle = title;
+        a.headerSubtitle = subtitle;
+        a.title = title;
+        a.slug = "episode_row";
         a.rowItems = items != null ? new ArrayList<>(items) : new ArrayList<>();
         return a;
     }
@@ -365,6 +378,7 @@ public class Anime implements Serializable {
                 this.isLongRunning == o.isLongRunning &&
                 this.isNewEpisode == o.isNewEpisode &&
                 this.isContinueRow == o.isContinueRow &&
+                this.isEpisodeRow == o.isEpisodeRow &&
                 rowItemsEquivalent(this.rowItems, o.rowItems) &&
                 java.util.Objects.equals(this.slug, o.slug) &&
                 java.util.Objects.equals(this.title, o.title) &&

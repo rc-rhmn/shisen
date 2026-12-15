@@ -610,4 +610,19 @@
     <string name="player_qs_aspect">Relación de Aspecto</string>
     <string name="player_qs_episodes">Seleccionar Episodio</string>
     <string name="player_qs_pip">Picture-in-Picture</string>
+    <!-- Backup & Restore -->
+    <string name="settings_backup_title">Copia de seguridad y restauración</string>
+    <string name="settings_backup_desc">Guarda o restaura Favoritos, Historial, progreso y ajustes</string>
+    <string name="settings_backup_create">Crear copia de seguridad</string>
+    <string name="settings_backup_restore">Restaurar desde archivo</string>
+    <string name="backup_creating">Creando copia de seguridad…</string>
+    <string name="backup_success">Copia de seguridad guardada:\n%1$s</string>
+    <string name="backup_failed">No se pudo crear la copia de seguridad: %1$s</string>
+    <string name="backup_restore_confirm_title">¿Restaurar copia de seguridad?</string>
+    <string name="backup_restore_confirm_msg">Las entradas con el mismo título se sobrescribirán; el resto de datos no incluidos se conserva. Los ajustes se reemplazan por los de la copia.</string>
+    <string name="backup_restore_confirm_ok">Restaurar</string>
+    <string name="backup_restore_success">Copia de seguridad restaurada — %1$d favoritos, %2$d historial, %3$d episodios, %4$d progreso</string>
+    <string name="backup_restore_failed">No se pudo restaurar la copia de seguridad: %1$s</string>
+    <string name="backup_restore_invalid">No es un archivo de copia de seguridad válido de Shisen</string>
+    <string name="backup_no_picker">No hay un administrador de archivos para elegir el archivo</string>
 </resources>

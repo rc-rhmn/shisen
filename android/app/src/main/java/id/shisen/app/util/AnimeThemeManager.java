@@ -124,6 +124,16 @@ public class AnimeThemeManager {
         sp.edit().putString(KEY_CURRENT_THEME, normalized).apply();
     }
 
+    /** Buang cache tema lalu baca ulang dari SharedPreferences (dipakai setelah restore backup). */
+    public static void reloadTheme(Context context) {
+        cachedThemeKey = null;
+        tensuraActiveCache = false;
+        liquidGlassActiveCache = false;
+        classicActiveCache = false;
+        themeVersion++;
+        if (context != null) getTheme(context);
+    }
+
     public static int getCanvasBackgroundResId(Context context) {
         return getCanvasBackgroundResIdForTheme(getTheme(context));
     }
