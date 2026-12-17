@@ -97,10 +97,10 @@
     <string name="detail_related_seasons_title">RELATED SEASONS</string>
     <string name="detail_related_movies_title">RELATED MOVIES</string>
     <string name="detail_episodes_title">EPISODE LIST</string>
-    <string name="detail_play_ep1">▶ Watch Episode 1</string>
-    <string name="detail_resume_format">▶ Resume Episode %d</string>
-    <string name="detail_favorite">+ Favorite</string>
-    <string name="detail_saved">★ Saved</string>
+    <string name="detail_play_ep1">Watch Episode 1</string>
+    <string name="detail_resume_format">Resume Episode %d</string>
+    <string name="detail_favorite">Favorite</string>
+    <string name="detail_saved">Saved</string>
     <string name="detail_not_aired">Not Yet Aired</string>
     <string name="detail_aired_format">%d Episodes Aired</string>
     <string name="detail_total_format">(Total %d)</string>
@@ -146,8 +146,8 @@
     <string name="settings_layout_editorial_desc">Wide detail cards with full title, synopsis, &amp; bottom nav dock</string>
     <string name="settings_layout_compact_title">Compact Gallery</string>
     <string name="settings_layout_compact_desc">Dense 3-column poster wall &amp; bottom nav dock</string>
-    <string name="settings_layout_shelf_title">Swimlane Home</string>
-    <string name="settings_layout_shelf_desc">Horizontal streaming shelves &amp; bottom nav dock</string>
+    <string name="settings_layout_shelf_title">Spotlight Showcase</string>
+    <string name="settings_layout_shelf_desc">Featured hero spotlight, comfortable 2-column grid &amp; bottom nav dock</string>
     <string name="nav_bottom_season">Season</string>
     <string name="nav_bottom_schedule">Schedule</string>
     <string name="nav_bottom_catalog">Catalog</string>
@@ -178,7 +178,7 @@
     <string name="settings_section_system">SYSTEM &amp; UPDATES</string>
     <string name="settings_check_update">🔄 Check for Updates</string>
     <string name="settings_clear_cache">🗑️ Clear App Cache</string>
-    <string name="settings_support_trakteer">☕ Support Developer on Trakteer</string>
+    <string name="settings_support_trakteer">Support Developer on Trakteer</string>
     <string name="settings_support_trakteer_desc">Treat a coffee to support Shisen development &amp; server costs</string>
     <string name="settings_cache_cleared">App cache cleared successfully</string>
     <string name="settings_app_version">Shisen (視線)</string>
@@ -191,8 +191,8 @@
     <string name="settings_theme_classic_desc">Nordic Cold-Frost · Twilight Sky · Rounded Cards</string>
     <string name="settings_theme_shinkai_title">Twilight Shinkai (Your Name)</string>
     <string name="settings_theme_shinkai_desc">Starry night sky · Glacial Cyan · Iris Violet</string>
-    <string name="settings_theme_sakura_title">Sakura Blossom (Hyouka)</string>
-    <string name="settings_theme_sakura_desc">Midnight Plum · Blossom Pink · Rose Petal</string>
+    <string name="settings_theme_sakura_title">Sakura Pink (Kawaii)</string>
+    <string name="settings_theme_sakura_desc">Soft Pastel Pink · Rose Berry · Cute Rounded Cards</string>
     <string name="settings_theme_cyber_title">Cyber Neo-Tokyo (Ghost in the Shell)</string>
     <string name="settings_theme_cyber_desc">Obsidian Void · Electric Cyan · Cyber Purple</string>
     <string name="settings_theme_ghibli_title">Ghibli Forest (Princess Mononoke)</string>
@@ -203,6 +203,14 @@
     <string name="settings_theme_tensura_desc">Azure Glass · Starry Castle · Rimuru Slime</string>
     <string name="settings_theme_liquid_glass_title">Liquid Glass</string>
     <string name="settings_theme_liquid_glass_desc">Crystal Obsidian · Specular Glass · Floating Menu Blur</string>
+    <string name="settings_theme_aero_title">Frutiger Aero (Y2K 2007)</string>
+    <string name="settings_theme_aero_desc">Ocean Aurora · Glossy Aqua Gel · Bubble Bokeh</string>
+    <string name="settings_theme_catppuccin_title">Catppuccin Mocha (TUI)</string>
+    <string name="settings_theme_catppuccin_desc">Sharp 0dp Terminal · Mauve Sapphire · CRT Scanlines</string>
+    <string name="settings_theme_yorha_title">YoRHa Tactical HUD</string>
+    <string name="settings_theme_yorha_desc">Warm Bone Gold · Blueprint Grid · Tactical Bevel</string>
+    <string name="settings_theme_manga_ink_title">Sumi Manga Ink (Crimson)</string>
+    <string name="settings_theme_manga_ink_desc">Sumi Black · Comic Halftone Dots · Ink Panel Frame</string>
 
     <!-- Settings Dialog: AI Subtitle Section -->
     <string name="settings_ai_key_label">API Key / Endpoint URL</string>
@@ -448,6 +456,7 @@
     <string name="player_quality_360_item">360p Data Saver</string>
 
     <!-- Player Server Dialog Items -->
+    <string name="player_server_miruro_item">Miruro (Primary · Multi-Source &amp; Subtitle HD)</string>
     <string name="player_server_hianimes_se_item">HiAnimes.se (Direct MAL · Multi-Sub)</string>
     <string name="player_server_hianime_item">HiAnime (Primary · Multi-Audio &amp; Subtitle HD)</string>
     <string name="player_server_anichan_item">AniChan (Fast · Direct HLS Stream)</string>
@@ -658,4 +667,24 @@
     <string name="settings_adult_confirm_ok">Yes, enable</string>
     <string name="settings_toast_adult_on">18+ mode enabled</string>
     <string name="settings_toast_adult_off">18+ mode disabled</string>
+    <string name="surprise_card_title">Surprise Card</string>
+    <string name="surprise_card_shuffling">Shuffling fate deck...</string>
+    <string name="surprise_card_draw_again">Draw Again</string>
+    <string name="surprise_card_detail">Details</string>
+    <string name="surprise_card_watch">Watch</string>
+    <string name="surprise_card_empty">No anime available to draw right now</string>
+    <string name="player_sync_auto_title">Audio Auto-Sync (VAD)</string>
+    <string name="player_sync_rescan">Rescan</string>
+    <string name="player_sync_reset">Reset</string>
+    <string name="player_sync_fps_label">Tempo / FPS</string>
+    <string name="player_sync_fps_normal">Normal 1.0x</string>
+    <string name="player_sync_fps_25_to_23">25→23.976fps (-4.1%)</string>
+    <string name="player_sync_fps_23_to_25">23.976→25fps (+4.3%)</string>
+    <string name="player_sync_status_locked">Auto-Sync active · Locked (r=%1$.2f)</string>
+    <string name="player_sync_status_listening">Auto-Sync active · Listening for speech…</string>
+    <string name="player_sync_status_manual">Manual mode (Auto-Sync paused for this episode)</string>
+    <string name="player_sync_status_off">Auto-Sync disabled</string>
+    <string name="player_sync_toast_applied">Auto-Sync: %1$s</string>
+    <string name="player_sync_toast_rescan_waiting">Collecting voice dialogue (%1$ds)…</string>
+    <string name="player_sync_toast_rescan_no_match">Not enough matching speech yet (r=%1$.2f)</string>
 </resources>

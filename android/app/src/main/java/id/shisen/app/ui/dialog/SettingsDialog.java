@@ -143,21 +143,36 @@ public class SettingsDialog {
                 R.id.card_theme_aincrad,
                 R.id.card_theme_classic,
                 R.id.card_theme_tensura,
-                R.id.card_theme_liquid_glass
+                R.id.card_theme_liquid_glass,
+                R.id.card_theme_aero,
+                R.id.card_theme_catppuccin,
+                R.id.card_theme_yorha,
+                R.id.card_theme_manga_ink,
+                R.id.card_theme_sakura
         };
         int[] radioIds = {
                 R.id.rb_theme_neon_blue,
                 R.id.rb_theme_aincrad,
                 R.id.rb_theme_classic,
                 R.id.rb_theme_tensura,
-                R.id.rb_theme_liquid_glass
+                R.id.rb_theme_liquid_glass,
+                R.id.rb_theme_aero,
+                R.id.rb_theme_catppuccin,
+                R.id.rb_theme_yorha,
+                R.id.rb_theme_manga_ink,
+                R.id.rb_theme_sakura
         };
         String[] themeKeys = {
                 AnimeThemeManager.THEME_NEON_BLUE,
                 AnimeThemeManager.THEME_AINCRAD,
                 AnimeThemeManager.THEME_CLASSIC,
                 AnimeThemeManager.THEME_TENSURA,
-                AnimeThemeManager.THEME_LIQUID_GLASS
+                AnimeThemeManager.THEME_LIQUID_GLASS,
+                AnimeThemeManager.THEME_AERO,
+                AnimeThemeManager.THEME_CATPPUCCIN,
+                AnimeThemeManager.THEME_YORHA,
+                AnimeThemeManager.THEME_MANGA_INK,
+                AnimeThemeManager.THEME_SAKURA
         };
 
         Runnable updateRadios = () -> {
@@ -197,7 +212,7 @@ public class SettingsDialog {
         boolean isJa = LocaleHelper.LANG_JA.equalsIgnoreCase(active);
         boolean isEs = LocaleHelper.LANG_ES.equalsIgnoreCase(active);
 
-        int selectedColor = Color.parseColor("#080C14");
+        int selectedColor = AnimeThemeManager.getOnAccentTextColor(activity);
         int normalColor = ContextCompat.getColor(activity, R.color.text_frost_bright);
 
         TextView[] chips = {btnLangId, btnLangEn, btnLangJa, btnLangEs};
@@ -224,24 +239,42 @@ public class SettingsDialog {
                 R.id.card_theme_aincrad,
                 R.id.card_theme_classic,
                 R.id.card_theme_tensura,
-                R.id.card_theme_liquid_glass
+                R.id.card_theme_liquid_glass,
+                R.id.card_theme_aero,
+                R.id.card_theme_catppuccin,
+                R.id.card_theme_yorha,
+                R.id.card_theme_manga_ink,
+                R.id.card_theme_sakura
         };
         int[] swatchIds = {
                 R.id.swatch_theme_neon_blue,
                 R.id.swatch_theme_aincrad,
                 R.id.swatch_theme_classic,
                 R.id.swatch_theme_tensura,
-                R.id.swatch_theme_liquid_glass
+                R.id.swatch_theme_liquid_glass,
+                R.id.swatch_theme_aero,
+                R.id.swatch_theme_catppuccin,
+                R.id.swatch_theme_yorha,
+                R.id.swatch_theme_manga_ink,
+                R.id.swatch_theme_sakura
         };
-        int[] swatchColors = {0xFF00F0FF, 0xFFF59E0B, 0xFF38BDF8, 0xFF4DC3FF, 0xFF67E8F9};
+        int[] swatchColors = {
+                0xFF00F0FF, 0xFFF59E0B, 0xFF38BDF8, 0xFF4DC3FF, 0xFF67E8F9,
+                0xFF22D3EE, 0xFFCBA6F7, 0xFFE2D5B5, 0xFFFF4757, 0xFFFF8FAB
+        };
         String[] themeKeys = {
                 AnimeThemeManager.THEME_NEON_BLUE,
                 AnimeThemeManager.THEME_AINCRAD,
                 AnimeThemeManager.THEME_CLASSIC,
                 AnimeThemeManager.THEME_TENSURA,
-                AnimeThemeManager.THEME_LIQUID_GLASS
+                AnimeThemeManager.THEME_LIQUID_GLASS,
+                AnimeThemeManager.THEME_AERO,
+                AnimeThemeManager.THEME_CATPPUCCIN,
+                AnimeThemeManager.THEME_YORHA,
+                AnimeThemeManager.THEME_MANGA_INK,
+                AnimeThemeManager.THEME_SAKURA
         };
-        float cardRadius = sao ? 0f : 12f;
+        float cardRadius = AnimeThemeManager.getThemeCornerRadiusDp(activity, 12f);
         for (int i = 0; i < cardIds.length; i++) {
             View card = root.findViewById(cardIds[i]);
             if (card != null) {
@@ -306,7 +339,10 @@ public class SettingsDialog {
 
         if (!sao) {
             Button btnSave = root.findViewById(R.id.btn_settings_save_ai);
-            if (btnSave != null) btnSave.setBackgroundTintList(accentTint);
+            if (btnSave != null) {
+                btnSave.setBackgroundTintList(accentTint);
+                btnSave.setTextColor(AnimeThemeManager.getPrimaryButtonTextColor(activity));
+            }
 
             Button btnClear = root.findViewById(R.id.btn_settings_clear_ai);
             if (btnClear instanceof com.google.android.material.button.MaterialButton) {
@@ -593,7 +629,7 @@ public class SettingsDialog {
         AnimeThemeManager.applyBackgroundPreservingPadding(
                 chip, AnimeThemeManager.createChipDrawable(context, isSelected));
         if (isSelected) {
-            chip.setTextColor(Color.parseColor("#080C14"));
+            chip.setTextColor(AnimeThemeManager.getOnAccentTextColor(context));
         } else {
             chip.setTextColor(ContextCompat.getColor(context, R.color.text_frost_bright));
         }
@@ -741,7 +777,7 @@ public class SettingsDialog {
 
             activity.runOnUiThread(() -> {
                 if (activity.isFinishing() || activity.isDestroyed()) return;
-                new AlertDialog.Builder(activity)
+                AlertDialog storageDialog = new AlertDialog.Builder(activity)
                         .setTitle(R.string.storage_title)
                         .setItems(labels, (d, which) -> {
                             id.shisen.app.util.DownloadStorageHelper.StorageOption picked = options.get(which);
@@ -772,19 +808,23 @@ public class SettingsDialog {
                                 }
                                 activity.runOnUiThread(() -> {
                                     if (activity.isFinishing() || activity.isDestroyed()) return;
-                                    new AlertDialog.Builder(activity)
+                                    AlertDialog migrateDialog = new AlertDialog.Builder(activity)
                                             .setTitle(R.string.storage_migrate_title)
                                             .setMessage(activity.getString(R.string.storage_migrate_message,
                                                     id.shisen.app.util.DownloadStorageHelper.formatBytes(usedBytes), targetLabel))
                                             .setPositiveButton(R.string.storage_migrate_now, (md, mw) ->
                                                     executeStorageMigration(activity, currentType, picked.type, targetLabel, onUpdated))
                                             .setNegativeButton(R.string.dialog_cancel, null)
-                                            .show();
+                                            .create();
+                                    SystemUiHelper.setupDialogBounds(migrateDialog, activity);
+                                    migrateDialog.show();
                                 });
                             });
                         })
                         .setNegativeButton(R.string.dialog_close, null)
-                        .show();
+                        .create();
+                SystemUiHelper.setupDialogBounds(storageDialog, activity);
+                storageDialog.show();
             });
         });
     }
@@ -796,6 +836,7 @@ public class SettingsDialog {
                 .setMessage(activity.getString(R.string.storage_migrate_progress, 0))
                 .setCancelable(false)
                 .create();
+        SystemUiHelper.setupDialogBounds(progressDialog, activity);
         progressDialog.show();
 
         new Thread(() -> {

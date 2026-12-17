@@ -97,10 +97,10 @@
     <string name="detail_related_seasons_title">SEASONS RELACIONADOS</string>
     <string name="detail_related_movies_title">PELÍCULAS RELACIONADAS</string>
     <string name="detail_episodes_title">LISTA DE EPISODIOS</string>
-    <string name="detail_play_ep1">▶ Ver Episodio 1</string>
-    <string name="detail_resume_format">▶ Continuar Episodio %d</string>
-    <string name="detail_favorite">+ Favorito</string>
-    <string name="detail_saved">★ Guardado</string>
+    <string name="detail_play_ep1">Ver Episodio 1</string>
+    <string name="detail_resume_format">Continuar Episodio %d</string>
+    <string name="detail_favorite">Favorito</string>
+    <string name="detail_saved">Guardado</string>
     <string name="detail_not_aired">Aún no emitido</string>
     <string name="detail_aired_format">%d episodios emitidos</string>
     <string name="detail_total_format">(Total %d eps)</string>
@@ -146,8 +146,8 @@
     <string name="settings_layout_editorial_desc">Tarjetas amplias con título completo, sinopsis y barra inferior</string>
     <string name="settings_layout_compact_title">Galería Compacta</string>
     <string name="settings_layout_compact_desc">Pósteres densos de 3 columnas y barra inferior</string>
-    <string name="settings_layout_shelf_title">Carriles Horizontales</string>
-    <string name="settings_layout_shelf_desc">Estantes horizontales estilo streaming y barra inferior</string>
+    <string name="settings_layout_shelf_title">Escaparate Destacado</string>
+    <string name="settings_layout_shelf_desc">Banner destacado, cuadrícula de 2 columnas y barra inferior</string>
     <string name="nav_bottom_season">Temporada</string>
     <string name="nav_bottom_schedule">Horario</string>
     <string name="nav_bottom_catalog">Catálogo</string>
@@ -178,7 +178,7 @@
     <string name="settings_section_system">Información del Sistema</string>
     <string name="settings_check_update">🔄 Comprobar actualización</string>
     <string name="settings_clear_cache">🗑️ Limpiar caché de la app</string>
-    <string name="settings_support_trakteer">☕ Apoyar al desarrollador en Trakteer</string>
+    <string name="settings_support_trakteer">Apoyar al desarrollador en Trakteer</string>
     <string name="settings_support_trakteer_desc">Invita a un café para apoyar el desarrollo y servidores de Shisen</string>
     <string name="settings_cache_cleared">Caché de la aplicación eliminada con éxito</string>
     <string name="settings_app_version">Shisen (視線)</string>
@@ -191,8 +191,8 @@
     <string name="settings_theme_classic_desc">Escarcha Nórdica · Cielo Crepuscular · Tarjetas</string>
     <string name="settings_theme_shinkai_title">Twilight Shinsei (Kimi no Na wa)</string>
     <string name="settings_theme_shinkai_desc">Cielo estrellado · Cian Glacial · Morado Iris</string>
-    <string name="settings_theme_sakura_title">Sakura Blossom (Kanikoku)</string>
-    <string name="settings_theme_sakura_desc">Almendro medianoche · Rosa Sakura · Color Pétalo</string>
+    <string name="settings_theme_sakura_title">Sakura Pink (Kawaii)</string>
+    <string name="settings_theme_sakura_desc">Rosa Pastel Suave · Frambuesa · Tarjetas Redondeadas</string>
     <string name="settings_theme_cyber_title">Cyber NeoTokyo (Ghost in the Shell)</string>
     <string name="settings_theme_cyber_desc">Vacio Oscuro · Cian Eléctrico · Cíber Morado</string>
     <string name="settings_theme_ghibli_title">Bosque Ghibli (Mononoke Hime)</string>
@@ -203,6 +203,14 @@
     <string name="settings_theme_tensura_desc">Cristal Azul · Castillo Nocturno · Slime Rimuru</string>
     <string name="settings_theme_liquid_glass_title">Liquid Glass</string>
     <string name="settings_theme_liquid_glass_desc">Obsidiana Cristal · Brillo Especular · Menú Flotante</string>
+    <string name="settings_theme_aero_title">Frutiger Aero (Y2K 2007)</string>
+    <string name="settings_theme_aero_desc">Aurora Oceánica · Gel Aqua Brillante · Burbujas Bokeh</string>
+    <string name="settings_theme_catppuccin_title">Catppuccin Mocha (TUI)</string>
+    <string name="settings_theme_catppuccin_desc">Terminal 0dp · Malva y Zafiro · Líneas CRT</string>
+    <string name="settings_theme_yorha_title">YoRHa Táctico HUD</string>
+    <string name="settings_theme_yorha_desc">Oro Cálido · Rejilla Técnica · Marco Táctico</string>
+    <string name="settings_theme_manga_ink_title">Sumi Manga Ink (Crimson)</string>
+    <string name="settings_theme_manga_ink_desc">Tinta Negra · Semitonos Cómic · Borde Afilado</string>
 
     <!-- Settings Dialog: AI Subtitle Settings -->
     <string name="settings_ai_key_label">API Key / Endpoint URL</string>
@@ -448,6 +456,7 @@
     <string name="player_quality_360_item">360p Ahorro</string>
 
     <!-- Player Server Dialog Items -->
+    <string name="player_server_miruro_item">Miruro (Principal · Multi-Fuente y subtítulos HD)</string>
     <string name="player_server_hianimes_se_item">HiAnimes.se (Direct MAL · Multi-Sub)</string>
     <string name="player_server_hianime_item">HiAnime (Principal · Multi-Audio y subtítulos HD)</string>
     <string name="player_server_anichan_item">AniChan (Rápido · Direct HLS Stream)</string>
@@ -658,4 +667,24 @@
     <string name="settings_adult_confirm_ok">Sí, activar</string>
     <string name="settings_toast_adult_on">Modo 18+ activado</string>
     <string name="settings_toast_adult_off">Modo 18+ desactivado</string>
+    <string name="surprise_card_title">Carta Sorpresa</string>
+    <string name="surprise_card_shuffling">Barajando el mazo...</string>
+    <string name="surprise_card_draw_again">Otra Vez</string>
+    <string name="surprise_card_detail">Detalles</string>
+    <string name="surprise_card_watch">Ver</string>
+    <string name="surprise_card_empty">No hay anime disponible para sortear</string>
+    <string name="player_sync_auto_title">Auto-Sync Audio (VAD)</string>
+    <string name="player_sync_rescan">Reescanear</string>
+    <string name="player_sync_reset">Restablecer</string>
+    <string name="player_sync_fps_label">Ritmo / FPS</string>
+    <string name="player_sync_fps_normal">Normal 1.0x</string>
+    <string name="player_sync_fps_25_to_23">25→23.976fps (-4.1%)</string>
+    <string name="player_sync_fps_23_to_25">23.976→25fps (+4.3%)</string>
+    <string name="player_sync_status_locked">Auto-Sync activo · Bloqueado (r=%1$.2f)</string>
+    <string name="player_sync_status_listening">Auto-Sync activo · Escuchando diálogos…</string>
+    <string name="player_sync_status_manual">Modo manual (Auto-Sync en pausa en este episodio)</string>
+    <string name="player_sync_status_off">Auto-Sync desactivado</string>
+    <string name="player_sync_toast_applied">Auto-Sync: %1$s</string>
+    <string name="player_sync_toast_rescan_waiting">Recopilando diálogos (%1$ds)…</string>
+    <string name="player_sync_toast_rescan_no_match">Aún no hay suficientes diálogos (r=%1$.2f)</string>
 </resources>

@@ -65,6 +65,7 @@ import id.shisen.app.data.model.Anime;
 import id.shisen.app.data.service.AniListClient;
 import id.shisen.app.data.service.HiAnimeClient;
 import id.shisen.app.data.service.FavoriteEpisodeUpdater;
+import id.shisen.app.data.service.MiruroClient;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import id.shisen.app.util.AnimeThemeManager;
@@ -565,15 +566,13 @@ public class MainActivity extends AppCompatActivity {
         boolean isTensura = !isTv && AnimeThemeManager.isTensuraTheme(this);
         boolean isLiquidGlass = !isTv && AnimeThemeManager.isLiquidGlassTheme(this);
         boolean isClassic = !isTv && AnimeThemeManager.isClassicTheme(this);
+        boolean isAero = !isTv && AnimeThemeManager.isAeroTheme(this);
+        boolean isModernSkin = !isTv && (AnimeThemeManager.isCatppuccinTheme(this)
+                || AnimeThemeManager.isYorhaTheme(this) || AnimeThemeManager.isMangaInkTheme(this)
+                || AnimeThemeManager.isSakuraTheme(this));
 
         if (layoutMainRoot != null) {
-            if (!isTv && AnimeThemeManager.isMobileSaoEnabled()) {
-                layoutMainRoot.setBackground(AnimeThemeManager.createSaoCanvasDrawable(this));
-            } else if (isLiquidGlass) {
-                layoutMainRoot.setBackground(AnimeThemeManager.createLiquidGlassCanvasDrawable(this));
-            } else {
-                layoutMainRoot.setBackgroundResource(AnimeThemeManager.getCanvasBackgroundResId(this));
-            }
+            layoutMainRoot.setBackground(AnimeThemeManager.createRootCanvasDrawable(this));
         }
         SystemUiHelper.applySystemBarsTheme(this);
 
@@ -593,9 +592,9 @@ public class MainActivity extends AppCompatActivity {
                 ivHeaderEmblem.setImageTintList(null);
                 ivHeaderEmblem.setPadding(0, 0, 0, 0);
                 ivHeaderEmblem.setBackground(null);
-            } else if (isLiquidGlass || isClassic) {
+            } else if (isLiquidGlass || isClassic || isAero || isModernSkin) {
                 if (lp != null) {
-                    int sz = Math.round((isLiquidGlass ? 28f : 26f) * d);
+                    int sz = Math.round(((isLiquidGlass || isAero) ? 28f : 26f) * d);
                     if (lp.width != sz) {
                         lp.width = sz;
                         lp.height = sz;
@@ -605,11 +604,11 @@ public class MainActivity extends AppCompatActivity {
                 int pad = Math.round(5f * d);
                 ivHeaderEmblem.setImageResource(R.drawable.ic_sword_cross);
                 ivHeaderEmblem.setImageTintList(
-                        android.content.res.ColorStateList.valueOf(isLiquidGlass ? 0xFFEAF6FF : accent));
+                        android.content.res.ColorStateList.valueOf((isLiquidGlass || isAero) ? 0xFFEAF6FF : accent));
                 ivHeaderEmblem.setPadding(pad, pad, pad, pad);
                 AnimeThemeManager.applyBackgroundPreservingPadding(
                         ivHeaderEmblem,
-                        isLiquidGlass
+                        (isLiquidGlass || isAero)
                                 ? AnimeThemeManager.createFrostedIconButtonDrawable(this)
                                 : AnimeThemeManager.createSearchCapsuleDrawable(this));
             } else {
@@ -637,12 +636,19 @@ public class MainActivity extends AppCompatActivity {
                                 true));
             }
         }
-        View btnDownloads = findViewById(R.id.btn_downloads_trigger);
-        if (btnDownloads instanceof ImageView && !isTv) {
-            ((ImageView) btnDownloads).setImageTintList(
-                    android.content.res.ColorStateList.valueOf((isTensura || isLiquidGlass) ? 0xFFE8F4FF : accent));
-            AnimeThemeManager.applyBackgroundPreservingPadding(
-                    btnDownloads, AnimeThemeManager.createFrostedIconButtonDrawable(this));
+        int headerIconTint = (isTensura || isLiquidGlass || isAero) ? 0xFFE8F4FF : accent;
+        for (int btnId : new int[]{R.id.btn_downloads_trigger, R.id.btn_surprise_trigger}) {
+            View headerBtn = findViewById(btnId);
+            if (headerBtn instanceof ImageView) {
+                ((ImageView) headerBtn).setImageTintList(android.content.res.ColorStateList.valueOf(headerIconTint));
+                if (!isTv) {
+                    AnimeThemeManager.applyBackgroundPreservingPadding(
+                            headerBtn, AnimeThemeManager.createFrostedIconButtonDrawable(this));
+                } else {
+                    AnimeThemeManager.applyBackgroundPreservingPadding(
+                            headerBtn, AnimeThemeManager.createTvFocusDrawable(this, false));
+                }
+            }
         }
         if (tvAppLogo != null && !isTv) {
             tvAppLogo.setTextColor(0xFFF3F4F6);
@@ -656,7 +662,7 @@ public class MainActivity extends AppCompatActivity {
                     !isTv ? AnimeThemeManager.createSaoHeaderBadgeDrawable(this)
                           : AnimeThemeManager.createSearchCapsuleDrawable(this));
             if (!isTv) {
-                tvCurrentMenuBadge.setTextColor((isTensura || isLiquidGlass) ? 0xFFE8F4FF : accent);
+                tvCurrentMenuBadge.setTextColor((isTensura || isLiquidGlass || isAero) ? 0xFFE8F4FF : accent);
             }
         }
         if (pbLoading != null) {
@@ -710,12 +716,17 @@ public class MainActivity extends AppCompatActivity {
                     new int[]{0x00000000, AnimeThemeManager.withAlpha(accent, isTv ? 0x4D : 0x66), 0x00000000}));
         }
         if (!isTv && layoutContextualBar != null) {
-            int ctxTop = isTensura ? 0xB3050E22 : (isLiquidGlass ? 0x73060B14 : (isClassic ? 0x800A0D18 : AnimeThemeManager.withAlpha(AnimeThemeManager.getSaoVoidColor(), 0xB3)));
-            int ctxBot = isTensura ? 0x00050E22 : (isLiquidGlass ? 0x00060B14 : (isClassic ? 0x000A0D18 : 0x00111317));
-            android.graphics.drawable.GradientDrawable ctxBg = new android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{ctxTop, ctxBot});
-            AnimeThemeManager.applyBackgroundPreservingPadding(layoutContextualBar, ctxBg);
+            if (findViewById(R.id.layout_tv_side_rail) != null) {
+                layoutContextualBar.setBackgroundColor(Color.TRANSPARENT);
+            } else {
+                int voidC = AnimeThemeManager.getVoidColor(this);
+                int ctxTop = AnimeThemeManager.withAlpha(voidC, isLiquidGlass ? 0x73 : (isAero ? 0x99 : (isClassic ? 0x80 : 0xB3)));
+                int ctxBot = AnimeThemeManager.withAlpha(voidC, 0x00);
+                android.graphics.drawable.GradientDrawable ctxBg = new android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                        new int[]{ctxTop, ctxBot});
+                AnimeThemeManager.applyBackgroundPreservingPadding(layoutContextualBar, ctxBg);
+            }
         }
         if (!isTv && btnClearHistoryAll != null) {
             AnimeThemeManager.applyBackgroundPreservingPadding(
@@ -758,7 +769,7 @@ public class MainActivity extends AppCompatActivity {
                         tvPageIndicator, AnimeThemeManager.createPageIndicatorDrawable(this));
             }
             float splitElev = isTensura ? 0f : 10f * getResources().getDisplayMetrics().density;
-            int splitBtnColor = (isTensura || isLiquidGlass) ? 0xFFE8F4FF : 0xFFF1F5F9;
+            int splitBtnColor = (isTensura || isLiquidGlass || isAero) ? 0xFFE8F4FF : 0xFFF1F5F9;
             if (btnSplitPrevPage != null) {
                 btnSplitPrevPage.setElevation(splitElev);
                 AnimeThemeManager.applyBackgroundPreservingPadding(
@@ -789,17 +800,75 @@ public class MainActivity extends AppCompatActivity {
         if (scrollSubFilters != null && scrollSubFilters.getVisibility() == View.VISIBLE) {
             updateSubFilterUI();
         }
+        if (rvGrid != null) {
+            rvGrid.getRecycledViewPool().clear();
+        }
         if (gridAdapter != null && gridAdapter.getItemCount() > 0) {
             gridAdapter.notifyDataSetChanged();
         }
         if (settingsViewController != null) {
             settingsViewController.applyTheme();
         }
+        applyLayoutModeChrome();
+    }
+
+    /** Menyesuaikan tipografi header, jarak, & tombol split sesuai 4 mode tata letak Mobile. */
+    private void applyLayoutModeChrome() {
+        if (id.shisen.app.ui.player.PlayerKeys.isTv()) return;
+        String mode = AppSettings.getUiLayoutMode(this);
+        boolean isEditorial = AppSettings.LAYOUT_EDITORIAL.equals(mode);
+        boolean isCompact = AppSettings.LAYOUT_COMPACT.equals(mode);
+        boolean isShelf = AppSettings.LAYOUT_SHELF.equals(mode);
+        boolean hasSidebar = findViewById(R.id.layout_tv_side_rail) != null;
+        float d = getResources().getDisplayMetrics().density;
+
+        if (tvAppLogo != null && !hasSidebar) {
+            tvAppLogo.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
+                    isEditorial ? 19f : (isCompact ? 15.5f : (isShelf ? 17.5f : 18f)));
+            tvAppLogo.setLetterSpacing(isEditorial ? 0.16f : (isCompact ? 0.06f : (isShelf ? 0.09f : 0.10f)));
+        }
+        if (tvAppLogoKanji != null && !hasSidebar) {
+            boolean hasKanji = !TextUtils.isEmpty(getString(R.string.app_logo_kanji));
+            tvAppLogoKanji.setVisibility((!isCompact && hasKanji) ? View.VISIBLE : View.GONE);
+        }
+        if (tvCurrentMenuBadge != null) {
+            tvCurrentMenuBadge.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
+                    isEditorial ? 10f : (isCompact ? 9f : 9.5f));
+            tvCurrentMenuBadge.setLetterSpacing(isEditorial ? 0.09f : (isCompact ? 0.04f : 0.06f));
+        }
+        if (scrollSubFilters != null) {
+            int padH = Math.round(12f * d);
+            int padV = Math.round((isCompact ? 2f : (isEditorial || isShelf ? 6f : 5f)) * d);
+            scrollSubFilters.setPadding(padH, padV, padH, padV);
+        }
+        int splitSize = Math.round((isCompact ? 38f : 44f) * d);
+        for (TextView btn : new TextView[]{btnSplitPrevPage, tvSplitPageIndicator, btnSplitNextPage}) {
+            if (btn != null && btn.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams) {
+                android.view.ViewGroup.MarginLayoutParams lp = (android.view.ViewGroup.MarginLayoutParams) btn.getLayoutParams();
+                if (lp.width != splitSize || lp.height != splitSize) {
+                    lp.width = splitSize;
+                    lp.height = splitSize;
+                    btn.setLayoutParams(lp);
+                }
+            }
+        }
     }
 
     /* package */ void applyUiLayoutMode() {
         if (id.shisen.app.ui.player.PlayerKeys.isTv()) return;
         syncAdapterLayoutMode(true);
+        if ((currentTab == MainTab.AIRING || currentTab == MainTab.KATALOG)
+                && gridAdapter != null && gridAdapter.getItemCount() > 0) {
+            List<Anime> snapshot = gridAdapter.getItemsSnapshot();
+            if (shouldShowHero() && !snapshot.isEmpty()) {
+                Anime hero = snapshot.get(0);
+                List<Anime> rest = snapshot.size() > 1 ? snapshot.subList(1, snapshot.size()) : new ArrayList<>();
+                gridAdapter.updateFeed(hero, rest);
+            } else {
+                gridAdapter.updateFeed(null, snapshot);
+            }
+        }
+        applyLayoutModeChrome();
         if (deviceNav != null) {
             deviceNav.updateNavigationChrome();
         }
@@ -814,11 +883,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private boolean shouldAllowSwimlanesForCurrentFeed() {
-        if (id.shisen.app.ui.player.PlayerKeys.isTv()) return false;
-        boolean isSearching = etSearch != null && !etSearch.getText().toString().trim().isEmpty();
-        return !isSearching && (currentTab == MainTab.MUSIM
-                || currentTab == MainTab.AIRING
-                || currentTab == MainTab.JADWAL);
+        // Mode LAYOUT_SHELF kini memakai Etalase Sorotan (Hero + grid 2 kolom), bukan swimlane horizontal.
+        return false;
     }
 
     private void syncAdapterLayoutMode(boolean clearPool) {
@@ -855,6 +921,14 @@ public class MainActivity extends AppCompatActivity {
         tvCurrentMenuBadge = findViewById(R.id.tv_current_menu_badge);
         pbLoading = findViewById(R.id.pb_header_loading);
         btnSearchTrigger = findViewById(R.id.btn_search_trigger);
+        View btnSurpriseTrigger = findViewById(R.id.btn_surprise_trigger);
+        if (btnSurpriseTrigger != null) {
+            btnSurpriseTrigger.setOnClickListener(v -> {
+                HapticHelper.performClick(v);
+                List<Anime> pool = gridAdapter != null ? gridAdapter.getItemsSnapshot() : null;
+                new SurpriseCardDialog(this, pool).show();
+            });
+        }
         View btnDownloadsTrigger = findViewById(R.id.btn_downloads_trigger);
         if (btnDownloadsTrigger != null) {
             btnDownloadsTrigger.setOnClickListener(v -> {
@@ -931,10 +1005,18 @@ public class MainActivity extends AppCompatActivity {
 
             boolean hasSidebar = !id.shisen.app.ui.player.PlayerKeys.isTv()
                     && findViewById(R.id.layout_tv_side_rail) != null;
+            String layoutMode = id.shisen.app.ui.player.PlayerKeys.isTv()
+                    ? AppSettings.LAYOUT_ORIGINAL : AppSettings.getUiLayoutMode(this);
+            boolean isEditorial = AppSettings.LAYOUT_EDITORIAL.equals(layoutMode);
+            boolean isCompact = AppSettings.LAYOUT_COMPACT.equals(layoutMode);
+            boolean isShelf = AppSettings.LAYOUT_SHELF.equals(layoutMode);
 
             if (layoutAuroraTop != null) {
                 currentHeaderTopInset = topInset;
-                int baseHeight = (int) ((hasSidebar ? 48 : 54) * density);
+                int baseDp = hasSidebar
+                        ? (isCompact ? 44 : (isEditorial ? 50 : 48))
+                        : (isCompact ? 46 : (isEditorial ? 58 : (isShelf ? 56 : 54)));
+                int baseHeight = (int) (baseDp * density);
                 ViewGroup.LayoutParams lp = layoutAuroraTop.getLayoutParams();
                 if (lp != null) {
                     lp.height = baseHeight + topInset;
@@ -953,14 +1035,29 @@ public class MainActivity extends AppCompatActivity {
 
             boolean usesDedicatedBottomNav = !hasSidebar && AppSettings.usesBottomDockNavigation(this);
             if (rvGrid != null) {
-                int basePaddingBottom = (int) ((hasSidebar ? 18 : (usesDedicatedBottomNav ? 72 : 80)) * density);
-                int finalBottom = usesDedicatedBottomNav ? basePaddingBottom : (basePaddingBottom + bottomInset);
-                int basePaddingH = (int) (2 * density);
-                rvGrid.setPadding((hasSidebar ? 0 : leftInset) + basePaddingH, rvGrid.getPaddingTop(), rightInset + basePaddingH, finalBottom);
+                int bottomDp = hasSidebar ? 18 : (usesDedicatedBottomNav ? (isCompact ? 96 : (isEditorial ? 88 : 90)) : 80);
+                int basePaddingBottom = (int) (bottomDp * density);
+                int finalBottom = basePaddingBottom + (hasSidebar ? 0 : bottomInset);
+                int basePaddingH = (int) ((isCompact ? 4 : (isEditorial ? 12 : (isShelf ? 6 : 8))) * density);
+                int basePaddingTop = (int) ((isCompact ? 4 : (isEditorial ? 10 : (isShelf ? 8 : 6))) * density);
+                rvGrid.setPadding((hasSidebar ? 0 : leftInset) + basePaddingH, basePaddingTop, rightInset + basePaddingH, finalBottom);
+            }
+            if (!id.shisen.app.ui.player.PlayerKeys.isTv()) {
+                int splitBottomDp = usesDedicatedBottomNav ? (isCompact ? 76 : (isShelf ? 73 : 71)) : 14;
+                int splitBottom = Math.round(splitBottomDp * density) + (hasSidebar ? 0 : bottomInset);
+                for (TextView btn : new TextView[]{btnSplitPrevPage, tvSplitPageIndicator, btnSplitNextPage}) {
+                    if (btn != null && btn.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) btn.getLayoutParams();
+                        if (lp.bottomMargin != splitBottom) {
+                            lp.bottomMargin = splitBottom;
+                            btn.setLayoutParams(lp);
+                        }
+                    }
+                }
             }
             if (scrollSettingsView != null && !id.shisen.app.ui.player.PlayerKeys.isTv()) {
                 int settingsBottom = usesDedicatedBottomNav
-                        ? (int) (20 * density)
+                        ? ((int) ((isCompact ? 92 : 84) * density) + bottomInset)
                         : ((int) ((hasSidebar ? 24 : 84) * density) + bottomInset);
                 scrollSettingsView.setPadding(
                         scrollSettingsView.getPaddingLeft(),
@@ -1981,21 +2078,23 @@ public class MainActivity extends AppCompatActivity {
                     chip.setClickable(true);
                     id.shisen.app.util.TvFocusHelper.attachFocusScale(chip, 1.05f);
                     boolean selected = values[i].equals(current);
+                    int onAccent = AnimeThemeManager.getOnAccentTextColor(MainActivity.this);
                     AnimeThemeManager.applyBackgroundPreservingPadding(chip, AnimeThemeManager.createChipDrawable(MainActivity.this, selected));
-                    chip.setTextColor(selected ? 0xFF080C14 : 0xFF94A3B8);
+                    chip.setTextColor(selected ? onAccent : 0xFF94A3B8);
                     if (chip.getCompoundDrawables()[0] != null) {
-                        chip.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(selected ? 0xFF080C14 : 0xFF94A3B8));
+                        chip.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(selected ? onAccent : 0xFF94A3B8));
                     }
                     chip.setOnClickListener(v -> {
                         HapticHelper.performClick(v);
+                        int onAccentClick = AnimeThemeManager.getOnAccentTextColor(MainActivity.this);
                         for (int j = 0; j < ids.length; j++) {
                             TextView c = dialog.findViewById(ids[j]);
                             if (c != null) {
                                 boolean nowSel = (j == idx);
                                 AnimeThemeManager.applyBackgroundPreservingPadding(c, AnimeThemeManager.createChipDrawable(MainActivity.this, nowSel));
-                                c.setTextColor(nowSel ? 0xFF080C14 : 0xFF94A3B8);
+                                c.setTextColor(nowSel ? onAccentClick : 0xFF94A3B8);
                                 if (c.getCompoundDrawables()[0] != null) {
-                                    c.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(nowSel ? 0xFF080C14 : 0xFF94A3B8));
+                                    c.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(nowSel ? onAccentClick : 0xFF94A3B8));
                                 }
                             }
                         }
@@ -2333,7 +2432,7 @@ public class MainActivity extends AppCompatActivity {
 
         if (isSelected) {
             chip.setBackground(AnimeThemeManager.createChipDrawable(this, true));
-            chip.setTextColor(0xFF080C14);
+            chip.setTextColor(AnimeThemeManager.getOnAccentTextColor(this));
             chip.setTypeface(null, android.graphics.Typeface.BOLD);
         } else {
             chip.setBackground(AnimeThemeManager.createChipDrawable(this, false));
@@ -2696,16 +2795,34 @@ public class MainActivity extends AppCompatActivity {
         if (reqSeq != feedLoadSeq) return;
         if (currentTab == MainTab.MUSIM) {
             layoutContextualBar.setVisibility(View.GONE);
-            AniListClient.getCurrentSeasonAiring(currentPage, 35,
-                    createPagedCallback(getString(R.string.error_load_season, ""), true, 35, cacheKey, hasStaleData, reqSeq));
+            if (currentPage == 1) {
+                loadMergedPageOne(getString(R.string.error_load_season, ""), true, 35, cacheKey, hasStaleData, reqSeq,
+                        cb -> AniListClient.getCurrentSeasonAiring(1, 35, cb),
+                        cb -> MiruroClient.browseAnime(35, new MiruroClient.Callback<List<Anime>>() {
+                            @Override public void onSuccess(List<Anime> r) { cb.onSuccess(r); }
+                            @Override public void onError(Throwable t) { cb.onError(t); }
+                        }));
+            } else {
+                AniListClient.getCurrentSeasonAiring(currentPage, 35,
+                        createPagedCallback(getString(R.string.error_load_season, ""), true, 35, cacheKey, hasStaleData, reqSeq));
+            }
             return;
         }
 
         switch (currentTab) {
             case AIRING:
                 layoutContextualBar.setVisibility(View.GONE);
-                AniListClient.getMasihTayangDualLane(currentPage, 35, selectedAiringLane,
-                        createPagedCallback(getString(R.string.error_load_airing), false, 35, cacheKey, hasStaleData, reqSeq));
+                if (currentPage == 1) {
+                    loadMergedPageOne(getString(R.string.error_load_airing), false, 35, cacheKey, hasStaleData, reqSeq,
+                            cb -> AniListClient.getMasihTayangDualLane(1, 35, selectedAiringLane, cb),
+                            cb -> MiruroClient.browseAnime(35, new MiruroClient.Callback<List<Anime>>() {
+                                @Override public void onSuccess(List<Anime> r) { cb.onSuccess(r); }
+                                @Override public void onError(Throwable t) { cb.onError(t); }
+                            }));
+                } else {
+                    AniListClient.getMasihTayangDualLane(currentPage, 35, selectedAiringLane,
+                            createPagedCallback(getString(R.string.error_load_airing), false, 35, cacheKey, hasStaleData, reqSeq));
+                }
                 break;
             case JADWAL:
                 layoutContextualBar.setVisibility(View.GONE);
@@ -2778,11 +2895,22 @@ public class MainActivity extends AppCompatActivity {
                 layoutContextualBar.setVisibility(View.VISIBLE);
                 tvContextualTitle.setText(getCatalogFilterSummary());
                 btnClearHistoryAll.setVisibility(View.GONE);
-                AniListClient.getCatalogCrossFiltered(
-                        filterCatalogSort, filterCatalogYear, filterCatalogSeason, filterCatalogMonth,
-                        filterCatalogType, filterCatalogStatus, filterCatalogGenre, currentPage, 40,
-                        createPagedCallback(getString(R.string.error_load_catalog), false, 40, cacheKey, hasStaleData, reqSeq)
-                );
+                if (currentPage == 1 && !isCatalogFilterActive()) {
+                    loadMergedPageOne(getString(R.string.error_load_catalog), false, 40, cacheKey, hasStaleData, reqSeq,
+                            cb -> AniListClient.getCatalogCrossFiltered(
+                                    filterCatalogSort, filterCatalogYear, filterCatalogSeason, filterCatalogMonth,
+                                    filterCatalogType, filterCatalogStatus, filterCatalogGenre, 1, 40, cb),
+                            cb -> MiruroClient.browseAnime(40, new MiruroClient.Callback<List<Anime>>() {
+                                @Override public void onSuccess(List<Anime> r) { cb.onSuccess(r); }
+                                @Override public void onError(Throwable t) { cb.onError(t); }
+                            }));
+                } else {
+                    AniListClient.getCatalogCrossFiltered(
+                            filterCatalogSort, filterCatalogYear, filterCatalogSeason, filterCatalogMonth,
+                            filterCatalogType, filterCatalogStatus, filterCatalogGenre, currentPage, 40,
+                            createPagedCallback(getString(R.string.error_load_catalog), false, 40, cacheKey, hasStaleData, reqSeq)
+                    );
+                }
                 break;
             case GENRE:
                 layoutContextualBar.setVisibility(View.VISIBLE);
@@ -2794,24 +2922,33 @@ public class MainActivity extends AppCompatActivity {
                     displayResults(reqSeq, new ArrayList<>(), getString(R.string.empty_safemode_title), getString(R.string.empty_safemode_desc), 40, false, false);
                     break;
                 }
-                AniListClient.getByGenre(selectedGenre, currentPage, 40, new AniListClient.PagedCallback<List<Anime>>() {
-                    @Override
-                    public void onSuccess(List<Anime> result, boolean hasNextPage, int total) {
-                        if (result != null && !result.isEmpty()) {
-                            if (cacheKey != null) {
-                                FeedCache.getInstance(MainActivity.this).put(cacheKey, result, hasNextPage, total);
+                if (currentPage == 1) {
+                    loadMergedPageOne(getString(R.string.error_load_genre, selectedGenre), false, 40, cacheKey, hasStaleData, reqSeq,
+                            cb -> AniListClient.getByGenre(selectedGenre, 1, 40, cb),
+                            cb -> HiAnimeClient.browseByGenre(getGenreSlug(selectedGenre), 1, new HiAnimeClient.Callback<List<Anime>>() {
+                                @Override public void onSuccess(List<Anime> r) { cb.onSuccess(r); }
+                                @Override public void onError(Throwable t) { cb.onError(t); }
+                            }));
+                } else {
+                    AniListClient.getByGenre(selectedGenre, currentPage, 40, new AniListClient.PagedCallback<List<Anime>>() {
+                        @Override
+                        public void onSuccess(List<Anime> result, boolean hasNextPage, int total) {
+                            if (result != null && !result.isEmpty()) {
+                                if (cacheKey != null) {
+                                    FeedCache.getInstance(MainActivity.this).put(cacheKey, result, hasNextPage, total);
+                                }
+                                displayResults(reqSeq, result, getString(R.string.empty_no_data_title), getString(R.string.empty_no_data_desc), 40, hasNextPage, hasStaleData);
+                            } else {
+                                browseGenreHiAnime(selectedGenre, currentPage, cacheKey, hasStaleData, reqSeq);
                             }
-                            displayResults(reqSeq, result, getString(R.string.empty_no_data_title), getString(R.string.empty_no_data_desc), 40, hasNextPage, hasStaleData);
-                        } else {
+                        }
+
+                        @Override
+                        public void onError(Throwable t) {
                             browseGenreHiAnime(selectedGenre, currentPage, cacheKey, hasStaleData, reqSeq);
                         }
-                    }
-
-                    @Override
-                    public void onError(Throwable t) {
-                        browseGenreHiAnime(selectedGenre, currentPage, cacheKey, hasStaleData, reqSeq);
-                    }
-                });
+                    });
+                }
                 break;
             default:
                 break;
@@ -2911,22 +3048,25 @@ public class MainActivity extends AppCompatActivity {
 
     private void searchDualSource(String query, String cacheKey, boolean hasStaleData, int reqSeq) {
         final Object lock = new Object();
-        final int[] pending = {2};
+        final int[] pending = {3};
         @SuppressWarnings("unchecked")
         final List<Anime>[] anilistRaw = new List[1];
+        @SuppressWarnings("unchecked")
+        final List<Anime>[] miruroRaw = new List[1];
         @SuppressWarnings("unchecked")
         final List<Anime>[] hiRaw = new List[1];
         final boolean[] hasNext = {false};
         final Throwable[] anilistErr = new Throwable[1];
 
         Runnable finish = () -> {
-            List<Anime> merged = mergeAnimeLists(anilistRaw[0], hiRaw[0]);
+            List<Anime> merged = mergeAnimeLists(anilistRaw[0], miruroRaw[0], hiRaw[0]);
             if (merged.isEmpty() && anilistErr[0] != null) {
                 mainHandler.post(() -> {
                     if (reqSeq != feedLoadSeq) return;
                     setLoading(false);
                     if (!hasStaleData) {
                         Toast.makeText(MainActivity.this, getString(R.string.error_search_failed) + ": " + anilistErr[0].getMessage(), Toast.LENGTH_SHORT).show();
+                        applyPendingTvFocus(false);
                     }
                 });
                 return;
@@ -2962,6 +3102,29 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
+        MiruroClient.searchAnime(query, new MiruroClient.Callback<List<Anime>>() {
+            @Override
+            public void onSuccess(List<Anime> result) {
+                boolean done;
+                synchronized (lock) {
+                    miruroRaw[0] = result;
+                    pending[0]--;
+                    done = (pending[0] == 0);
+                }
+                if (done) finish.run();
+            }
+
+            @Override
+            public void onError(Throwable t) {
+                boolean done;
+                synchronized (lock) {
+                    pending[0]--;
+                    done = (pending[0] == 0);
+                }
+                if (done) finish.run();
+            }
+        });
+
         HiAnimeClient.searchAnime(query, new HiAnimeClient.Callback<List<Anime>>() {
             @Override
             public void onSuccess(List<Anime> result) {
@@ -2986,25 +3149,115 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    private List<Anime> mergeAnimeLists(List<Anime> primary, List<Anime> extra) {
+    private interface PrimaryPagedStarter {
+        void start(AniListClient.PagedCallback<List<Anime>> callback);
+    }
+
+    private interface ExtraFeedStarter {
+        void start(AniListClient.Callback<List<Anime>> callback);
+    }
+
+    private void loadMergedPageOne(
+            String errorPrefix, boolean isSeasonFormat, int pageSize,
+            String cacheKey, boolean hasStaleData, int reqSeq,
+            PrimaryPagedStarter primaryStarter, ExtraFeedStarter extraStarter) {
+        final Object lock = new Object();
+        final int[] pending = {2};
+        @SuppressWarnings("unchecked")
+        final List<Anime>[] primaryRaw = new List[1];
+        @SuppressWarnings("unchecked")
+        final List<Anime>[] extraRaw = new List[1];
+        final boolean[] hasNext = {false};
+        final Throwable[] primaryErr = new Throwable[1];
+
+        Runnable finish = () -> {
+            List<Anime> merged = mergeAnimeLists(primaryRaw[0], extraRaw[0]);
+            if (merged.isEmpty() && primaryErr[0] != null) {
+                mainHandler.post(() -> {
+                    if (reqSeq != feedLoadSeq) return;
+                    setLoading(false);
+                    if (!hasStaleData) {
+                        String msg = isSeasonFormat
+                                ? getString(R.string.error_load_season, primaryErr[0].getMessage())
+                                : (errorPrefix + ": " + primaryErr[0].getMessage());
+                        Toast.makeText(MainActivity.this, msg, Toast.LENGTH_SHORT).show();
+                        applyPendingTvFocus(false);
+                    }
+                });
+                return;
+            }
+            if (cacheKey != null && !merged.isEmpty()) {
+                FeedCache.getInstance(MainActivity.this).put(cacheKey, merged, hasNext[0], merged.size());
+            }
+            displayResults(reqSeq, merged, getString(R.string.empty_no_data_title), getString(R.string.empty_no_data_desc), pageSize, hasNext[0], hasStaleData);
+        };
+
+        primaryStarter.start(new AniListClient.PagedCallback<List<Anime>>() {
+            @Override
+            public void onSuccess(List<Anime> result, boolean next, int total) {
+                boolean done;
+                synchronized (lock) {
+                    primaryRaw[0] = result;
+                    hasNext[0] = next;
+                    pending[0]--;
+                    done = (pending[0] == 0);
+                }
+                if (done) finish.run();
+            }
+
+            @Override
+            public void onError(Throwable t) {
+                boolean done;
+                synchronized (lock) {
+                    primaryErr[0] = t;
+                    pending[0]--;
+                    done = (pending[0] == 0);
+                }
+                if (done) finish.run();
+            }
+        });
+
+        extraStarter.start(new AniListClient.Callback<List<Anime>>() {
+            @Override
+            public void onSuccess(List<Anime> result) {
+                boolean done;
+                synchronized (lock) {
+                    extraRaw[0] = result;
+                    pending[0]--;
+                    done = (pending[0] == 0);
+                }
+                if (done) finish.run();
+            }
+
+            @Override
+            public void onError(Throwable t) {
+                boolean done;
+                synchronized (lock) {
+                    pending[0]--;
+                    done = (pending[0] == 0);
+                }
+                if (done) finish.run();
+            }
+        });
+    }
+
+    @SafeVarargs
+    private final List<Anime> mergeAnimeLists(List<Anime>... sources) {
         List<Anime> merged = new ArrayList<>();
         Set<String> seenKeys = new HashSet<>();
-        if (primary != null) {
-            for (Anime a : primary) {
+        Set<Integer> seenAnilistIds = new HashSet<>();
+        if (sources == null) return merged;
+        for (List<Anime> list : sources) {
+            if (list == null) continue;
+            for (Anime a : list) {
                 if (a == null) continue;
+                int alId = a.anilistId > 0 ? a.anilistId : a.id;
+                if (alId > 0 && seenAnilistIds.contains(alId)) continue;
+                String k = normalizeAnimeKey(a);
+                if (!k.isEmpty() && seenKeys.contains(k)) continue;
                 merged.add(a);
-                String k = normalizeAnimeKey(a);
+                if (alId > 0) seenAnilistIds.add(alId);
                 if (!k.isEmpty()) seenKeys.add(k);
-            }
-        }
-        if (extra != null) {
-            for (Anime a : extra) {
-                if (a == null) continue;
-                String k = normalizeAnimeKey(a);
-                if (k.isEmpty() || !seenKeys.contains(k)) {
-                    merged.add(a);
-                    if (!k.isEmpty()) seenKeys.add(k);
-                }
             }
         }
         return merged;
@@ -3125,7 +3378,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private boolean shouldShowHero() {
-        return currentTab == MainTab.MUSIM && currentPage == 1
+        boolean isShowcase = !id.shisen.app.ui.player.PlayerKeys.isTv()
+                && AppSettings.LAYOUT_SHELF.equals(AppSettings.getUiLayoutMode(this));
+        boolean tabAllowed = currentTab == MainTab.MUSIM
+                || (isShowcase && (currentTab == MainTab.AIRING || currentTab == MainTab.KATALOG));
+        return tabAllowed && currentPage == 1
                 && (etSearch == null || etSearch.getText().toString().trim().isEmpty());
     }
 

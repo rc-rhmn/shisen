@@ -21,7 +21,7 @@
         android:orientation="vertical"
         android:paddingTop="18dp"
         android:paddingBottom="14dp"
-        android:paddingHorizontal="10dp">
+        android:paddingHorizontal="8dp">
 
         <!-- Shisen Brand Header -->
         <LinearLayout
@@ -69,6 +69,41 @@
                 android:focusable="false" />
         </LinearLayout>
 
+        <!-- Surprise Card Trigger in Left Rail -->
+        <LinearLayout
+            android:id="@+id/btn_surprise_trigger"
+            android:layout_width="match_parent"
+            android:layout_height="42dp"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/bg_tv_nav_focused"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="15dp"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:src="@drawable/ic_surprise_card"
+                app:tint="@color/accent_glacial"
+                android:contentDescription="@string/surprise_card_title" />
+
+            <TextView
+                android:id="@+id/tv_menu_surprise"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:text="@string/surprise_card_title"
+                android:textColor="@color/text_frost_bright"
+                android:textSize="13sp"
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="0.01"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:visibility="gone" />
+        </LinearLayout>
+
         <!-- Downloads Manager Trigger in Left Rail -->
         <LinearLayout
             android:id="@+id/btn_downloads_trigger"
@@ -78,7 +113,7 @@
             android:background="@drawable/bg_tv_nav_focused"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:paddingHorizontal="14dp"
+            android:paddingHorizontal="15dp"
             android:clickable="true"
             android:focusable="true">
 
@@ -113,7 +148,7 @@
             android:background="@drawable/bg_tv_nav_focused"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:paddingHorizontal="14dp"
+            android:paddingHorizontal="15dp"
             android:clickable="true"
             android:focusable="true">
 
@@ -161,7 +196,7 @@
                     android:background="@drawable/bg_tv_nav_focused"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:paddingHorizontal="14dp"
+                    android:paddingHorizontal="15dp"
                     android:clickable="true"
                     android:focusable="true">
 
@@ -195,7 +230,7 @@
                     android:background="@drawable/bg_tv_nav_focused"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:paddingHorizontal="14dp"
+                    android:paddingHorizontal="15dp"
                     android:clickable="true"
                     android:focusable="true">
 
@@ -229,7 +264,7 @@
                     android:background="@drawable/bg_tv_nav_focused"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:paddingHorizontal="14dp"
+                    android:paddingHorizontal="15dp"
                     android:clickable="true"
                     android:focusable="true">
 
@@ -263,7 +298,7 @@
                     android:background="@drawable/bg_tv_nav_focused"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:paddingHorizontal="14dp"
+                    android:paddingHorizontal="15dp"
                     android:clickable="true"
                     android:focusable="true">
 
@@ -297,7 +332,7 @@
                     android:background="@drawable/bg_tv_nav_focused"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:paddingHorizontal="14dp"
+                    android:paddingHorizontal="15dp"
                     android:clickable="true"
                     android:focusable="true">
 
@@ -346,7 +381,7 @@
                     android:background="@drawable/bg_tv_nav_focused"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:paddingHorizontal="14dp"
+                    android:paddingHorizontal="15dp"
                     android:clickable="true"
                     android:focusable="true">
 
@@ -380,7 +415,7 @@
                     android:background="@drawable/bg_tv_nav_focused"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:paddingHorizontal="14dp"
+                    android:paddingHorizontal="15dp"
                     android:clickable="true"
                     android:focusable="true">
 
@@ -426,7 +461,7 @@
             android:background="@drawable/bg_tv_nav_focused"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:paddingHorizontal="14dp"
+            android:paddingHorizontal="15dp"
             android:clickable="true"
             android:focusable="true">
 
@@ -555,7 +590,7 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
-                        android:paddingHorizontal="14dp"
+                        android:paddingHorizontal="15dp"
                         android:text="@string/page_prev"
                         android:textColor="@color/text_frost_bright"
                         android:textSize="11.5sp"
@@ -568,7 +603,7 @@
                         android:layout_marginHorizontal="6dp"
                         android:background="@drawable/bg_tv_glass_badge"
                         android:gravity="center"
-                        android:paddingHorizontal="14dp"
+                        android:paddingHorizontal="15dp"
                         android:text=""
                         android:textColor="@color/accent_glacial"
                         android:textSize="11.5sp"
@@ -582,7 +617,7 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
-                        android:paddingHorizontal="14dp"
+                        android:paddingHorizontal="15dp"
                         android:text="@string/page_next"
                         android:textColor="@color/text_frost_bright"
                         android:textSize="11.5sp"
@@ -700,6 +735,7 @@
                     android:id="@+id/rv_anime_grid"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
+                    android:clipChildren="false"
                     android:clipToPadding="false"
                     android:paddingTop="6dp"
                     android:paddingBottom="24dp"

@@ -38,11 +38,21 @@ public class AnimeThemeManager {
     public static final String THEME_TENSURA = "tensura"; // legacy, dimigrasi ke neon_blue
     public static final String THEME_LIQUID_GLASS = "liquid_glass";
     public static final String THEME_OLED_BW = "oled_bw";
+    public static final String THEME_AERO = "aero";
+    public static final String THEME_CATPPUCCIN = "catppuccin";
+    public static final String THEME_YORHA = "yorha";
+    public static final String THEME_MANGA_INK = "manga_ink";
+    public static final String THEME_SAKURA = "sakura";
 
     private static volatile boolean tensuraActiveCache = false;
     private static volatile boolean liquidGlassActiveCache = false;
     private static volatile boolean classicActiveCache = false;
     private static volatile boolean oledActiveCache = false;
+    private static volatile boolean aeroActiveCache = false;
+    private static volatile boolean catppuccinActiveCache = false;
+    private static volatile boolean yorhaActiveCache = false;
+    private static volatile boolean mangaInkActiveCache = false;
+    private static volatile boolean sakuraActiveCache = false;
     private static volatile String cachedThemeKey = null;
     private static volatile int themeVersion = 1;
 
@@ -53,7 +63,9 @@ public class AnimeThemeManager {
     /** Aktifkan estetika SAO S1 (Aincrad Night-Clean) khusus Shisen Mobile untuk tema SAO (Biru Neon & Aincrad). */
     public static boolean isMobileSaoEnabled() {
         return !id.shisen.app.ui.player.PlayerKeys.isTv()
-                && !tensuraActiveCache && !liquidGlassActiveCache && !classicActiveCache && !oledActiveCache;
+                && !tensuraActiveCache && !liquidGlassActiveCache && !classicActiveCache && !oledActiveCache
+                && !aeroActiveCache && !catppuccinActiveCache && !yorhaActiveCache
+                && !mangaInkActiveCache && !sakuraActiveCache;
     }
 
     public static boolean isTensuraTheme() {
@@ -96,12 +108,48 @@ public class AnimeThemeManager {
         return classicActiveCache;
     }
 
+    public static boolean isAeroTheme(Context context) {
+        return context != null ? THEME_AERO.equals(getTheme(context)) : aeroActiveCache;
+    }
+
+    public static boolean isCatppuccinTheme(Context context) {
+        return context != null ? THEME_CATPPUCCIN.equals(getTheme(context)) : catppuccinActiveCache;
+    }
+
+    public static boolean isYorhaTheme(Context context) {
+        return context != null ? THEME_YORHA.equals(getTheme(context)) : yorhaActiveCache;
+    }
+
+    public static boolean isMangaInkTheme(Context context) {
+        return context != null ? THEME_MANGA_INK.equals(getTheme(context)) : mangaInkActiveCache;
+    }
+
+    public static boolean isSakuraTheme(Context context) {
+        return context != null ? THEME_SAKURA.equals(getTheme(context)) : sakuraActiveCache;
+    }
+
+    private static void updateThemeCaches(String theme) {
+        cachedThemeKey = theme;
+        tensuraActiveCache = THEME_TENSURA.equals(theme);
+        liquidGlassActiveCache = THEME_LIQUID_GLASS.equals(theme);
+        classicActiveCache = THEME_CLASSIC.equals(theme);
+        oledActiveCache = THEME_OLED_BW.equals(theme);
+        aeroActiveCache = THEME_AERO.equals(theme);
+        catppuccinActiveCache = THEME_CATPPUCCIN.equals(theme);
+        yorhaActiveCache = THEME_YORHA.equals(theme);
+        mangaInkActiveCache = THEME_MANGA_INK.equals(theme);
+        sakuraActiveCache = THEME_SAKURA.equals(theme);
+    }
+
     private static String normalizeThemeKey(String raw) {
         if (THEME_AINCRAD.equals(raw) || THEME_CLASSIC.equals(raw)
-                || THEME_LIQUID_GLASS.equals(raw) || THEME_OLED_BW.equals(raw)) {
+                || THEME_LIQUID_GLASS.equals(raw) || THEME_OLED_BW.equals(raw)
+                || THEME_AERO.equals(raw) || THEME_CATPPUCCIN.equals(raw)
+                || THEME_YORHA.equals(raw) || THEME_MANGA_INK.equals(raw)
+                || THEME_SAKURA.equals(raw)) {
             return raw;
         }
-        // Migrasi otomatis tema lama yang dihapus ("shinkai", "cyber", "sakura", "ghibli") ke Biru Neon (Default)
+        // Migrasi otomatis tema lama yang dihapus ("shinkai", "cyber", "ghibli") ke Biru Neon (Default)
         return THEME_NEON_BLUE;
     }
 
@@ -111,11 +159,7 @@ public class AnimeThemeManager {
         if (context == null) return THEME_NEON_BLUE;
         SharedPreferences sp = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         String theme = normalizeThemeKey(sp.getString(KEY_CURRENT_THEME, THEME_NEON_BLUE));
-        cachedThemeKey = theme;
-        tensuraActiveCache = THEME_TENSURA.equals(theme);
-        liquidGlassActiveCache = THEME_LIQUID_GLASS.equals(theme);
-        classicActiveCache = THEME_CLASSIC.equals(theme);
-        oledActiveCache = THEME_OLED_BW.equals(theme);
+        updateThemeCaches(theme);
         return theme;
     }
 
@@ -123,11 +167,7 @@ public class AnimeThemeManager {
         if (context == null) return;
         String normalized = normalizeThemeKey(themeKey);
         boolean changed = !normalized.equals(cachedThemeKey);
-        cachedThemeKey = normalized;
-        tensuraActiveCache = THEME_TENSURA.equals(normalized);
-        liquidGlassActiveCache = THEME_LIQUID_GLASS.equals(normalized);
-        classicActiveCache = THEME_CLASSIC.equals(normalized);
-        oledActiveCache = THEME_OLED_BW.equals(normalized);
+        updateThemeCaches(normalized);
         if (changed) {
             themeVersion++;
         }
@@ -142,6 +182,11 @@ public class AnimeThemeManager {
         liquidGlassActiveCache = false;
         classicActiveCache = false;
         oledActiveCache = false;
+        aeroActiveCache = false;
+        catppuccinActiveCache = false;
+        yorhaActiveCache = false;
+        mangaInkActiveCache = false;
+        sakuraActiveCache = false;
         themeVersion++;
         if (context != null) getTheme(context);
     }
@@ -155,6 +200,8 @@ public class AnimeThemeManager {
         switch (normalized) {
             case THEME_TENSURA:
                 return R.drawable.bg_tensura_canvas;
+            case THEME_SAKURA:
+                return R.drawable.bg_anime_canvas_sakura;
             case THEME_CLASSIC:
             case THEME_AINCRAD:
                 return R.drawable.bg_anime_canvas_shinkai;
@@ -162,6 +209,10 @@ public class AnimeThemeManager {
                 return R.drawable.bg_anime_canvas_cyber;
             case THEME_OLED_BW:
                 return R.drawable.bg_oled_canvas;
+            case THEME_AERO:
+            case THEME_CATPPUCCIN:
+            case THEME_YORHA:
+            case THEME_MANGA_INK:
             case THEME_NEON_BLUE:
             default:
                 return R.drawable.bg_anime_canvas_cyber;
@@ -210,6 +261,16 @@ public class AnimeThemeManager {
                 return 0xFF4DC3FF;
             case THEME_LIQUID_GLASS:
                 return 0xFF67E8F9;
+            case THEME_AERO:
+                return 0xFF22D3EE;
+            case THEME_CATPPUCCIN:
+                return 0xFFCBA6F7;
+            case THEME_YORHA:
+                return 0xFFE2D5B5;
+            case THEME_MANGA_INK:
+                return 0xFFFF4757;
+            case THEME_SAKURA:
+                return 0xFFFF8FAB;
             case THEME_NEON_BLUE:
             default:
                 return 0xFF00F0FF;
@@ -231,6 +292,16 @@ public class AnimeThemeManager {
                 return 0xFF38BDF8;
             case THEME_LIQUID_GLASS:
                 return 0xFF38BDF8;
+            case THEME_AERO:
+                return 0xFF34D399;
+            case THEME_CATPPUCCIN:
+                return 0xFF89B4FA;
+            case THEME_YORHA:
+                return 0xFFF59E0B;
+            case THEME_MANGA_INK:
+                return 0xFFF43F5E;
+            case THEME_SAKURA:
+                return 0xFFF472B6;
             case THEME_NEON_BLUE:
             default:
                 return 0xFF38BDF8;
@@ -254,6 +325,16 @@ public class AnimeThemeManager {
                 return 0xC40A1B38;
             case THEME_LIQUID_GLASS:
                 return 0x6B121E33;
+            case THEME_AERO:
+                return 0x8F0F4970;
+            case THEME_CATPPUCCIN:
+                return 0xFF252538;
+            case THEME_YORHA:
+                return 0xFF24221A;
+            case THEME_MANGA_INK:
+                return 0xFF1A1A20;
+            case THEME_SAKURA:
+                return 0xFF261322;
             case THEME_NEON_BLUE:
             default:
                 return 0xFF0E1424;
@@ -277,6 +358,16 @@ public class AnimeThemeManager {
                 return 0x6638BDF8;
             case THEME_LIQUID_GLASS:
                 return 0x59FFFFFF;
+            case THEME_AERO:
+                return 0x99E0F7FF;
+            case THEME_CATPPUCCIN:
+                return 0xFF585B70;
+            case THEME_YORHA:
+                return 0xFF5E5847;
+            case THEME_MANGA_INK:
+                return 0xA6E4E4E7;
+            case THEME_SAKURA:
+                return 0x73FFB3C6;
             case THEME_NEON_BLUE:
             default:
                 return 0xFF1E2C4A;
@@ -305,6 +396,16 @@ public class AnimeThemeManager {
                 return 0xFF050E22;
             case THEME_LIQUID_GLASS:
                 return 0xFF060B14;
+            case THEME_AERO:
+                return 0xFF061E34;
+            case THEME_CATPPUCCIN:
+                return 0xFF11111B;
+            case THEME_YORHA:
+                return 0xFF11110E;
+            case THEME_MANGA_INK:
+                return 0xFF0A0A0E;
+            case THEME_SAKURA:
+                return 0xFF160B14;
             case THEME_NEON_BLUE:
             default:
                 return 0xFF060810;
@@ -491,6 +592,19 @@ public class AnimeThemeManager {
         }
         if (!id.shisen.app.ui.player.PlayerKeys.isTv() && isLiquidGlassTheme(context)) {
             return new LiquidGlassHeaderDrawable(density(context));
+        }
+        if (!id.shisen.app.ui.player.PlayerKeys.isTv() && isAeroTheme(context)) {
+            return buildAeroGelLayer(
+                    0f,
+                    new int[]{0xDE0E5A8A, 0x8A083656, 0x00062038},
+                    Math.max(1, Math.round(density(context))),
+                    0x55E0F7FF);
+        }
+        if (!id.shisen.app.ui.player.PlayerKeys.isTv() && (isCatppuccinTheme(context) || isYorhaTheme(context) || isMangaInkTheme(context))) {
+            return new GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{withAlpha(getSurfaceColor(context), 0xE6), withAlpha(getVoidColor(context), 0x99), 0x00000000}
+            );
         }
         return new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
@@ -830,6 +944,236 @@ public class AnimeThemeManager {
         return new LiquidGlassCanvasDrawable();
     }
 
+    /** Kanvas akar tunggal (Single Entry Point) untuk semua tema aktif pada Activity root. */
+    public static Drawable createRootCanvasDrawable(Context context) {
+        if (context == null) return new LiquidGlassCanvasDrawable();
+        boolean isTv = id.shisen.app.ui.player.PlayerKeys.isTv();
+        if (!isTv && isMobileSaoEnabled()) {
+            return createSaoCanvasDrawable(context);
+        }
+        if (!isTv && isLiquidGlassTheme(context)) {
+            return createLiquidGlassCanvasDrawable(context);
+        }
+        if (!isTv && isAeroTheme(context)) {
+            return new AeroCanvasDrawable(density(context));
+        }
+        if (!isTv && isCatppuccinTheme(context)) {
+            return new TuiScanlineCanvasDrawable(density(context));
+        }
+        if (!isTv && isYorhaTheme(context)) {
+            return new TacticalGridCanvasDrawable(density(context));
+        }
+        if (!isTv && isMangaInkTheme(context)) {
+            return new MangaHalftoneCanvasDrawable(density(context));
+        }
+        Drawable fallback = ContextCompat.getDrawable(context, getCanvasBackgroundResId(context));
+        return fallback != null ? fallback : new android.graphics.drawable.ColorDrawable(getVoidColor(context));
+    }
+
+    /** Warna teks kontras di atas latar aksen solid (chip/badge) sesuai tema aktif. */
+    public static int getOnAccentTextColor(Context context) {
+        if (isMangaInkTheme(context)) return Color.WHITE;
+        if (isSakuraTheme(context)) return 0xFF2B0918;
+        return 0xFF080C14;
+    }
+
+    /** Warna teks kontras di atas tombol aksi utama tema aktif. */
+    public static int getPrimaryButtonTextColor(Context context) {
+        if (isLiquidGlassTheme(context) || isMangaInkTheme(context)) return Color.WHITE;
+        if (isSakuraTheme(context)) return 0xFF2B0918;
+        return 0xFF080C14;
+    }
+
+    /** Kanvas Frutiger Aero 2007: langit biru-aqua cerah + pita aurora emerald + orba kaca spekular. */
+    private static final class AeroCanvasDrawable extends Drawable {
+        private final float d;
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private android.graphics.Shader skyShader;
+        private android.graphics.Shader auroraTop;
+        private android.graphics.Shader auroraBottom;
+
+        AeroCanvasDrawable(float density) {
+            this.d = Math.max(1f, density);
+        }
+
+        @Override
+        protected void onBoundsChange(android.graphics.Rect b) {
+            super.onBoundsChange(b);
+            if (b.isEmpty()) return;
+            float w = Math.max(1f, b.width());
+            float h = Math.max(1f, b.height());
+            skyShader = new android.graphics.LinearGradient(
+                    0f, 0f, w * 0.45f, h,
+                    new int[]{0xFF073B66, 0xFF0D698B, 0xFF0A4D6E, 0xFF062842},
+                    new float[]{0f, 0.34f, 0.72f, 1f},
+                    android.graphics.Shader.TileMode.CLAMP);
+            auroraTop = new android.graphics.RadialGradient(
+                    w * 0.82f, h * 0.14f, Math.max(w, h) * 0.58f,
+                    new int[]{0x7834D399, 0x5238BDF8, 0x00073B66},
+                    new float[]{0f, 0.46f, 1f},
+                    android.graphics.Shader.TileMode.CLAMP);
+            auroraBottom = new android.graphics.RadialGradient(
+                    w * 0.16f, h * 0.78f, Math.max(w, h) * 0.56f,
+                    new int[]{0x660EA5E9, 0x4514B8A6, 0x00062842},
+                    new float[]{0f, 0.48f, 1f},
+                    android.graphics.Shader.TileMode.CLAMP);
+        }
+
+        @Override
+        public void draw(android.graphics.Canvas canvas) {
+            android.graphics.Rect b = getBounds();
+            if (b.isEmpty()) return;
+            paint.setStyle(android.graphics.Paint.Style.FILL);
+            paint.setShader(skyShader);
+            canvas.drawRect(b, paint);
+            for (android.graphics.Shader s : new android.graphics.Shader[]{auroraTop, auroraBottom}) {
+                if (s != null) {
+                    paint.setShader(s);
+                    canvas.drawRect(b, paint);
+                }
+            }
+            paint.setShader(null);
+            // Orba kaca bokeh 3D khas Frutiger Aero
+            float w = b.width();
+            float h = b.height();
+            float[][] bubbles = {
+                    {0.15f, 0.19f, 44f}, {0.78f, 0.28f, 34f},
+                    {0.62f, 0.68f, 52f}, {0.24f, 0.84f, 28f}, {0.86f, 0.82f, 22f}
+            };
+            for (float[] pt : bubbles) {
+                float cx = b.left + w * pt[0];
+                float cy = b.top + h * pt[1];
+                float r = pt[2] * d;
+                paint.setStyle(android.graphics.Paint.Style.FILL);
+                paint.setShader(new android.graphics.RadialGradient(
+                        cx - r * 0.25f, cy - r * 0.25f, r,
+                        new int[]{0x38FFFFFF, 0x1AE0F7FF, 0x0838BDF8},
+                        new float[]{0f, 0.55f, 1f},
+                        android.graphics.Shader.TileMode.CLAMP));
+                canvas.drawCircle(cx, cy, r, paint);
+                paint.setShader(null);
+                paint.setStyle(android.graphics.Paint.Style.STROKE);
+                paint.setStrokeWidth(Math.max(1f, 1.2f * d));
+                paint.setColor(0x52FFFFFF);
+                canvas.drawCircle(cx, cy, r, paint);
+                paint.setStyle(android.graphics.Paint.Style.FILL);
+                paint.setColor(0x66FFFFFF);
+                canvas.drawCircle(cx - r * 0.34f, cy - r * 0.34f, Math.max(2.2f, r * 0.19f), paint);
+            }
+        }
+
+        @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
+        @Override public void setColorFilter(android.graphics.ColorFilter cf) { paint.setColorFilter(cf); }
+        @Override @SuppressWarnings("deprecation") public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
+    }
+
+    /** Kanvas Retro TUI Catppuccin Mocha dengan garis scanline CRT halus. */
+    private static final class TuiScanlineCanvasDrawable extends Drawable {
+        private final float d;
+        private final android.graphics.Paint paint = new android.graphics.Paint();
+        private android.graphics.BitmapShader shader;
+
+        TuiScanlineCanvasDrawable(float density) {
+            this.d = Math.max(1f, density);
+        }
+
+        @Override
+        public void draw(android.graphics.Canvas canvas) {
+            if (shader == null) {
+                int step = Math.max(4, Math.round(3f * d));
+                android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(
+                        step, step, android.graphics.Bitmap.Config.ARGB_8888);
+                android.graphics.Canvas c = new android.graphics.Canvas(bmp);
+                c.drawColor(0xFF1E1E2E);
+                android.graphics.Paint line = new android.graphics.Paint();
+                line.setColor(0xFF181825);
+                c.drawRect(0f, 0f, step, Math.max(1f, step * 0.38f), line);
+                line.setColor(0x1FCBA6F7);
+                c.drawPoint(0f, step - 1f, line);
+                shader = new android.graphics.BitmapShader(
+                        bmp, android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT);
+                paint.setShader(shader);
+            }
+            canvas.drawRect(getBounds(), paint);
+        }
+
+        @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
+        @Override public void setColorFilter(android.graphics.ColorFilter cf) { paint.setColorFilter(cf); }
+        @Override @SuppressWarnings("deprecation") public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
+    }
+
+    /** Kanvas YoRHa Tactical HUD dengan kisi teknik dan tanda silang mikro. */
+    private static final class TacticalGridCanvasDrawable extends Drawable {
+        private final float d;
+        private final android.graphics.Paint paint = new android.graphics.Paint();
+        private android.graphics.BitmapShader shader;
+
+        TacticalGridCanvasDrawable(float density) {
+            this.d = Math.max(1f, density);
+        }
+
+        @Override
+        public void draw(android.graphics.Canvas canvas) {
+            if (shader == null) {
+                int cell = Math.max(24, Math.round(28f * d));
+                android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(
+                        cell, cell, android.graphics.Bitmap.Config.ARGB_8888);
+                android.graphics.Canvas c = new android.graphics.Canvas(bmp);
+                c.drawColor(0xFF11110E);
+                android.graphics.Paint gp = new android.graphics.Paint();
+                gp.setColor(0x1AE2D5B5);
+                gp.setStrokeWidth(Math.max(1f, d * 0.8f));
+                c.drawLine(0f, 0f, cell, 0f, gp);
+                c.drawLine(0f, 0f, 0f, cell, gp);
+                gp.setColor(0x38E2D5B5);
+                c.drawRect(0f, 0f, Math.max(2f, 2.5f * d), Math.max(2f, 2.5f * d), gp);
+                shader = new android.graphics.BitmapShader(
+                        bmp, android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT);
+                paint.setShader(shader);
+            }
+            canvas.drawRect(getBounds(), paint);
+        }
+
+        @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
+        @Override public void setColorFilter(android.graphics.ColorFilter cf) { paint.setColorFilter(cf); }
+        @Override @SuppressWarnings("deprecation") public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
+    }
+
+    /** Kanvas Sumi Manga Ink dengan tekstur titik halftone komik halus. */
+    private static final class MangaHalftoneCanvasDrawable extends Drawable {
+        private final float d;
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private android.graphics.BitmapShader shader;
+
+        MangaHalftoneCanvasDrawable(float density) {
+            this.d = Math.max(1f, density);
+        }
+
+        @Override
+        public void draw(android.graphics.Canvas canvas) {
+            if (shader == null) {
+                int step = Math.max(10, Math.round(10f * d));
+                android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(
+                        step, step, android.graphics.Bitmap.Config.ARGB_8888);
+                android.graphics.Canvas c = new android.graphics.Canvas(bmp);
+                c.drawColor(0xFF0A0A0E);
+                android.graphics.Paint dp = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                dp.setColor(0x18FFFFFF);
+                c.drawCircle(step * 0.25f, step * 0.25f, Math.max(1f, 1.0f * d), dp);
+                dp.setColor(0x14FF4757);
+                c.drawCircle(step * 0.75f, step * 0.75f, Math.max(1f, 0.9f * d), dp);
+                shader = new android.graphics.BitmapShader(
+                        bmp, android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT);
+                paint.setShader(shader);
+            }
+            canvas.drawRect(getBounds(), paint);
+        }
+
+        @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
+        @Override public void setColorFilter(android.graphics.ColorFilter cf) { paint.setColorFilter(cf); }
+        @Override @SuppressWarnings("deprecation") public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
+    }
+
     private static final class LiquidGlassCanvasDrawable extends Drawable {
         private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         private android.graphics.Shader orbTopLeft;
@@ -843,18 +1187,18 @@ public class AnimeThemeManager {
             float w = Math.max(1f, b.width());
             float h = Math.max(1f, b.height());
             orbTopLeft = new android.graphics.RadialGradient(
-                    w * 0.18f, h * 0.14f, Math.max(w, h) * 0.52f,
-                    new int[]{0x730E7490, 0x331D4ED8, 0x00060B14},
+                    w * 0.18f, h * 0.14f, Math.max(w, h) * 0.54f,
+                    new int[]{0x8C06B6D4, 0x452563EB, 0x00060B14},
                     new float[]{0f, 0.45f, 1f},
                     android.graphics.Shader.TileMode.CLAMP);
             orbCenterRight = new android.graphics.RadialGradient(
-                    w * 0.88f, h * 0.46f, Math.max(w, h) * 0.56f,
-                    new int[]{0x661E3A8A, 0x2E0891B2, 0x00060B14},
+                    w * 0.88f, h * 0.46f, Math.max(w, h) * 0.58f,
+                    new int[]{0x7A3B82F6, 0x408B5CF6, 0x00060B14},
                     new float[]{0f, 0.5f, 1f},
                     android.graphics.Shader.TileMode.CLAMP);
             orbBottomLeft = new android.graphics.RadialGradient(
-                    w * 0.25f, h * 0.86f, Math.max(w, h) * 0.50f,
-                    new int[]{0x660284C7, 0x26312E81, 0x00060B14},
+                    w * 0.25f, h * 0.86f, Math.max(w, h) * 0.52f,
+                    new int[]{0x7338BDF8, 0x38312E81, 0x00060B14},
                     new float[]{0f, 0.48f, 1f},
                     android.graphics.Shader.TileMode.CLAMP);
         }
@@ -896,8 +1240,8 @@ public class AnimeThemeManager {
             if (b.isEmpty()) return;
             bgShader = new android.graphics.LinearGradient(
                     0f, b.top, 0f, b.bottom,
-                    new int[]{0x99101C30, 0x730B1424, 0x4D08101C},
-                    new float[]{0f, 0.6f, 1f},
+                    new int[]{0x8014233C, 0x590D182B, 0x2E08101C},
+                    new float[]{0f, 0.55f, 1f},
                     android.graphics.Shader.TileMode.CLAMP);
         }
 
@@ -908,8 +1252,10 @@ public class AnimeThemeManager {
             paint.setShader(bgShader);
             canvas.drawRect(b, paint);
             paint.setShader(null);
-            paint.setColor(0x4DFFFFFF);
             float lineH = Math.max(1f, d);
+            paint.setColor(0x33FFFFFF);
+            canvas.drawRect(b.left, b.top, b.right, b.top + lineH, paint);
+            paint.setColor(0x66FFFFFF);
             canvas.drawRect(b.left, b.bottom - lineH, b.right, b.bottom, paint);
         }
 
@@ -943,6 +1289,18 @@ public class AnimeThemeManager {
                     Math.max(1, Math.round(1.1f * d)),
                     0x5EFFFFFF
             );
+        }
+        if (isAeroTheme(context)) {
+            return buildAeroGelLayer(
+                    20f * d,
+                    new int[]{0x99124E78, 0x780A3352},
+                    Math.max(1, Math.round(1.2f * d)),
+                    0x99E0F7FF
+            );
+        }
+        if (isCatppuccinTheme(context) || isYorhaTheme(context) || isMangaInkTheme(context)) {
+            float radiusDp = isCatppuccinTheme(context) ? 0f : (isMangaInkTheme(context) ? 2f : 4f);
+            return createPillDrawable(context, getSurfaceColor(context), getBorderColor(context), 1.1f, radiusDp);
         }
         GradientDrawable gd = new GradientDrawable();
         gd.setShape(GradientDrawable.RECTANGLE);
@@ -1016,7 +1374,11 @@ public class AnimeThemeManager {
     public static Drawable createMobileGlassEpisodeTileDrawable(Context context, boolean isCurrent, boolean isWatched) {
         float d = density(context);
         float r = isLiquidGlassTheme(context) ? 12f * d
-                : ((isTensuraTheme(context) || isClassicTheme(context)) ? 10f * d : 0f);
+                : (isAeroTheme(context) ? 16f * d
+                : (isSakuraTheme(context) ? 15f * d
+                : (isYorhaTheme(context) ? 4f * d
+                : (isMangaInkTheme(context) ? 2f * d
+                : ((isTensuraTheme(context) || isClassicTheme(context)) ? 10f * d : 0f)))));
         int accent = getPrimaryAccentColor(context);
         int surface = getSurfaceColor(context);
         int hpGreen = 0xFF22C55E;
@@ -1041,6 +1403,27 @@ public class AnimeThemeManager {
         GradientDrawable flatGlass = new GradientDrawable();
         flatGlass.setShape(GradientDrawable.RECTANGLE);
         flatGlass.setCornerRadius(r);
+        if (isAeroTheme(context)) {
+            int[] bgColors = isCurrent
+                    ? new int[]{withAlpha(blendArgb(surface, accent, 0.42f), 0xCC), withAlpha(surface, 0xB8)}
+                    : (isWatched
+                    ? new int[]{withAlpha(blendArgb(surface, hpGreen, 0.18f), 0xA8), withAlpha(surface, 0x8F)}
+                    : new int[]{0x990E476E, 0x78082D47});
+            return wrapRipple(buildAeroGelLayer(r, bgColors, strokePx, isCurrent ? accent : (isWatched ? withAlpha(hpGreen, 0x80) : 0x8CE0F7FF)),
+                    withAlpha(accent, 0x40), r);
+        }
+        if (isLiquidGlassTheme(context)) {
+            int[] bgColors = isCurrent
+                    ? new int[]{withAlpha(blendArgb(surface, accent, 0.35f), 0xB8), withAlpha(surface, 0x8C)}
+                    : (isWatched
+                    ? new int[]{withAlpha(blendArgb(surface, hpGreen, 0.14f), 0x8A), withAlpha(surface, 0x73)}
+                    : new int[]{0x6B121E33, 0x520B1424});
+            return wrapRipple(buildGlassLayer(r, bgColors, strokePx, isCurrent ? accent : (isWatched ? withAlpha(hpGreen, 0x80) : 0x59FFFFFF)),
+                    withAlpha(accent, 0x38), r);
+        }
+        if (!isCurrent && !isWatched && (isCatppuccinTheme(context) || isYorhaTheme(context) || isMangaInkTheme(context))) {
+            strokeColor = getBorderColor(context);
+        }
         flatGlass.setColor(fillColor);
         flatGlass.setStroke(strokePx, strokeColor);
         return wrapRipple(flatGlass, withAlpha(accent, 0x38), r);
@@ -1146,6 +1529,27 @@ public class AnimeThemeManager {
             applyLiquidGlassCardFrame(card, context, isHero);
         } else if (!isTv && isClassicTheme(context)) {
             applyClassicCardFrame(card, context, isHero);
+        } else if (!isTv && isAeroTheme(context)) {
+            float d = density(context);
+            card.setRadius((isHero ? 18f : 16f) * d);
+            card.setCardElevation(0f);
+            card.setCardBackgroundColor(isHero ? 0xA8125C8A : 0x990F4B73);
+            card.setStrokeWidth(Math.max(1, Math.round(1.3f * d)));
+            card.setStrokeColor(isHero ? 0xE0E0F7FF : 0xAAE0F7FF);
+            if (card.getForeground() instanceof SaoAccentFrameForegroundDrawable) {
+                card.setForeground(null);
+            }
+        } else if (!isTv && (isCatppuccinTheme(context) || isYorhaTheme(context) || isMangaInkTheme(context) || isSakuraTheme(context))) {
+            float d = density(context);
+            float radDp = getThemeCornerRadiusDp(context, isSakuraTheme(context) ? (isHero ? 18f : 15f) : 4f);
+            card.setRadius(radDp * d);
+            card.setCardElevation(0f);
+            card.setCardBackgroundColor(surface);
+            card.setStrokeWidth(Math.max(1, Math.round((isHero || isMangaInkTheme(context) ? 1.4f : 1.15f) * d)));
+            card.setStrokeColor(isHero ? getPrimaryAccentColor(context) : border);
+            if (card.getForeground() instanceof SaoAccentFrameForegroundDrawable) {
+                card.setForeground(null);
+            }
         } else {
             card.setCardBackgroundColor(surface);
             if (!card.isFocused()) {
@@ -1168,20 +1572,25 @@ public class AnimeThemeManager {
         boolean sao = isMobileSaoEnabled();
         boolean tensura = !isTv && isTensuraTheme(context);
         boolean liquidGlass = !isTv && isLiquidGlassTheme(context);
+        boolean aero = !isTv && isAeroTheme(context);
 
         if (posterView instanceof id.shisen.app.ui.widget.FadingPosterImageView) {
             ((id.shisen.app.ui.widget.FadingPosterImageView) posterView)
-                    .setBottomFadeEnabled(tensura || liquidGlass, fadeRatio);
+                    .setBottomFadeEnabled(tensura || liquidGlass || aero, fadeRatio);
         }
         if (scrimView != null) {
-            if (tensura || liquidGlass) {
+            if (tensura || liquidGlass || aero) {
                 scrimView.setVisibility(View.GONE);
             } else {
                 scrimView.setVisibility(View.VISIBLE);
                 if (sao) {
                     scrimView.setBackground(createSaoPosterScrimDrawable());
                 } else {
-                    scrimView.setBackgroundResource(id.shisen.app.R.drawable.bg_poster_frost_scrim);
+                    int surf = getSurfaceColor(context);
+                    scrimView.setBackground(new GradientDrawable(
+                            GradientDrawable.Orientation.TOP_BOTTOM,
+                            new int[]{0x00000000, withAlpha(surf, 0x88), surf}
+                    ));
                 }
             }
         }
@@ -1209,6 +1618,23 @@ public class AnimeThemeManager {
                     Math.max(1, Math.round(1.1f * d)),
                     0x59FFFFFF);
             applyBackgroundPreservingPadding(card, wrapRipple(glass, withAlpha(getPrimaryAccentColor(context), 0x38), 14f * d));
+        } else if (isAeroTheme(context)) {
+            Drawable gel = buildAeroGelLayer(
+                    16f * d,
+                    new int[]{0x940E476E, 0x780A3352},
+                    Math.max(1, Math.round(1.2f * d)),
+                    0x99E0F7FF);
+            applyBackgroundPreservingPadding(card, wrapRipple(gel, withAlpha(getPrimaryAccentColor(context), 0x40), 16f * d));
+        } else if (isCatppuccinTheme(context) || isYorhaTheme(context) || isMangaInkTheme(context)) {
+            float rDp = isCatppuccinTheme(context) ? 0f : (isMangaInkTheme(context) ? 2f : 4f);
+            applyBackgroundPreservingPadding(card,
+                    wrapRipple(createPillDrawable(context, surface, border, 1.1f, rDp),
+                            withAlpha(getPrimaryAccentColor(context), 0x38), rDp * d));
+        } else if (isSakuraTheme(context)) {
+            float rDp = getThemeCornerRadiusDp(context, 15f);
+            applyBackgroundPreservingPadding(card,
+                    wrapRipple(createPillDrawable(context, surface, border, 1.1f, rDp),
+                            withAlpha(getPrimaryAccentColor(context), 0x38), rDp * d));
         } else {
             applyBackgroundPreservingPadding(card,
                     createPillDrawable(context, 0xFF10162A, 0xFF233252, 1f, 12f));
@@ -1307,17 +1733,39 @@ public class AnimeThemeManager {
     public static Drawable createChipDrawable(Context context, boolean isSelected) {
         float d = density(context);
         int accent = getPrimaryAccentColor(context);
-        if (isMobileSaoEnabled()) {
+        if (isMobileSaoEnabled() || isCatppuccinTheme(context)) {
             float r = 0f;
             GradientDrawable normal = new GradientDrawable();
             normal.setCornerRadius(r);
             if (isSelected) {
                 normal.setColor(accent);
             } else {
-                normal.setColor(getSaoElevatedColor());
-                normal.setStroke(Math.max(1, Math.round(1f * d)), getSaoHairlineColor());
+                normal.setColor(isCatppuccinTheme(context) ? getSurfaceColor(context) : getSaoElevatedColor());
+                normal.setStroke(Math.max(1, Math.round(1f * d)), isCatppuccinTheme(context) ? getBorderColor(context) : getSaoHairlineColor());
             }
             return wrapRipple(normal, withAlpha(accent, 0x33), r);
+        }
+        if (isAeroTheme(context)) {
+            float r = 18f * d;
+            LayerDrawable gel = buildAeroGelLayer(
+                    r,
+                    isSelected
+                            ? new int[]{0xFF34D399, 0xFF06B6D4}
+                            : new int[]{0x8A0E466E, 0x6B092D47},
+                    Math.max(1, Math.round(1.1f * d)),
+                    isSelected ? 0xE6FFFFFF : 0x8CE0F7FF
+            );
+            return wrapRipple(gel, 0x45FFFFFF, r);
+        }
+        if (isYorhaTheme(context) || isMangaInkTheme(context)) {
+            float r = (isMangaInkTheme(context) ? 2f : 4f) * d;
+            Drawable pill = createPillDrawable(
+                    context,
+                    isSelected ? accent : getSurfaceColor(context),
+                    isSelected ? accent : getBorderColor(context),
+                    1.1f,
+                    isMangaInkTheme(context) ? 2f : 4f);
+            return wrapRipple(pill, withAlpha(accent, 0x33), r);
         }
         int surface = getSurfaceColor(context);
         int border = getBorderColor(context);
@@ -1378,6 +1826,29 @@ public class AnimeThemeManager {
             );
             return wrapRipple(glass, 0x40FFFFFF, r);
         }
+        if (isAeroTheme(context)) {
+            float r = 20f * d;
+            LayerDrawable gel = buildAeroGelLayer(
+                    r,
+                    isActive
+                            ? new int[]{0xAA22D3EE, 0x800284C7}
+                            : new int[]{0x660E446B, 0x4D07253D},
+                    Math.max(1, Math.round((isActive ? 1.4f : 1.0f) * d)),
+                    isActive ? 0xE6FFFFFF : 0x73E0F7FF
+            );
+            return wrapRipple(gel, 0x48FFFFFF, r);
+        }
+        if (isCatppuccinTheme(context) || isYorhaTheme(context) || isMangaInkTheme(context)) {
+            float rDp = isCatppuccinTheme(context) ? 0f : (isMangaInkTheme(context) ? 2f : 4f);
+            int sur = getSurfaceColor(context);
+            Drawable pill = createPillDrawable(
+                    context,
+                    isActive ? blendArgb(sur, accent, 0.16f) : sur,
+                    isActive ? accent : getBorderColor(context),
+                    isActive ? 1.3f : 1.0f,
+                    rDp);
+            return wrapRipple(pill, withAlpha(accent, 0x38), rDp * d);
+        }
         int surface = getSurfaceColor(context);
         int border = getBorderColor(context);
 
@@ -1415,6 +1886,21 @@ public class AnimeThemeManager {
             );
             return wrapRipple(glass, 0x4DFFFFFF, r);
         }
+        if (isAeroTheme(context)) {
+            float r = 24f * d;
+            LayerDrawable gel = buildAeroGelLayer(
+                    r,
+                    new int[]{0xCC22D3EE, 0xAA0284C7},
+                    Math.max(2, Math.round(1.4f * d)),
+                    0xD9FFFFFF
+            );
+            return wrapRipple(gel, 0x55FFFFFF, r);
+        }
+        if (isCatppuccinTheme(context) || isYorhaTheme(context) || isMangaInkTheme(context)) {
+            float rDp = isCatppuccinTheme(context) ? 0f : (isMangaInkTheme(context) ? 2f : 4f);
+            Drawable box = createPillDrawable(context, getSurfaceColor(context), accent, 1.4f, rDp);
+            return wrapRipple(box, withAlpha(accent, 0x40), rDp * d);
+        }
         int surface = getSurfaceColor(context);
 
         GradientDrawable gd = new GradientDrawable();
@@ -1443,6 +1929,18 @@ public class AnimeThemeManager {
                     Math.max(1, Math.round(1.1f * d)),
                     0x59FFFFFF
             );
+        }
+        if (isAeroTheme(context)) {
+            return buildAeroGelLayer(
+                    24f * d,
+                    new int[]{0x8A0E466E, 0x6B092D47},
+                    Math.max(1, Math.round(1.2f * d)),
+                    0x8CE0F7FF
+            );
+        }
+        if (isCatppuccinTheme(context) || isYorhaTheme(context) || isMangaInkTheme(context)) {
+            float rDp = isCatppuccinTheme(context) ? 0f : (isMangaInkTheme(context) ? 2f : 4f);
+            return createPillDrawable(context, getSurfaceColor(context), getBorderColor(context), 1.1f, rDp);
         }
         int accent = getPrimaryAccentColor(context);
         int surface = getSurfaceColor(context);
@@ -1488,6 +1986,26 @@ public class AnimeThemeManager {
             );
             return isCenterIndicator ? glass : wrapRipple(glass, 0x4DFFFFFF, r);
         }
+        if (isAeroTheme(context)) {
+            float r = 22f * d;
+            LayerDrawable gel = buildAeroGelLayer(
+                    r,
+                    isCenterIndicator ? new int[]{0xAA166396, 0x880B3B5E} : new int[]{0x880E466E, 0x6B092D47},
+                    Math.max(1, Math.round((isCenterIndicator ? 1.3f : 1.1f) * d)),
+                    isCenterIndicator ? 0xCCFFFFFF : 0x80E0F7FF
+            );
+            return isCenterIndicator ? gel : wrapRipple(gel, 0x4DFFFFFF, r);
+        }
+        if (isCatppuccinTheme(context) || isYorhaTheme(context) || isMangaInkTheme(context)) {
+            float rDp = isCatppuccinTheme(context) ? 0f : (isMangaInkTheme(context) ? 2f : 4f);
+            Drawable tile = createPillDrawable(
+                    context,
+                    isCenterIndicator ? getVoidColor(context) : surface,
+                    isCenterIndicator ? accent : getBorderColor(context),
+                    isCenterIndicator ? 1.3f : 1.0f,
+                    rDp);
+            return isCenterIndicator ? tile : wrapRipple(tile, withAlpha(accent, 0x38), rDp * d);
+        }
         Drawable circle = createPillDrawable(
                 context,
                 withAlpha(surface, isCenterIndicator ? 0xF0 : 0xE6),
@@ -1497,22 +2015,223 @@ public class AnimeThemeManager {
         return isCenterIndicator ? circle : wrapRipple(circle, withAlpha(accent, 0x40), 22f * d);
     }
 
-    /** Drawable dedicated bottom navbar non-floating yang konsisten pada seluruh 5 tema warna. */
+    public static float getThemeCornerRadiusDp(Context context, float roundedDefaultDp) {
+        if (!id.shisen.app.ui.player.PlayerKeys.isTv() && isMobileSaoEnabled()) return 0f;
+        return getThemeCornerRadiusDpForTheme(getTheme(context), roundedDefaultDp);
+    }
+
+    public static float getThemeCornerRadiusDpForTheme(String theme, float roundedDefaultDp) {
+        String n = normalizeThemeKey(theme);
+        if (THEME_NEON_BLUE.equals(n) || THEME_AINCRAD.equals(n) || THEME_CATPPUCCIN.equals(n)) {
+            return 0f;
+        }
+        if (THEME_MANGA_INK.equals(n)) return 2f;
+        if (THEME_YORHA.equals(n)) return 4f;
+        if (THEME_SAKURA.equals(n)) return roundedDefaultDp >= 10f ? Math.max(roundedDefaultDp, 15f) : roundedDefaultDp;
+        return roundedDefaultDp;
+    }
+
+    /** Drawable dedicated bottom navbar yang adaptif mengikuti 9 tema dan 3 layout alternatif Mobile. */
     public static Drawable createBottomDockDrawable(Context context) {
-        if (isMobileSaoEnabled()) {
-            return new android.graphics.drawable.ColorDrawable(withAlpha(getSaoSurfaceColor(), 0xFA));
+        return createBottomDockDrawable(context, AppSettings.getUiLayoutMode(context));
+    }
+
+    public static Drawable createBottomDockDrawable(Context context, String layoutMode) {
+        String mode = AppSettings.normalizeUiLayoutMode(layoutMode);
+        if (AppSettings.LAYOUT_COMPACT.equals(mode)) {
+            float d = density(context);
+            float rDp = getThemeCornerRadiusDp(context, 24f);
+            float rPx = rDp * d;
+            if (isAeroTheme(context)) {
+                return buildAeroGelLayer(
+                        rPx,
+                        new int[]{0xD90E476E, 0xC8062038},
+                        Math.max(1, Math.round(1.3f * d)),
+                        0x99E0F7FF);
+            }
+            if (isLiquidGlassTheme(context)) {
+                return buildGlassLayer(
+                        rPx,
+                        new int[]{0xA6142238, 0x8C0A1220},
+                        Math.max(1, Math.round(1.2f * d)),
+                        0x73FFFFFF);
+            }
+            if (isTensuraTheme(context)) {
+                return createPillDrawable(context, 0xE6081834, 0x884DC3FF, 1.2f, rDp);
+            }
+            if (isMobileSaoEnabled()) {
+                return createPillDrawable(
+                        context,
+                        withAlpha(getSaoSurfaceColor(), 0xE6),
+                        withAlpha(getPrimaryAccentColor(context), 0x73),
+                        1.1f,
+                        0f);
+            }
+            return createPillDrawable(
+                    context,
+                    withAlpha(getSurfaceColor(context), 0xE6),
+                    getBottomDockDividerColor(context),
+                    isMangaInkTheme(context) ? 1.4f : 1.1f,
+                    rDp);
+        }
+
+        boolean isShelf = AppSettings.LAYOUT_SHELF.equals(mode);
+        if (isAeroTheme(context)) {
+            return buildAeroGelLayer(
+                    0f,
+                    new int[]{isShelf ? 0xE80C466B : 0xF20B3D5E, 0xFA061E34},
+                    0,
+                    Color.TRANSPARENT);
         }
         if (isLiquidGlassTheme(context)) {
-            return new android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{0xE8121E32, 0xF50A1220});
+            return buildGlassLayer(
+                    0f,
+                    new int[]{isShelf ? 0xA8122036 : 0xBF101C30, 0xCC08101C},
+                    0,
+                    Color.TRANSPARENT);
         }
         if (isTensuraTheme(context)) {
-            return new android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{0xEE081834, 0xFA050E22});
+            return new GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{isShelf ? 0xDC081834 : 0xEE081834, 0xFA050E22});
         }
-        return new android.graphics.drawable.ColorDrawable(withAlpha(getSurfaceColor(context), 0xF5));
+        if (isMobileSaoEnabled()) {
+            return new GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{withAlpha(getSaoSurfaceColor(), 0xFA), withAlpha(getSaoVoidColor(), 0xFC)});
+        }
+        return new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{withAlpha(getSurfaceColor(context), isShelf ? 0xEA : 0xF8), withAlpha(getVoidColor(context), 0xFC)});
+    }
+
+    public static int getBottomDockDividerColor(Context context) {
+        if (isMobileSaoEnabled()) return getSaoHairlineColor();
+        if (isAeroTheme(context)) return 0x8CE0F7FF;
+        if (isLiquidGlassTheme(context)) return 0x59FFFFFF;
+        if (isTensuraTheme(context)) return 0x664DC3FF;
+        if (isCatppuccinTheme(context)) return 0xFF45475A;
+        if (isYorhaTheme(context)) return withAlpha(getPrimaryAccentColor(context), 0x80);
+        if (isMangaInkTheme(context)) return withAlpha(getPrimaryAccentColor(context), 0xAA);
+        return withAlpha(getBorderColor(context), 0x80);
+    }
+
+    /** Drawable indikator item aktif bottom navbar sesuai gaya 3 layout alternatif + 9 tema. */
+    public static Drawable createBottomDockItemIndicatorDrawable(Context context, String layoutMode) {
+        String mode = AppSettings.normalizeUiLayoutMode(layoutMode);
+        float d = density(context);
+        int accent = getPrimaryAccentColor(context);
+
+        if (AppSettings.LAYOUT_EDITORIAL.equals(mode)) {
+            float rDp = getThemeCornerRadiusDp(context, 4f);
+            float rPx = rDp * d;
+            GradientDrawable tintBg = new GradientDrawable();
+            tintBg.setCornerRadius(rPx);
+            tintBg.setColor(withAlpha(accent, isMangaInkTheme(context) ? 0x24 : 0x18));
+
+            // Hindari garis lurus menabrak sudut membulat pada tema rounded
+            if (rDp > 2f) {
+                tintBg.setStroke(Math.max(1, Math.round(1.1f * d)), withAlpha(accent, 0x80));
+                return tintBg;
+            }
+
+            GradientDrawable topRule = new GradientDrawable();
+            topRule.setColor(accent);
+
+            LayerDrawable layered = new LayerDrawable(new Drawable[]{tintBg, topRule});
+            layered.setLayerGravity(1, android.view.Gravity.TOP);
+            layered.setLayerHeight(1, Math.max(2, Math.round(2.5f * d)));
+            return layered;
+        }
+
+        boolean isShelf = AppSettings.LAYOUT_SHELF.equals(mode);
+        float rDp = getThemeCornerRadiusDp(context, isShelf ? 14f : 12f);
+        float rPx = rDp * d;
+        if (isAeroTheme(context)) {
+            return buildAeroGelLayer(
+                    rPx,
+                    new int[]{isShelf ? 0xBA22D3EE : 0xAA22D3EE, isShelf ? 0x850284C7 : 0x7A0284C7},
+                    Math.max(1, Math.round((isShelf ? 1.1f : 1.0f) * d)),
+                    isShelf ? 0xD9FFFFFF : 0xCCFFFFFF);
+        }
+        if (isLiquidGlassTheme(context)) {
+            return buildGlassLayer(
+                    rPx,
+                    new int[]{isShelf ? 0x5967E8F9 : 0x4D67E8F9, isShelf ? 0x3338BDF8 : 0x2938BDF8},
+                    Math.max(1, Math.round((isShelf ? 1.1f : 1.0f) * d)),
+                    isShelf ? 0x99FFFFFF : 0x8CE0F7FF);
+        }
+        return createPillDrawable(
+                context,
+                withAlpha(accent, isShelf ? 0x2E : 0x26),
+                withAlpha(accent, isShelf ? 0x8C : 0x73),
+                isShelf ? 1.1f : 1.0f,
+                rDp);
+    }
+
+    public static Drawable createModalItemSurfaceDrawable(Context context, boolean selected, String layoutMode) {
+        String mode = AppSettings.normalizeUiLayoutMode(layoutMode);
+        if (selected) {
+            return createBottomDockItemIndicatorDrawable(context, mode);
+        }
+        float d = density(context);
+        boolean isCompact = AppSettings.LAYOUT_COMPACT.equals(mode);
+        float rDp = getThemeCornerRadiusDp(context, isCompact ? 10f : 12f);
+        if (isAeroTheme(context)) {
+            return buildAeroGelLayer(
+                    rDp * d,
+                    new int[]{0x850E476E, 0x6B082D47},
+                    Math.max(1, Math.round(1.1f * d)),
+                    0x80E0F7FF);
+        }
+        if (isLiquidGlassTheme(context)) {
+            return buildGlassLayer(
+                    rDp * d,
+                    new int[]{0x4D16243A, 0x380B1424},
+                    Math.max(1, Math.round(1f * d)),
+                    0x4DFFFFFF);
+        }
+        return createPillDrawable(
+                context,
+                withAlpha(getElevatedColor(context), 0xDC),
+                getBottomDockDividerColor(context),
+                1f,
+                rDp);
+    }
+
+    public static Drawable createFoldedMenuPanelDrawable(Context context) {
+        if (isLiquidGlassTheme(context)) {
+            return createLiquidGlassFloatingPanelDrawable(context);
+        }
+        if (isAeroTheme(context)) {
+            float d = density(context);
+            return buildAeroGelLayer(
+                    20f * d,
+                    new int[]{0xC80E476E, 0xB0062038},
+                    Math.max(1, Math.round(1.25f * d)),
+                    0x99E0F7FF);
+        }
+        if (isCatppuccinTheme(context) || isYorhaTheme(context) || isMangaInkTheme(context)) {
+            return createPillDrawable(
+                    context,
+                    withAlpha(getSurfaceColor(context), 0xF2),
+                    getBottomDockDividerColor(context),
+                    1.1f,
+                    getThemeCornerRadiusDp(context, 12f));
+        }
+        return null;
+    }
+
+    public static int getFoldedMenuScrimColor(Context context) {
+        if (isMobileSaoEnabled()) return 0xC40E1014;
+        if (isTensuraTheme(context)) return 0xC8050E22;
+        if (isLiquidGlassTheme(context)) return 0x4D040810;
+        if (isAeroTheme(context)) return 0x78041729;
+        if (isCatppuccinTheme(context)) return 0xBA11111B;
+        if (isYorhaTheme(context)) return 0xBA11110E;
+        if (isMangaInkTheme(context)) return 0xC408080B;
+        if (isSakuraTheme(context)) return 0xBA160B14;
+        return 0xB30A0D18;
     }
 
     public static Drawable createPageIndicatorDrawable(Context context) {
@@ -1530,6 +2249,23 @@ public class AnimeThemeManager {
                     Math.max(1, Math.round(1.1f * d)),
                     0x80FFFFFF
             );
+        }
+        if (isAeroTheme(context)) {
+            return buildAeroGelLayer(
+                    18f * d,
+                    new int[]{0x9922D3EE, 0x660284C7},
+                    Math.max(1, Math.round(1.2f * d)),
+                    0xB3FFFFFF
+            );
+        }
+        if (isCatppuccinTheme(context) || isYorhaTheme(context) || isMangaInkTheme(context)) {
+            float rDp = getThemeCornerRadiusDp(context, 18f);
+            return createPillDrawable(
+                    context,
+                    getVoidColor(context),
+                    getPrimaryAccentColor(context),
+                    isMangaInkTheme(context) ? 1.4f : 1.2f,
+                    rDp);
         }
         int accent = getPrimaryAccentColor(context);
         int surface = getSurfaceColor(context);
@@ -1561,6 +2297,20 @@ public class AnimeThemeManager {
                     0x4DFFFFFF
             );
             return wrapRipple(glass, 0x40FFFFFF, 18f * d);
+        }
+        if (isAeroTheme(context)) {
+            LayerDrawable gel = buildAeroGelLayer(
+                    18f * d,
+                    new int[]{0x800E466E, 0x66092D47},
+                    Math.max(1, Math.round(1.1f * d)),
+                    0x80E0F7FF
+            );
+            return wrapRipple(gel, 0x48FFFFFF, 18f * d);
+        }
+        if (isCatppuccinTheme(context) || isYorhaTheme(context) || isMangaInkTheme(context)) {
+            float rDp = isCatppuccinTheme(context) ? 0f : (isMangaInkTheme(context) ? 2f : 4f);
+            Drawable btn = createPillDrawable(context, getSurfaceColor(context), getBorderColor(context), 1f, rDp);
+            return wrapRipple(btn, withAlpha(accent, 0x38), rDp * d);
         }
 
         GradientDrawable gd = new GradientDrawable();
@@ -1741,6 +2491,46 @@ public class AnimeThemeManager {
                     22f);
             return wrapRipple(pill, withAlpha(accent, 0x38), r);
         }
+        if (isAeroTheme(context)) {
+            float r = 24f * d;
+            LayerDrawable gel = buildAeroGelLayer(
+                    r,
+                    isPrimaryAccent
+                            ? new int[]{0xFF34D399, 0xFF06B6D4}
+                            : (isActiveState ? new int[]{0x99166396, 0x780B3B5E} : new int[]{0x800D3B5C, 0x66062238}),
+                    Math.max(1, Math.round(1.2f * d)),
+                    isPrimaryAccent ? 0xE6FFFFFF : (isActiveState ? 0xCC7DD3FC : 0x80E0F7FF)
+            );
+            return wrapRipple(gel, 0x4DFFFFFF, r);
+        }
+        if (isCatppuccinTheme(context) || isYorhaTheme(context) || isMangaInkTheme(context)) {
+            float rDp = isCatppuccinTheme(context) ? 0f : (isMangaInkTheme(context) ? 2f : 4f);
+            int sur = getSurfaceColor(context);
+            Drawable btn = createPillDrawable(
+                    context,
+                    isPrimaryAccent ? accent : (isActiveState ? blendArgb(sur, accent, 0.16f) : sur),
+                    isPrimaryAccent ? accent : (isActiveState ? accent : getBorderColor(context)),
+                    isActiveState ? 1.2f : 1.0f,
+                    rDp);
+            return wrapRipple(btn, withAlpha(accent, 0x38), rDp * d);
+        }
+        if (isSakuraTheme(context)) {
+            float rDp = getThemeCornerRadiusDp(context, 16f);
+            int sur = getSurfaceColor(context);
+            Drawable normal = createPillDrawable(
+                    context,
+                    isPrimaryAccent ? accent : (isActiveState ? blendArgb(sur, accent, 0.18f) : sur),
+                    isPrimaryAccent ? accent : (isActiveState ? accent : getBorderColor(context)),
+                    isActiveState ? 1.2f : 1.0f,
+                    rDp);
+            Drawable focused = createPillDrawable(
+                    context,
+                    isPrimaryAccent ? blendArgb(accent, Color.WHITE, 0.14f) : blendArgb(sur, accent, 0.28f),
+                    isPrimaryAccent ? Color.WHITE : accent,
+                    2.2f,
+                    rDp);
+            return wrapFocusRipple(normal, focused, withAlpha(accent, 0x40), rDp * d);
+        }
         int surface = getSurfaceColor(context);
         float radius = 24f * d;
 
@@ -1794,6 +2584,21 @@ public class AnimeThemeManager {
             Drawable pill = createPillDrawable(context, 0xB8081834, 0x6638BDF8, 1.1f, 17f);
             return wrapRipple(pill, withAlpha(accent, 0x40), 17f * d);
         }
+        if (isAeroTheme(context)) {
+            float r = 16f * d;
+            LayerDrawable gel = buildAeroGelLayer(
+                    r,
+                    new int[]{0x940E466E, 0x73092D47},
+                    Math.max(1, Math.round(1.1f * d)),
+                    0x80E0F7FF
+            );
+            return wrapRipple(gel, 0x45FFFFFF, r);
+        }
+        if (isCatppuccinTheme(context) || isYorhaTheme(context) || isMangaInkTheme(context)) {
+            float rDp = isCatppuccinTheme(context) ? 0f : (isMangaInkTheme(context) ? 2f : 4f);
+            Drawable iconBox = createPillDrawable(context, getSurfaceColor(context), getBorderColor(context), 1.1f, rDp);
+            return wrapRipple(iconBox, withAlpha(accent, 0x38), rDp * d);
+        }
         int surface = getSurfaceColor(context);
         float radius = 12f * d;
 
@@ -1813,17 +2618,36 @@ public class AnimeThemeManager {
         return wrapFocusRipple(normal, focused, withAlpha(accent, 0x40), radius);
     }
 
+    /** Lapisan Liquid Glass ala Apple: lensa bening dengan kilau spekular diagonal dan pantulan refraksi. */
     private static LayerDrawable buildGlassLayer(float radius, int[] bgColors, int strokePx, int strokeColor) {
         GradientDrawable base = new GradientDrawable(GradientDrawable.Orientation.TL_BR, bgColors);
         base.setCornerRadius(radius);
 
         GradientDrawable sheen = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x28FFFFFF, 0x06FFFFFF}
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{0x45FFFFFF, 0x14FFFFFF, 0x00FFFFFF, 0x22FFFFFF}
         );
         sheen.setCornerRadius(radius);
-        sheen.setStroke(strokePx, strokeColor);
+        if (strokePx > 0 && strokeColor != Color.TRANSPARENT) {
+            sheen.setStroke(strokePx, strokeColor);
+        }
         return new LayerDrawable(new Drawable[]{base, sheen});
+    }
+
+    /** Lapisan gel glossy ala Frutiger Aero / Windows Vista dengan kilau putih lengkung dan rim aqua. */
+    private static LayerDrawable buildAeroGelLayer(float radius, int[] bgColors, int strokePx, int strokeColor) {
+        GradientDrawable base = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, bgColors);
+        base.setCornerRadius(radius);
+
+        GradientDrawable gelShine = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x80FFFFFF, 0x33FFFFFF, 0x04FFFFFF, 0x14E0F7FF}
+        );
+        gelShine.setCornerRadius(radius);
+        if (strokePx > 0 && strokeColor != Color.TRANSPARENT) {
+            gelShine.setStroke(strokePx, strokeColor);
+        }
+        return new LayerDrawable(new Drawable[]{base, gelShine});
     }
 
     private static Drawable wrapFocusRipple(Drawable normal, Drawable focused, int rippleColor, float cornerRadiusPx) {
@@ -1861,6 +2685,16 @@ public class AnimeThemeManager {
                 return 0xFF050E22;
             case THEME_LIQUID_GLASS:
                 return 0xFF060B14;
+            case THEME_AERO:
+                return 0xFF061E34;
+            case THEME_CATPPUCCIN:
+                return 0xFF11111B;
+            case THEME_YORHA:
+                return 0xFF11110E;
+            case THEME_MANGA_INK:
+                return 0xFF0A0A0E;
+            case THEME_SAKURA:
+                return 0xFF160B14;
             case THEME_NEON_BLUE:
             default:
                 return 0xFF060810;
@@ -1884,6 +2718,11 @@ public class AnimeThemeManager {
         RadioButton rbClassic = view.findViewById(R.id.rb_theme_classic);
         RadioButton rbTensura = view.findViewById(R.id.rb_theme_tensura);
         RadioButton rbLiquidGlass = view.findViewById(R.id.rb_theme_liquid_glass);
+        RadioButton rbAero = view.findViewById(R.id.rb_theme_aero);
+        RadioButton rbCatppuccin = view.findViewById(R.id.rb_theme_catppuccin);
+        RadioButton rbYorha = view.findViewById(R.id.rb_theme_yorha);
+        RadioButton rbMangaInk = view.findViewById(R.id.rb_theme_manga_ink);
+        RadioButton rbSakura = view.findViewById(R.id.rb_theme_sakura);
         View btnClose = view.findViewById(R.id.btn_close_theme_dialog);
 
         String current = getTheme(activity);
@@ -1895,6 +2734,16 @@ public class AnimeThemeManager {
             rbTensura.setChecked(true);
         } else if (THEME_LIQUID_GLASS.equals(current) && rbLiquidGlass != null) {
             rbLiquidGlass.setChecked(true);
+        } else if (THEME_AERO.equals(current) && rbAero != null) {
+            rbAero.setChecked(true);
+        } else if (THEME_CATPPUCCIN.equals(current) && rbCatppuccin != null) {
+            rbCatppuccin.setChecked(true);
+        } else if (THEME_YORHA.equals(current) && rbYorha != null) {
+            rbYorha.setChecked(true);
+        } else if (THEME_MANGA_INK.equals(current) && rbMangaInk != null) {
+            rbMangaInk.setChecked(true);
+        } else if (THEME_SAKURA.equals(current) && rbSakura != null) {
+            rbSakura.setChecked(true);
         } else if (rbNeonBlue != null) {
             rbNeonBlue.setChecked(true);
         }
@@ -1909,6 +2758,16 @@ public class AnimeThemeManager {
                 selected = THEME_TENSURA;
             } else if (checkedId == R.id.rb_theme_liquid_glass) {
                 selected = THEME_LIQUID_GLASS;
+            } else if (checkedId == R.id.rb_theme_aero) {
+                selected = THEME_AERO;
+            } else if (checkedId == R.id.rb_theme_catppuccin) {
+                selected = THEME_CATPPUCCIN;
+            } else if (checkedId == R.id.rb_theme_yorha) {
+                selected = THEME_YORHA;
+            } else if (checkedId == R.id.rb_theme_manga_ink) {
+                selected = THEME_MANGA_INK;
+            } else if (checkedId == R.id.rb_theme_sakura) {
+                selected = THEME_SAKURA;
             }
 
             setTheme(activity, selected);
@@ -1953,19 +2812,50 @@ public class AnimeThemeManager {
     }
 
     public static Drawable createDialogFrostDrawable(Context context) {
+        String mode = AppSettings.getUiLayoutMode(context);
+        boolean isTv = id.shisen.app.ui.player.PlayerKeys.isTv();
+        boolean isEditorial = !isTv && AppSettings.LAYOUT_EDITORIAL.equals(mode);
+        boolean isCompact = !isTv && AppSettings.LAYOUT_COMPACT.equals(mode);
+        boolean isShelf = !isTv && AppSettings.LAYOUT_SHELF.equals(mode);
+        float d = density(context);
+        float rDp = getThemeCornerRadiusDp(context, isShelf ? 20f : (isCompact ? 14f : 16f));
+
+        Drawable panel;
         if (isMobileSaoEnabled()) {
-            return createPillDrawable(context, getSaoSurfaceColor(), withAlpha(getSaoHairlineColor(), 0xB3), 1f, 0f);
+            panel = createPillDrawable(context, getSaoSurfaceColor(), withAlpha(getSaoHairlineColor(), 0xB3), 1f, 0f);
+        } else if (isLiquidGlassTheme(context)) {
+            panel = buildGlassLayer(
+                    rDp * d,
+                    new int[]{0x99121E33, 0x8009111E},
+                    Math.max(1, Math.round((isCompact ? 1.0f : 1.2f) * d)),
+                    0x66FFFFFF);
+        } else if (isAeroTheme(context)) {
+            panel = buildAeroGelLayer(
+                    rDp * d,
+                    new int[]{0xC80E476E, 0xB8062038},
+                    Math.max(1, Math.round(1.3f * d)),
+                    0x99E0F7FF);
+        } else {
+            int strokeColor = (isShelf || (isEditorial && rDp > 2f))
+                    ? withAlpha(getPrimaryAccentColor(context), 0x80)
+                    : getBottomDockDividerColor(context);
+            panel = createPillDrawable(
+                    context,
+                    withAlpha(getSurfaceColor(context), 0xF5),
+                    strokeColor,
+                    isMangaInkTheme(context) ? 1.4f : (isCompact ? 1.0f : 1.2f),
+                    rDp);
         }
-        if (isLiquidGlassTheme(context)) {
-            float d = density(context);
-            return buildGlassLayer(
-                    20f * d,
-                    new int[]{0x8C121E33, 0x7309111E},
-                    Math.max(1, Math.round(1.2f * d)),
-                    0x66FFFFFF
-            );
+
+        if (isEditorial && rDp <= 2f) {
+            GradientDrawable topRule = new GradientDrawable();
+            topRule.setColor(getPrimaryAccentColor(context));
+            LayerDrawable editorialPanel = new LayerDrawable(new Drawable[]{panel, topRule});
+            editorialPanel.setLayerGravity(1, android.view.Gravity.TOP);
+            editorialPanel.setLayerHeight(1, Math.max(2, Math.round(2.5f * d)));
+            return editorialPanel;
         }
-        return createPillDrawable(context, getSurfaceColor(context), getBorderColor(context), 1f, 16f);
+        return panel;
     }
 
     public static Drawable createBadgeFrostDrawable(Context context) {
@@ -1984,13 +2874,27 @@ public class AnimeThemeManager {
                     0x52FFFFFF
             );
         }
+        if (isAeroTheme(context)) {
+            float d = density(context);
+            return buildAeroGelLayer(
+                    14f * d,
+                    new int[]{0x990D4166, 0x78062038},
+                    Math.max(1, Math.round(1f * d)),
+                    0x80E0F7FF
+            );
+        }
+        if (isCatppuccinTheme(context) || isYorhaTheme(context) || isMangaInkTheme(context)) {
+            float rDp = getThemeCornerRadiusDp(context, 4f);
+            int fill = isYorhaTheme(context) ? withAlpha(getSurfaceColor(context), 0xE8) : withAlpha(getVoidColor(context), 0xDE);
+            return createPillDrawable(context, fill, getBorderColor(context), isMangaInkTheme(context) ? 1.3f : 1f, rDp);
+        }
         return createPillDrawable(context, withAlpha(getVoidColor(context), 0xCC), getBorderColor(context), 1f, 6f);
     }
 
     public static Drawable createDialogItemSelectorDrawable(Context context) {
         int accent = getPrimaryAccentColor(context);
         float d = density(context);
-        float r = isMobileSaoEnabled() ? 0f : 10f * d;
+        float r = getThemeCornerRadiusDp(context, 10f) * d;
         StateListDrawable sld = new StateListDrawable();
 
         GradientDrawable pressed = new GradientDrawable();
@@ -2118,7 +3022,7 @@ public class AnimeThemeManager {
         } else {
             // Frosted translucent glass pill for TV buttons
             normal.setColor(0x1F152238);
-            normal.setStroke(Math.max(1, (int) (1f * d)), 0x283E63);
+            normal.setStroke(Math.max(1, (int) (1f * d)), 0x80283E63);
         }
         normal.setCornerRadius(r);
         sld.addState(new int[]{}, normal);
@@ -2149,15 +3053,23 @@ public class AnimeThemeManager {
     }
 
     private static boolean isAnyThemeAccent(int c) {
-        return c == 0xFF38BDF8 || c == 0xFFF59E0B || c == 0xFFFB7185 || c == 0xFF00F0FF || c == 0xFF10B981;
+        return c == 0xFF38BDF8 || c == 0xFFF59E0B || c == 0xFFFB7185 || c == 0xFF00F0FF || c == 0xFF10B981
+                || c == 0xFF4DC3FF || c == 0xFF67E8F9 || c == 0xFF22D3EE || c == 0xFFCBA6F7
+                || c == 0xFFE2D5B5 || c == 0xFFFF4757 || c == 0xFFFF8FAB;
     }
 
     private static boolean isAnyThemeSurface(int c) {
-        return c == 0xFF10162A || c == 0xFF191C22 || c == 0xFF1C1226 || c == 0xFF0E1424 || c == 0xFF0E211E;
+        return c == 0xFF10162A || c == 0xFF191C22 || c == 0xFF1C1226 || c == 0xFF0E1424 || c == 0xFF0E211E
+                || c == 0xC40A1B38 || c == 0x6B121E33 || c == 0xFF252538 || c == 0xFF24221A
+                || c == 0xFF1A1A20 || c == 0x8F0F4970 || c == 0x990F4B73 || c == 0xFF261322
+                || c == 0xFF181825 || c == 0xFF1C1B17 || c == 0xFF141419 || c == 0x780D3856;
     }
 
     private static boolean isAnyThemeBorder(int c) {
-        return c == 0xFF233252 || c == 0xFF2E3440 || c == 0xFF381D47 || c == 0xFF1E2C4A || c == 0xFF1B3D37 || c == 0xFF243859;
+        return c == 0xFF233252 || c == 0xFF2E3440 || c == 0xFF381D47 || c == 0xFF1E2C4A || c == 0xFF1B3D37 || c == 0xFF243859
+                || c == 0x6638BDF8 || c == 0x59FFFFFF || c == 0xFF585B70 || c == 0xFF5E5847
+                || c == 0xA6E4E4E7 || c == 0x99E0F7FF || c == 0xAAE0F7FF || c == 0x73FFB3C6
+                || c == 0xFF45475A || c == 0xFF4E4A3E || c == 0x8CE4E4E7 || c == 0x8CE0F7FF;
     }
 
     private static boolean isAnyThemeElevated(int c) {
@@ -2165,67 +3077,99 @@ public class AnimeThemeManager {
                 || c == blendArgb(0xFF10162A, 0xFF233252, 0.45f)
                 || c == blendArgb(0xFF1C1226, 0xFF381D47, 0.45f)
                 || c == blendArgb(0xFF0E1424, 0xFF1E2C4A, 0.45f)
-                || c == blendArgb(0xFF0E211E, 0xFF1B3D37, 0.45f);
+                || c == blendArgb(0xFF0E211E, 0xFF1B3D37, 0.45f)
+                || c == blendArgb(0xC40A1B38, 0x6638BDF8, 0.45f)
+                || c == blendArgb(0x6B121E33, 0x59FFFFFF, 0.45f)
+                || c == blendArgb(0xFF252538, 0xFF585B70, 0.45f)
+                || c == blendArgb(0xFF24221A, 0xFF5E5847, 0.45f)
+                || c == blendArgb(0xFF1A1A20, 0xA6E4E4E7, 0.45f)
+                || c == blendArgb(0x8F0F4970, 0x99E0F7FF, 0.45f)
+                || c == blendArgb(0xFF261322, 0x73FFB3C6, 0.45f);
     }
 
     private static void remapDialogChildren(View view, Context context, int accent, int surface, int border, int elevated, int voidColor) {
         if (view == null) return;
         int id = view.getId();
-        // Jangan ubah swatch pratinjau kartu tema di dialog pengaturan/pemilih tema
-        if (id == R.id.rb_theme_neon_blue || id == R.id.rb_theme_aincrad
-                || id == R.id.rb_theme_classic || id == R.id.rb_theme_tensura
-                || id == R.id.rb_theme_liquid_glass || id == R.id.swatch_theme_neon_blue
+        // Jangan ubah swatch pratinjau warna kartu tema di dialog pengaturan
+        if (id == R.id.swatch_theme_neon_blue
                 || id == R.id.swatch_theme_aincrad || id == R.id.swatch_theme_classic
-                || id == R.id.swatch_theme_tensura || id == R.id.swatch_theme_liquid_glass) {
+                || id == R.id.swatch_theme_tensura || id == R.id.swatch_theme_liquid_glass
+                || id == R.id.swatch_theme_aero || id == R.id.swatch_theme_catppuccin
+                || id == R.id.swatch_theme_yorha || id == R.id.swatch_theme_manga_ink
+                || id == R.id.swatch_theme_sakura) {
             return;
         }
 
         boolean sao = isMobileSaoEnabled();
+        boolean useSharp = sao || isCatppuccinTheme(context);
+        String layoutMode = AppSettings.getUiLayoutMode(context);
+        float d = density(context);
 
-        if (view instanceof com.google.android.material.button.MaterialButton) {
-            com.google.android.material.button.MaterialButton mb = (com.google.android.material.button.MaterialButton) view;
-            ColorStateList bgTint = mb.getBackgroundTintList();
-            int prevStroke = mb.getStrokeWidth();
-            boolean hasButtonSurface = bgTint != null || prevStroke > 0 || mb.getText().length() > 0;
-            if (sao) {
-                mb.setBackgroundTintList(null);
+        if (id == R.id.rb_theme_neon_blue || id == R.id.rb_theme_aincrad
+                || id == R.id.rb_theme_classic || id == R.id.rb_theme_tensura
+                || id == R.id.rb_theme_liquid_glass || id == R.id.rb_theme_aero
+                || id == R.id.rb_theme_catppuccin || id == R.id.rb_theme_yorha
+                || id == R.id.rb_theme_manga_ink || id == R.id.rb_theme_sakura) {
+            boolean checked = (view instanceof CompoundButton) && ((CompoundButton) view).isChecked();
+            applyBackgroundPreservingPadding(view, createModalItemSurfaceDrawable(context, checked, layoutMode));
+            return;
+        }
+
+        if (view instanceof android.widget.Button) {
+            android.widget.Button btn = (android.widget.Button) view;
+            ColorStateList bgTint = btn.getBackgroundTintList();
+            boolean isPrimaryAccent = (bgTint != null && isAnyThemeAccent(bgTint.getDefaultColor()))
+                    || id == R.id.btn_apply_catalog_filter
+                    || id == R.id.btn_update_now
+                    || id == R.id.btn_surprise_watch
+                    || id == R.id.btn_save_ai_key
+                    || id == R.id.btn_batch_confirm
+                    || id == R.id.btn_sync_rescan;
+            btn.setBackgroundTintList(null);
+            btn.setStateListAnimator(null);
+            if (btn instanceof com.google.android.material.button.MaterialButton) {
+                com.google.android.material.button.MaterialButton mb = (com.google.android.material.button.MaterialButton) btn;
                 mb.setStrokeWidth(0);
-                mb.setCornerRadius(0);
-                mb.setStateListAnimator(null);
-                if (hasButtonSurface) {
-                    boolean isPrimaryAccent = bgTint != null && isAnyThemeAccent(bgTint.getDefaultColor());
-                    applyBackgroundPreservingPadding(mb, createFrostedGlassButtonDrawable(context, isPrimaryAccent));
-                    if (isPrimaryAccent) {
-                        mb.setTextColor(0xFF080C14);
-                    }
+                mb.setCornerRadius(Math.round(getThemeCornerRadiusDp(context, 20f) * d));
+                ColorStateList iconTint = mb.getIconTint();
+                if (iconTint != null && isAnyThemeAccent(iconTint.getDefaultColor())) {
+                    mb.setIconTint(ColorStateList.valueOf(accent));
                 }
+            }
+            if (btn.getText().length() > 0 || bgTint != null) {
+                applyBackgroundPreservingPadding(btn, createFrostedGlassButtonDrawable(context, isPrimaryAccent, isPrimaryAccent));
+                btn.setTextColor(isPrimaryAccent ? getPrimaryButtonTextColor(context) : 0xFFF1F5F9);
+            }
+        } else if (view instanceof android.widget.EditText) {
+            if (sao) {
+                applyBackgroundPreservingPadding(view, createSaoRecessedInputDrawable(context));
             } else {
-                if (bgTint != null) {
-                    int c = bgTint.getDefaultColor();
-                    if (isAnyThemeAccent(c)) mb.setBackgroundTintList(ColorStateList.valueOf(accent));
-                    else if (isAnyThemeElevated(c)) mb.setBackgroundTintList(ColorStateList.valueOf(elevated));
-                    else if (isAnyThemeSurface(c)) mb.setBackgroundTintList(ColorStateList.valueOf(surface));
-                }
-                ColorStateList sc = mb.getStrokeColor();
-                if (sc != null) {
-                    int s = sc.getDefaultColor();
-                    if (isAnyThemeBorder(s)) mb.setStrokeColor(ColorStateList.valueOf(border));
-                    else if (isAnyThemeAccent(s)) mb.setStrokeColor(ColorStateList.valueOf(accent));
+                applyBackgroundPreservingPadding(view, createSearchCapsuleDrawable(context));
+            }
+        } else if (!(view instanceof ViewGroup) && !(view instanceof TextView) && !(view instanceof ImageView)) {
+            ViewGroup.LayoutParams lp = view.getLayoutParams();
+            boolean isThinLine = lp != null && ((lp.height > 0 && lp.height <= Math.round(3f * d))
+                    || (lp.width > 0 && lp.width <= Math.round(4f * d)));
+            if (isThinLine) {
+                Drawable bg = view.getBackground();
+                if (bg instanceof android.graphics.drawable.ColorDrawable) {
+                    int bgColor = ((android.graphics.drawable.ColorDrawable) bg).getColor();
+                    if (isAnyThemeAccent(bgColor)) {
+                        view.setBackgroundColor(accent);
+                    } else if (isAnyThemeBorder(bgColor) || bgColor == 0xFF233252) {
+                        view.setBackgroundColor(getBottomDockDividerColor(context));
+                    }
+                } else if (bg == null) {
+                    view.setBackgroundColor(getBottomDockDividerColor(context));
                 }
             }
-            ColorStateList iconTint = mb.getIconTint();
-            if (iconTint != null && isAnyThemeAccent(iconTint.getDefaultColor())) {
-                mb.setIconTint(ColorStateList.valueOf(accent));
-            }
-        } else if (sao && view instanceof android.widget.EditText) {
-            applyBackgroundPreservingPadding(view, createSaoRecessedInputDrawable(context));
         }
 
         if (view instanceof androidx.appcompat.widget.SwitchCompat) {
             androidx.appcompat.widget.SwitchCompat sw = (androidx.appcompat.widget.SwitchCompat) view;
             sw.setThumbTintList(ColorStateList.valueOf(accent));
             sw.setTrackTintList(ColorStateList.valueOf(elevated));
-        } else if (view instanceof TextView) {
+        } else if (view instanceof TextView && !(view instanceof android.widget.Button)) {
             TextView tv = (TextView) view;
             int cur = tv.getCurrentTextColor();
             if (isAnyThemeAccent(cur)) {
@@ -2235,6 +3179,8 @@ public class AnimeThemeManager {
             }
             if (tv instanceof CompoundButton) {
                 ((CompoundButton) tv).setButtonTintList(ColorStateList.valueOf(accent));
+            } else if (tv.getBackground() instanceof GradientDrawable || tv.getBackground() instanceof StateListDrawable) {
+                applyBackgroundPreservingPadding(tv, createModalItemSurfaceDrawable(context, tv.isSelected(), layoutMode));
             }
         } else if (view instanceof ImageView) {
             ImageView iv = (ImageView) view;
@@ -2247,10 +3193,18 @@ public class AnimeThemeManager {
             pb.setIndeterminateTintList(ColorStateList.valueOf(accent));
             pb.setProgressTintList(ColorStateList.valueOf(accent));
             pb.setProgressBackgroundTintList(ColorStateList.valueOf(border));
+        } else if (view instanceof ViewGroup && (view.getBackground() instanceof GradientDrawable || view.getBackground() instanceof StateListDrawable)) {
+            if (id != R.id.card_theme_neon_blue && id != R.id.card_theme_aincrad
+                    && id != R.id.card_theme_classic && id != R.id.card_theme_tensura
+                    && id != R.id.card_theme_liquid_glass && id != R.id.card_theme_aero
+                    && id != R.id.card_theme_catppuccin && id != R.id.card_theme_yorha
+                    && id != R.id.card_theme_manga_ink && id != R.id.card_theme_sakura) {
+                applyBackgroundPreservingPadding(view, createModalItemSurfaceDrawable(context, view.isSelected(), layoutMode));
+            }
         } else if (view.getBackground() instanceof android.graphics.drawable.ColorDrawable) {
             int bgColor = ((android.graphics.drawable.ColorDrawable) view.getBackground()).getColor();
             if (isAnyThemeBorder(bgColor)) {
-                view.setBackgroundColor(sao ? withAlpha(getSaoHairlineColor(), 0x3D) : border);
+                view.setBackgroundColor(getBottomDockDividerColor(context));
             } else if (isAnyThemeElevated(bgColor)) {
                 view.setBackgroundColor(sao && view instanceof TextView ? Color.TRANSPARENT : elevated);
             } else if (isAnyThemeSurface(bgColor)) {

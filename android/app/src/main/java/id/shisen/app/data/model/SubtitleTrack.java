@@ -75,7 +75,7 @@ public class SubtitleTrack implements Serializable {
         if (lab.contains("english") || lab.startsWith("eng") || lab.equals("en")) return "en";
         // Melayu harus dicek sebelum "bahasa": kata itu dipakai kedua bahasa ("Bahasa Melayu", "Bahasa Malaysia").
         if (isMalayLabel(lab)) return "ms";
-        if (lab.contains("indonesia") || lab.contains("bahasa") || lab.startsWith("ind") || lab.equals("id")) return "id";
+        if (lab.contains("indonesia") || lab.contains("bahasa") || lab.startsWith("ind") || lab.equals("id") || lab.equals("in")) return "id";
         if (lab.contains("arabic") || lab.contains("arab") || lab.startsWith("ara") || lab.equals("ar")) return "ar";
         if (lab.contains("japanese") || lab.contains("japan") || lab.contains("日本語")
                 || lab.startsWith("jpn") || lab.equals("ja")
@@ -135,7 +135,7 @@ public class SubtitleTrack implements Serializable {
         // Label manusiawi lebih dipercaya daripada kode mentah; "bahasa" saja tidak cukup (Bahasa Melayu).
         if (isMalayLabel(lbl)) return false;
         if (lbl.contains("indonesia") || lbl.contains("bahasa")) return true;
-        return "id".equals(l) || "ind".equals(l);
+        return "id".equals(l) || "in".equals(l) || "ind".equals(l);
     }
 
     public static boolean isExactEnglish(SubtitleTrack track) {

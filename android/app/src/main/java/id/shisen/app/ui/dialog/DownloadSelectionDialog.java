@@ -333,10 +333,9 @@ public class DownloadSelectionDialog {
     }
 
     private static RadioGroup setupQualityGroupAndTheme(Activity activity, View view, AlertDialog dialog) {
+        AnimeThemeManager.applyCustomDialogTheme(view, activity);
         int accent = AnimeThemeManager.getPrimaryAccentColor(activity);
-        int confirmFg = (AnimeThemeManager.isMobileSaoEnabled()
-                || AnimeThemeManager.isTensuraTheme(activity)
-                || AnimeThemeManager.isClassicTheme(activity)) ? 0xFF051224 : Color.WHITE;
+        int confirmFg = AnimeThemeManager.getPrimaryButtonTextColor(activity);
 
         TextView scopeHeader = view.findViewById(R.id.tv_batch_scope_header);
         TextView qualityHeader = view.findViewById(R.id.tv_batch_quality_header);
@@ -390,8 +389,18 @@ public class DownloadSelectionDialog {
             HapticHelper.performClick(v);
             dialog.dismiss();
         });
+        int btnRadiusPx = Math.round(AnimeThemeManager.getThemeCornerRadiusDp(activity, 20f)
+                * activity.getResources().getDisplayMetrics().density);
+        for (MaterialButton mb : new MaterialButton[]{btnCancel, btnConfirm}) {
+            if (mb == null) continue;
+            mb.setBackgroundTintList(null);
+            mb.setStateListAnimator(null);
+            mb.setStrokeWidth(0);
+            mb.setCornerRadius(btnRadiusPx);
+        }
         AnimeThemeManager.applyBackgroundPreservingPadding(
                 btnCancel, AnimeThemeManager.createFrostedGlassButtonDrawable(activity, false, true));
+        btnCancel.setTextColor(androidx.core.content.ContextCompat.getColor(activity, R.color.text_frost_bright));
         AnimeThemeManager.applyBackgroundPreservingPadding(
                 btnConfirm, AnimeThemeManager.createFrostedGlassButtonDrawable(activity, true, true));
         btnConfirm.setTextColor(confirmFg);

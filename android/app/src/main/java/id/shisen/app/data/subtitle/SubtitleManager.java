@@ -33,6 +33,8 @@ public class SubtitleManager {
     private String activeLanguage = "id"; // "id" | "en" | ...
     private String activeEngine = "smart_merge"; // "smart_merge" | "raw" | "custom"
     private long subtitleOffsetMs = 0L;
+    private volatile double subtitleRateScale = 1.0;
+    private volatile boolean unalignedExternalSource = false;
     private String activeLabel = "Bahasa Indonesia";
 
     private int currentLoadId = 0;
@@ -107,6 +109,22 @@ public class SubtitleManager {
         this.subtitleOffsetMs = offsetMs;
     }
 
+    public double getSubtitleRateScale() {
+        return subtitleRateScale;
+    }
+
+    public void setSubtitleRateScale(double rateScale) {
+        this.subtitleRateScale = (rateScale >= 0.5 && rateScale <= 2.0) ? rateScale : 1.0;
+    }
+
+    public boolean isUnalignedExternalSource() {
+        return unalignedExternalSource;
+    }
+
+    public synchronized List<SubtitleCue> getActiveCuesSnapshot() {
+        return activeCues != null ? new ArrayList<>(activeCues) : new ArrayList<>();
+    }
+
     public synchronized int getCurrentLoadId() {
         return currentLoadId;
     }
@@ -118,6 +136,7 @@ public class SubtitleManager {
     public synchronized void clearCues() {
         activeCues = new ArrayList<>();
         sourceEnglishCues = new ArrayList<>();
+        unalignedExternalSource = false;
         lastCueIndex = -1;
         maxCueDurationMs = 15_000L;
     }
@@ -147,7 +166,7 @@ public class SubtitleManager {
         List<SubtitleCue> cues = activeCues;
         if (cues == null || cues.isEmpty()) return "";
 
-        long effectivePos = currentPositionMs + subtitleOffsetMs;
+        long effectivePos = Math.round(currentPositionMs * subtitleRateScale) + subtitleOffsetMs;
         int size = cues.size();
 
         // Binary search: cue terakhir dengan startMs <= pos
@@ -288,6 +307,9 @@ public class SubtitleManager {
             }
 
             final List<SubtitleCue> finalSrcCues = srcCues;
+            if (finalSrcCues.isEmpty()) {
+                unalignedExternalSource = true;
+            }
 
             // Coba cari rilis subtitle Indonesia dari AnimeTosho (Tier 1)
             AnimeToshoClient.searchAsync(title, episode, movieContext, false, new AnimeToshoClient.SearchCallback() {
@@ -295,82 +317,97 @@ public class SubtitleManager {
                 public void onSuccess(List<AnimeToshoClient.SubtitleSearchResult> results) {
                     if (loadId != currentLoadId) return;
                     if (!results.isEmpty()) {
-                        // Ditemukan rilis fansub Indonesia di AnimeTosho! Unduh dan merge
-                        AnimeToshoClient.downloadAndParseAsync(results.get(0).downloadUrl, new AnimeToshoClient.DownloadCallback() {
-                            @Override
-                            public void onSuccess(List<SubtitleCue> atCues) {
-                                if (loadId != currentLoadId) return;
-                                if (SubtitleLanguageGuard.looksMalay(atCues)) {
-                                    runOpenSubtitlesFallback(finalSrcCues, title, episode, sourceTrack.url, sourceLang, loadId, forceRefresh);
-                                    return;
-                                }
-                                List<SubtitleCue> cleanedCues;
-                                if (!finalSrcCues.isEmpty() && "en".equalsIgnoreCase(sourceLang)) {
-                                    long offset = SubtitleMergeEngine.estimateOptimalOffset(finalSrcCues, atCues);
-
-                                    // Terjemahkan gap cues (Signs/OP/ED) sebelum merge
-                                    Map<Integer, String> translatedGaps = new HashMap<>();
-                                    List<int[]> unmatched = SubtitleMergeEngine.findUnmatchedBuiltinIndices(finalSrcCues, atCues, offset);
-                                    if (!unmatched.isEmpty() && unmatched.size() <= 180) {
-                                        List<SubtitleCue> gapCues = new ArrayList<>();
-                                        List<Integer> gapIndices = new ArrayList<>();
-                                        for (int[] pair : unmatched) {
-                                            gapIndices.add(pair[0]);
-                                            gapCues.add(finalSrcCues.get(pair[0]));
-                                        }
-                                        List<String> trTexts = GtxTranslator.translateBatchSync(context, gapCues);
-                                        for (int g = 0; g < gapIndices.size(); g++) {
-                                            if (g < trTexts.size() && !trTexts.get(g).equals(gapCues.get(g).text)) {
-                                                translatedGaps.put(gapIndices.get(g), trTexts.get(g));
-                                            }
-                                        }
-                                    }
-
-                                    SubtitleMergeEngine.MergeResult mr = SubtitleMergeEngine.merge(finalSrcCues, atCues, offset, translatedGaps);
-                                    if (!SubtitleMergeEngine.isMatchValid(mr, finalSrcCues.size(), atCues.size())) {
-                                        runOpenSubtitlesFallback(finalSrcCues, title, episode, sourceTrack.url, sourceLang, loadId, forceRefresh);
-                                        return;
-                                    }
-                                    cleanedCues = new ArrayList<>(mr.mergedCues.size());
-                                    for (SubtitleCue c : mr.mergedCues) {
-                                        cleanedCues.add(new SubtitleCue(c.startMs, c.endMs, SmartLexicon.applyUniversalLexicon(c.text)));
-                                    }
-                                } else {
-                                    cleanedCues = new ArrayList<>(atCues.size());
-                                    for (SubtitleCue c : atCues) {
-                                        cleanedCues.add(new SubtitleCue(c.startMs, c.endMs, SmartLexicon.applyUniversalLexicon(c.text)));
-                                    }
-                                }
-
-                                synchronized (SubtitleManager.this) {
-                                    if (loadId != currentLoadId) return;
-                                    setActiveCues(cleanedCues);
-                                    activeLabel = "Bahasa Indonesia [Fansub & Merge]";
-                                    activeLanguage = "id";
-                                    activeEngine = "smart_merge";
-                                    if (listener != null) listener.onSubtitleLoaded(activeLabel, activeCues.size());
-                                }
-                            }
-
-                            @Override
-                            public void onError(String error) {
-                                // Fallback ke OpenSubtitles (Tier 2)
-                                runOpenSubtitlesFallback(finalSrcCues, title, episode, sourceTrack.url, sourceLang, loadId, forceRefresh);
-                            }
-                        });
+                        tryAnimeToshoCandidate(results, 0, finalSrcCues, title, episode, sourceTrack, sourceLang, loadId, forceRefresh);
                     } else {
-                        // Tidak ada di AnimeTosho -> fallback ke OpenSubtitles (Tier 2)
                         runOpenSubtitlesFallback(finalSrcCues, title, episode, sourceTrack.url, sourceLang, loadId, forceRefresh);
                     }
                 }
 
                 @Override
                 public void onError(String error) {
-                    // Fallback ke OpenSubtitles (Tier 2)
                     runOpenSubtitlesFallback(finalSrcCues, title, episode, sourceTrack.url, sourceLang, loadId, forceRefresh);
                 }
             });
         }).start();
+    }
+
+    static boolean isSaneDialogueSubtitle(List<SubtitleCue> cues, boolean isMovie) {
+        if (cues == null || cues.isEmpty()) return false;
+        return isMovie || cues.size() >= 12;
+    }
+
+    private void tryAnimeToshoCandidate(List<AnimeToshoClient.SubtitleSearchResult> results, int idx,
+                                        List<SubtitleCue> finalSrcCues, String title, int episode,
+                                        SubtitleTrack sourceTrack, String sourceLang, int loadId, boolean forceRefresh) {
+        if (loadId != currentLoadId) return;
+        int limit = Math.min(results.size(), 3);
+        if (idx >= limit) {
+            runOpenSubtitlesFallback(finalSrcCues, title, episode, sourceTrack.url, sourceLang, loadId, forceRefresh);
+            return;
+        }
+        AnimeToshoClient.downloadAndParseAsync(results.get(idx).downloadUrl, new AnimeToshoClient.DownloadCallback() {
+            @Override
+            public void onSuccess(List<SubtitleCue> atCues) {
+                if (loadId != currentLoadId) return;
+                if (SubtitleLanguageGuard.looksMalay(atCues) || !isSaneDialogueSubtitle(atCues, movieContext)) {
+                    tryAnimeToshoCandidate(results, idx + 1, finalSrcCues, title, episode, sourceTrack, sourceLang, loadId, forceRefresh);
+                    return;
+                }
+                List<SubtitleCue> cleanedCues;
+                boolean hasTimingRef = !finalSrcCues.isEmpty()
+                        && ("en".equalsIgnoreCase(sourceLang) || "ja".equalsIgnoreCase(sourceLang));
+                if (hasTimingRef) {
+                    long offset = SubtitleMergeEngine.estimateOptimalOffset(finalSrcCues, atCues);
+                    Map<Integer, String> translatedGaps = new HashMap<>();
+                    if ("en".equalsIgnoreCase(sourceLang)) {
+                        List<int[]> unmatched = SubtitleMergeEngine.findUnmatchedBuiltinIndices(finalSrcCues, atCues, offset);
+                        if (!unmatched.isEmpty() && unmatched.size() <= 180) {
+                            List<SubtitleCue> gapCues = new ArrayList<>();
+                            List<Integer> gapIndices = new ArrayList<>();
+                            for (int[] pair : unmatched) {
+                                gapIndices.add(pair[0]);
+                                gapCues.add(finalSrcCues.get(pair[0]));
+                            }
+                            List<String> trTexts = GtxTranslator.translateBatchSync(context, gapCues);
+                            for (int g = 0; g < gapIndices.size(); g++) {
+                                if (g < trTexts.size() && !trTexts.get(g).equals(gapCues.get(g).text)) {
+                                    translatedGaps.put(gapIndices.get(g), trTexts.get(g));
+                                }
+                            }
+                        }
+                    }
+
+                    SubtitleMergeEngine.MergeResult mr = SubtitleMergeEngine.merge(finalSrcCues, atCues, offset, translatedGaps);
+                    if (!SubtitleMergeEngine.isMatchValid(mr, finalSrcCues.size(), atCues.size())) {
+                        tryAnimeToshoCandidate(results, idx + 1, finalSrcCues, title, episode, sourceTrack, sourceLang, loadId, forceRefresh);
+                        return;
+                    }
+                    cleanedCues = new ArrayList<>(mr.mergedCues.size());
+                    for (SubtitleCue c : mr.mergedCues) {
+                        cleanedCues.add(new SubtitleCue(c.startMs, c.endMs, SmartLexicon.applyUniversalLexicon(c.text)));
+                    }
+                } else {
+                    cleanedCues = new ArrayList<>(atCues.size());
+                    for (SubtitleCue c : atCues) {
+                        cleanedCues.add(new SubtitleCue(c.startMs, c.endMs, SmartLexicon.applyUniversalLexicon(c.text)));
+                    }
+                }
+
+                synchronized (SubtitleManager.this) {
+                    if (loadId != currentLoadId) return;
+                    setActiveCues(cleanedCues);
+                    activeLabel = "Bahasa Indonesia [Fansub & Merge]";
+                    activeLanguage = "id";
+                    activeEngine = "smart_merge";
+                    if (listener != null) listener.onSubtitleLoaded(activeLabel, activeCues.size());
+                }
+            }
+
+            @Override
+            public void onError(String error) {
+                tryAnimeToshoCandidate(results, idx + 1, finalSrcCues, title, episode, sourceTrack, sourceLang, loadId, forceRefresh);
+            }
+        });
     }
 
     private void runOpenSubtitlesFallback(List<SubtitleCue> enCues, String title, int episode, String sourceUrl, String sourceLang, int loadId, boolean forceRefresh) {
@@ -380,70 +417,7 @@ public class SubtitleManager {
             public void onSuccess(List<OpenSubtitlesClient.SubtitleSearchResult> results) {
                 if (loadId != currentLoadId) return;
                 if (!results.isEmpty()) {
-                    OpenSubtitlesClient.downloadAndParseAsync(results.get(0).downloadUrl, new OpenSubtitlesClient.DownloadCallback() {
-                        @Override
-                        public void onSuccess(List<SubtitleCue> osCues) {
-                            if (loadId != currentLoadId) return;
-                            if (SubtitleLanguageGuard.looksMalay(osCues)) {
-                                runGtxFallback(enCues, sourceUrl, sourceLang, loadId, forceRefresh);
-                                return;
-                            }
-                            List<SubtitleCue> cleanedCues;
-                            if (!enCues.isEmpty() && "en".equalsIgnoreCase(sourceLang)) {
-                                long offset = SubtitleMergeEngine.estimateOptimalOffset(enCues, osCues);
-
-                                // Terjemahkan gap cues (Signs/OP/ED) sebelum merge
-                                Map<Integer, String> translatedGaps = new HashMap<>();
-                                List<int[]> unmatched = SubtitleMergeEngine.findUnmatchedBuiltinIndices(enCues, osCues, offset);
-                                if (!unmatched.isEmpty() && unmatched.size() <= 180) {
-                                    List<SubtitleCue> gapCues = new ArrayList<>();
-                                    List<Integer> gapIndices = new ArrayList<>();
-                                    for (int[] pair : unmatched) {
-                                        gapIndices.add(pair[0]);
-                                        gapCues.add(enCues.get(pair[0]));
-                                    }
-                                    List<String> trTexts = GtxTranslator.translateBatchSync(context, gapCues);
-                                    for (int g = 0; g < gapIndices.size(); g++) {
-                                        if (g < trTexts.size() && !trTexts.get(g).equals(gapCues.get(g).text)) {
-                                            translatedGaps.put(gapIndices.get(g), trTexts.get(g));
-                                        }
-                                    }
-                                }
-
-                                SubtitleMergeEngine.MergeResult mr = SubtitleMergeEngine.merge(enCues, osCues, offset, translatedGaps);
-                                if (!SubtitleMergeEngine.isMatchValid(mr, enCues.size(), osCues.size())) {
-                                    runGtxFallback(enCues, sourceUrl, sourceLang, loadId, forceRefresh);
-                                    return;
-                                }
-
-                                List<SubtitleCue> pronounAdjusted = SmartLexicon.automateOpenSubtitlesPronouns(mr.mergedCues, "id", 2, 10.0);
-                                cleanedCues = new ArrayList<>(pronounAdjusted.size());
-                                for (SubtitleCue c : pronounAdjusted) {
-                                    cleanedCues.add(new SubtitleCue(c.startMs, c.endMs, SmartLexicon.applyUniversalLexicon(c.text)));
-                                }
-                            } else {
-                                List<SubtitleCue> pronounAdjusted = SmartLexicon.automateOpenSubtitlesPronouns(osCues, "id", 2, 10.0);
-                                cleanedCues = new ArrayList<>(pronounAdjusted.size());
-                                for (SubtitleCue c : pronounAdjusted) {
-                                    cleanedCues.add(new SubtitleCue(c.startMs, c.endMs, SmartLexicon.applyUniversalLexicon(c.text)));
-                                }
-                            }
-
-                            synchronized (SubtitleManager.this) {
-                                if (loadId != currentLoadId) return;
-                                setActiveCues(cleanedCues);
-                                activeLabel = "Bahasa Indonesia [OpenSubtitles & Merge]";
-                                activeLanguage = "id";
-                                activeEngine = "smart_merge";
-                                if (listener != null) listener.onSubtitleLoaded(activeLabel, activeCues.size());
-                            }
-                        }
-
-                        @Override
-                        public void onError(String error) {
-                            runGtxFallback(enCues, sourceUrl, sourceLang, loadId, forceRefresh);
-                        }
-                    });
+                    tryOpenSubtitlesCandidate(results, 0, enCues, title, episode, sourceUrl, sourceLang, loadId, forceRefresh);
                 } else {
                     runGtxFallback(enCues, sourceUrl, sourceLang, loadId, forceRefresh);
                 }
@@ -452,6 +426,83 @@ public class SubtitleManager {
             @Override
             public void onError(String error) {
                 runGtxFallback(enCues, sourceUrl, sourceLang, loadId, forceRefresh);
+            }
+        });
+    }
+
+    private void tryOpenSubtitlesCandidate(List<OpenSubtitlesClient.SubtitleSearchResult> results, int idx,
+                                           List<SubtitleCue> enCues, String title, int episode,
+                                           String sourceUrl, String sourceLang, int loadId, boolean forceRefresh) {
+        if (loadId != currentLoadId) return;
+        int limit = Math.min(results.size(), 3);
+        if (idx >= limit) {
+            runGtxFallback(enCues, sourceUrl, sourceLang, loadId, forceRefresh);
+            return;
+        }
+        OpenSubtitlesClient.downloadAndParseAsync(results.get(idx).downloadUrl, new OpenSubtitlesClient.DownloadCallback() {
+            @Override
+            public void onSuccess(List<SubtitleCue> osCues) {
+                if (loadId != currentLoadId) return;
+                if (SubtitleLanguageGuard.looksMalay(osCues) || !isSaneDialogueSubtitle(osCues, movieContext)) {
+                    tryOpenSubtitlesCandidate(results, idx + 1, enCues, title, episode, sourceUrl, sourceLang, loadId, forceRefresh);
+                    return;
+                }
+                List<SubtitleCue> cleanedCues;
+                boolean hasTimingRef = !enCues.isEmpty()
+                        && ("en".equalsIgnoreCase(sourceLang) || "ja".equalsIgnoreCase(sourceLang));
+                if (hasTimingRef) {
+                    long offset = SubtitleMergeEngine.estimateOptimalOffset(enCues, osCues);
+                    Map<Integer, String> translatedGaps = new HashMap<>();
+                    if ("en".equalsIgnoreCase(sourceLang)) {
+                        List<int[]> unmatched = SubtitleMergeEngine.findUnmatchedBuiltinIndices(enCues, osCues, offset);
+                        if (!unmatched.isEmpty() && unmatched.size() <= 180) {
+                            List<SubtitleCue> gapCues = new ArrayList<>();
+                            List<Integer> gapIndices = new ArrayList<>();
+                            for (int[] pair : unmatched) {
+                                gapIndices.add(pair[0]);
+                                gapCues.add(enCues.get(pair[0]));
+                            }
+                            List<String> trTexts = GtxTranslator.translateBatchSync(context, gapCues);
+                            for (int g = 0; g < gapIndices.size(); g++) {
+                                if (g < trTexts.size() && !trTexts.get(g).equals(gapCues.get(g).text)) {
+                                    translatedGaps.put(gapIndices.get(g), trTexts.get(g));
+                                }
+                            }
+                        }
+                    }
+
+                    SubtitleMergeEngine.MergeResult mr = SubtitleMergeEngine.merge(enCues, osCues, offset, translatedGaps);
+                    if (!SubtitleMergeEngine.isMatchValid(mr, enCues.size(), osCues.size())) {
+                        tryOpenSubtitlesCandidate(results, idx + 1, enCues, title, episode, sourceUrl, sourceLang, loadId, forceRefresh);
+                        return;
+                    }
+
+                    List<SubtitleCue> pronounAdjusted = SmartLexicon.automateOpenSubtitlesPronouns(mr.mergedCues, "id", 2, 10.0);
+                    cleanedCues = new ArrayList<>(pronounAdjusted.size());
+                    for (SubtitleCue c : pronounAdjusted) {
+                        cleanedCues.add(new SubtitleCue(c.startMs, c.endMs, SmartLexicon.applyUniversalLexicon(c.text)));
+                    }
+                } else {
+                    List<SubtitleCue> pronounAdjusted = SmartLexicon.automateOpenSubtitlesPronouns(osCues, "id", 2, 10.0);
+                    cleanedCues = new ArrayList<>(pronounAdjusted.size());
+                    for (SubtitleCue c : pronounAdjusted) {
+                        cleanedCues.add(new SubtitleCue(c.startMs, c.endMs, SmartLexicon.applyUniversalLexicon(c.text)));
+                    }
+                }
+
+                synchronized (SubtitleManager.this) {
+                    if (loadId != currentLoadId) return;
+                    setActiveCues(cleanedCues);
+                    activeLabel = "Bahasa Indonesia [OpenSubtitles & Merge]";
+                    activeLanguage = "id";
+                    activeEngine = "smart_merge";
+                    if (listener != null) listener.onSubtitleLoaded(activeLabel, activeCues.size());
+                }
+            }
+
+            @Override
+            public void onError(String error) {
+                tryOpenSubtitlesCandidate(results, idx + 1, enCues, title, episode, sourceUrl, sourceLang, loadId, forceRefresh);
             }
         });
     }
@@ -639,6 +690,7 @@ public class SubtitleManager {
             activeLanguage = "en";
             activeEngine = "raw";
             clearCues();
+            unalignedExternalSource = true;
         }
         if (listener != null) listener.onSubtitleLoading("Mencari soft-sub English...");
         resolveExternalSourceCues(title, episode, movieContext, false, (enCues, sourceLabel, sourceUrl, lang) -> {
@@ -665,6 +717,7 @@ public class SubtitleManager {
             activeLanguage = "id";
             activeEngine = "smart_merge";
             clearCues();
+            unalignedExternalSource = true;
         }
         if (listener != null) listener.onSubtitleLoading("Mencari subtitle online (AnimeTosho/OpenSubtitles/Kitsunekko)...");
         AnimeToshoClient.searchAsync(title, episode, movieContext, false, new AnimeToshoClient.SearchCallback() {
@@ -676,7 +729,7 @@ public class SubtitleManager {
                         @Override
                         public void onSuccess(List<SubtitleCue> cues) {
                             if (loadId != currentLoadId) return;
-                            if (SubtitleLanguageGuard.looksMalay(cues)) {
+                            if (!isSaneDialogueSubtitle(cues, movieContext) || SubtitleLanguageGuard.looksMalay(cues)) {
                                 fallbackOnlineIdOpenSubtitles(title, episode, loadId, forceRefresh);
                                 return;
                             }
@@ -718,7 +771,7 @@ public class SubtitleManager {
                         @Override
                         public void onSuccess(List<SubtitleCue> cues) {
                             if (loadId != currentLoadId) return;
-                            if (SubtitleLanguageGuard.looksMalay(cues)) {
+                            if (!isSaneDialogueSubtitle(cues, movieContext) || SubtitleLanguageGuard.looksMalay(cues)) {
                                 resolveOnlineSourceThenGtx(title, episode, loadId, forceRefresh);
                                 return;
                             }
@@ -772,6 +825,7 @@ public class SubtitleManager {
             activeLanguage = "id";
             activeEngine = "ai";
             clearCues();
+            unalignedExternalSource = true;
         }
         final String apiKey = AiSubtitleService.getKey(context);
         final boolean hasByokKey = apiKey != null && !apiKey.trim().isEmpty();
@@ -1105,9 +1159,12 @@ public class SubtitleManager {
     }
 
     public void loadRawTrack(String url, String label, String lang, String referer) {
+        final String normalizedLang = (lang != null && "in".equalsIgnoreCase(lang.trim()))
+                ? "id"
+                : (lang != null ? lang : "en");
         final int loadId = ++currentLoadId;
         synchronized (this) {
-            activeLanguage = lang != null ? lang : "en";
+            activeLanguage = normalizedLang;
             activeEngine = "raw";
             clearCues();
         }
@@ -1118,7 +1175,8 @@ public class SubtitleManager {
                 List<SubtitleCue> cues = fetchCuesFromUrl(url, referer);
                 if (loadId != currentLoadId) return;
 
-                if (lang != null && (lang.toLowerCase().contains("id") || lang.toLowerCase().contains("ind"))) {
+                String lowerLang = normalizedLang.toLowerCase(java.util.Locale.US);
+                if (lowerLang.contains("id") || lowerLang.contains("ind")) {
                     List<SubtitleCue> lexCues = new ArrayList<>(cues.size());
                     for (SubtitleCue c : cues) {
                         lexCues.add(new SubtitleCue(c.startMs, c.endMs, SmartLexicon.applyUniversalLexicon(c.text)));
@@ -1132,7 +1190,7 @@ public class SubtitleManager {
                     if (loadId != currentLoadId) return;
                     setActiveCues(cues);
                     activeLabel = label;
-                    activeLanguage = lang != null ? lang : "en";
+                    activeLanguage = normalizedLang;
                     activeEngine = "raw";
                     if (listener != null) {
                         listener.onSubtitleLoaded(activeLabel, activeCues.size());

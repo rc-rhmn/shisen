@@ -1,6 +1,128 @@
 # Changelog
 
+## [1.3.15] - 2026-12-17
+
+### Disinkronkan & Digabung
+- **Merge upstream `asfaraguest/shisen` v1.3.5** (31 commit, 18 file baru) ke fork — fitur fork (Mode 18+, folder favorit, backup/restore, widget, tema OLED BW, genre cross-filter, guard Melayu `SubtitleLanguageGuard`) tetap dipertahankan.
+- **Sumber Miruro.cx & failover 403 (`MiruroClient.java`, `PlayerActivity.java`, `StreamResolver.java`, `DetailActivity.java`):** Miruro dipromosikan ke Tier 1, feed Katalog/Musim menggabungkan hasil AniList + Miruro (`loadMergedPageOne`), probe HLS + normalisasi header HTTP, dan failover 403 di TV.
+- **5 tema + 4 layout baru (`AnimeThemeManager.java`, `SettingsViewController.java`):** Aero, Catppuccin, Yorha, Manga Ink, Sakura hadir bersama OLED BW; corner-radius per tema (`getThemeCornerRadiusDp`).
+- **Subtitle (`SubtitleManager.java`, `SubtitleTrack.java`, `AnimeToshoClient.java`):** normalisasi kode `in`→`id`, guard Melayu dibawa ke helper `tryAnimeToshoCandidate`/`tryOpenSubtitlesCandidate`, pemeriksaan dialog sanity + Melayu.
+- **Perbaikan AI Instant, Otakudesu & TV:** pengetatan deteksi English leak (GTX threshold), guard NPE Otakudesu + race `hydrateAnime`, D-pad focus TV, overscan/zoom 1080p TV, Player Sleep Timer, Surprise Card, Auto-Sync Audio (VAD).
+- **Test:** 272 unit test hijau; ekspektasi Tensura (migrasi ke Biru Neon) dan SurpriseAnimePicker (Mode 18+) disesuaikan dengan semantik fork; early-return GTX dipertahankan agar retry partial HTML tidak regresi.
+
 Semua perubahan pada Menatap didokumentasikan di berkas ini mengikuti kaidah [Semantic Versioning 2.0.0](https://semver.org/).
+
+## [1.3.5] - 2026-12-17
+
+### Diperbaiki
+- **HTTP 403 pada Miruro & Auto-Server (`MiruroClient.java`, `PlayerActivity.java`):**
+  - Menambahkan probe child variant `.m3u8` dan segmen pertama pada `probeHlsStream()` untuk mendeteksi blokir CDN lebih awal.
+  - Menghapus paksaan header `Referer`/`Origin` `miruro.cx` pada CDN eksternal saat memutar stream.
+  - Memicu failover instan saat pemutar menerima `ERROR_CODE_IO_BAD_HTTP_STATUS` (HTTP 403).
+
+## [1.3.4] - 2026-12-17
+
+### Diperbaiki
+- **Rendering Video TV 1080p (`PlayerActivity.java`, `tv/res/values/styles.xml`, `tv/res/values/dimens.xml`):**
+  - Memulihkan rendering video TV ala v1.2.4 menggunakan `surface_view`, padding wrapper `0dp`, serta `setVideoScalingMode`/`setResizeMode`/`requestLayout` tanpa skip agar video 1080p tidak zoomed/terpotong.
+- **Deteksi Cache Episode Miruro (`DetailActivity.java`):**
+  - Memperbaiki deteksi cache `epId` Miruro berdasarkan provider atau pemisah `::` agar episode yang tersimpan terbaca akurat.
+
+## [1.3.3] - 2026-12-17
+
+### Diperbaiki
+- **Video TV 1080p Zoomed (`ShisenPlayerView`, `tv/res/values/styles.xml`, `activity_player.xml`):**
+  - Menggunakan `surface_type="texture_view"` khusus pada flavor Android TV melalui style `ShisenPlayerView` untuk mengatasi masalah video 1080p terpotong/zoomed.
+- **Integrasi Server Miruro & Bypass Cache Lama (`StreamResolver.java`, `DetailActivity.java`, `PlayerActivity.java`):**
+  - Mengekspos Miruro sebagai server default serta opsi pada pemilih server di TV dan Mobile (`player_server_miruro_item`), dan melewati cache lama non-Miruro pada Tier 1.
+
+## [1.3.2] - 2026-12-17
+
+### Diperbaiki & Disinkronkan
+- **Video Overscan / Zoomed di Android TV (`PlayerActivity.java`, `tv/res/values/dimens.xml`):**
+  - Menambahkan padding overscan TV (`12dp` horizontal, `8dp` vertikal) pada `flPlayerWrapper`, menyembunyikan serta menonaktifkan fokus `btnExoFullscreen` di TV, dan memastikan `RESIZE_MODE_FIT` sebagai default.
+- **Auto-Server 403 & Probe HLS (`MiruroClient.java`, `PlayerActivity.java`):**
+  - Menambahkan probe HLS pada `MiruroClient.probeHlsStream()`, normalisasi header HTTP case-insensitive di `MiruroClient` & `PlayerActivity.startExoPlayback()`, serta failover otomatis di TV saat menerima HTTP 403/error.
+- **Sinkronisasi Rilis TV Flavor:**
+  - Menyelaraskan rilis stabil Android TV (`v1.3.2`) dengan dukungan penuh Miruro.cx dan tautan unduhan resmi.
+
+## [1.3.1] - 2026-12-16
+
+### Diperbaiki
+- **AI Instant Subtitle & Terjemahan TLC (`AiSubtitleService.java`, `GtxTranslator.java`, `SmartLexicon.java`):**
+  - Memperketat deteksi kebocoran teks English, ambang batas terjemahan GTX, serta retry akhir TLC agar subtitle Indonesia tidak tercampur English.
+- **Guard NPE & Race Condition (`StreamResolver.java`, `DetailActivity.java`):**
+  - Menambahkan guard NPE pada pemetaan Otakudesu dan memperbaiki race condition saat `hydrateAnime()`.
+- **Navigasi D-Pad Android TV (`DetailActivity.java`, `tv/res/layout/activity_detail.xml`):**
+  - Memperbaiki fokus dan navigasi D-Pad TV pada tab range episode di layar detail.
+
+## [1.3.0] - 2026-12-16
+
+### Ditambahkan & Ditingkatkan
+- **Miruro.cx sebagai Source Utama (`MiruroClient.java`, `StreamResolver.java`, `DetailActivity.java`):**
+  - Menambahkan `MiruroClient` dan menjadikan Miruro.cx sebagai sumber Tier 1 di `DetailActivity` & `StreamResolver`, dengan fallback berjenjang ke HiAnime, AniChan, dan Otakudesu.
+- **Gabungan Daftar Anime Non-Otakudesu (`MainActivity.java`):**
+  - Menggabungkan daftar anime dari sumber non-Otakudesu di halaman utama (`MainActivity`) untuk cakupan katalog yang lebih lengkap.
+
+### Diperbaiki
+- **Normalisasi Bahasa Subtitle (`in` → `id`):**
+  - Menormalkan kode bahasa subtitle `in` menjadi `id` agar kompatibel konsisten dengan pelacakan dan seleksi subtitle Indonesia.
+- **Navigasi D-Pad Android TV (`DetailActivity.java`):**
+  - Memperbaiki fokus dan alur navigasi D-pad pada layar detail di Android TV.
+
+## [1.2.13] - 2026-12-13
+
+### Diperbaiki
+- **Garis Aksen Sudut Membulat di Layout Editorial (`AnimeThemeManager.java`):**
+  - Mengganti garis atas lurus (`topRule`) pada `createBottomDockItemIndicatorDrawable()` dan `createDialogFrostDrawable()` menjadi border aksen membulat (`1.1dp`, alpha `0x80`) saat tema memiliki sudut membulat (`rDp > 2f`), sehingga tidak lagi memotong sudut dialog, selector tema, maupun dock Editorial.
+- **Tombol Double Glyph (`values{,-en,-es,-ja}/strings.xml`):**
+  - Menghapus prefix glyph Unicode duplikat (`▶ `, `★ `, `+ `, `☕ `) pada `detail_play_ep1`, `detail_resume_format`, `detail_saved`, `detail_favorite`, dan `settings_support_trakteer` karena tombol sudah memiliki ikon vektor/komponen ikon tersendiri.
+
+## [1.2.12] - 2026-12-13
+
+### Diperbaiki
+- **True Floating Dock di Mode Compact (`activity_main.xml`, `mobile/DeviceNav.java`, `MainActivity.java`, `AnimeThemeManager.java`):**
+  - Memindahkan `layout_bottom_nav` dari `LinearLayout` ke `FrameLayout` root (`layout_gravity="bottom"`) agar grid dan settings menggulir di belakang dock tanpa terpotong.
+  - Menonaktifkan intersepsi klik wrapper luar dock di mode Compact, menambah elevasi `10dp`, radius dasar `24dp` bertema + permukaan semi-transparan `0xE6` di seluruh 10 tema, serta menyesuaikan padding/margin bawah agar grid, pagination split, dan folded menu memiliki jarak bersih di atas dock & navigation bar.
+
+## [1.2.11] - 2026-12-13
+
+### Ditambahkan
+- **Tema Cute Pink (`THEME_SAKURA` / `Sakura Pink`):**
+  - Menambah tema pastel pink & rose-berry (`#FF8FAB` / `#261322` / `#160B14`) dengan sudut bulat manis (15–18dp), teks kontras tinggi (`0xFF2B0918`), kanvas `bg_anime_canvas_sakura.xml`, hero scrim senada, dan dukungan penuh pada pemilih tema Mobile & Android TV.
+- **Sleep Timer di Video Player (`PlayerActivity.java`, `strings_sleep_timer.xml`):**
+  - Menambah preset **Mati / 15m / 30m / 45m / 60m / Akhir Episode** di dialog Quick Settings player (mendukung D-pad TV & sentuh Mobile), dengan hitung mundur langsung `MM:SS`, jeda otomatis tanpa auto-next saat waktu habis, serta pembersihan handler aman di `onDestroy()`.
+
+## [1.2.10] - 2026-12-13
+
+### Ditambahkan
+- **4 Tema Visual Baru (`AnimeThemeManager.java`):**
+  - **Frutiger Aero** (`aero`), **Catppuccin TUI** (`catppuccin`), **YoRHa HUD** (`yorha`), dan **Sumi Manga Ink** (`manga_ink`), melengkapi total 9 tema penuh dengan kontras tombol/chip, sudut khas, gel/glass layer, dan hero scrim masing-masing.
+- **4 Mode Layout Beranda (`MainActivity.java`, `mobile/DeviceNav.java`, `AppSettings.java`):**
+  - **Original**, **Editorial** (masthead & tipografi berjarak), **Compact** (header ramping + *floating dock* penuh tanpa terpotong), dan **Etalase Sorotan / Spotlight Showcase** (menggantikan Swimlane dengan Hero Banner + grid 2 kolom nyaman).
+
+### Diperbaiki
+- **Video Player Resume Pasca Pause + Layar Mati (`PlayerActivity.java`):**
+  - Melepas `playerView` sebelum `player.release()` di `backgroundStopRunnable`, menginisialisasi ulang player pada `PlaybackDataHolder.getPositionMs()` saat `onResume()`, serta memanggil `player.prepare()` saat `Player.STATE_IDLE`.
+- **Subtitle AI Instant (`AiSubtitleService.java`, `SmartLexicon.java`):**
+  - Memperketat deteksi cue campuran EN+ID dan frasa identik di `isLikelyUntranslatedEnglish()`, menangani urutan `ID || EN` terbalik di `parseIdLines()`, membersihkan prefix `EN ->`/`=>` & echo `(EN)`, serta menaikkan ambang cache ke `_instant_ai_id_v8`.
+- **Kenyamanan & Navigasi Android TV (`tv/DeviceNav.java`, `DetailActivity.java`, `AnimeAdapter.java`, `tv/res/layout/*`):**
+  - Menambah focus ring (`ensureTvFocusRing`) di semua 9 tema pada tombol Detail, Hero, Player, dan Settings, mencegah focus trap saat tombol Play nonaktif, memberi `clipChildren="false"` pada grid TV agar focus scale tidak terpotong, dan memperbaiki `DPAD_RIGHT` dari rail kiri ke area Settings.
+
+## [1.2.9] - 2026-12-08
+
+### Ditambahkan
+- **Auto-Sync Audio-ke-Subtitle (VAD) untuk Sumber Internet Archive & Raw (`AudioSpeechSyncEngine.java`, `PlayerActivity.java`, `SubtitleManager.java`, `AppSettings.java`, `dialog_subtitle_sync.xml`):**
+  - Menyadap PCM audio yang sudah didekode ExoPlayer via `ForwardingAudioSink` tanpa koneksi HTTP tambahan, menghitung korelasi Pearson antara ledakan vokal pita `300–3400 Hz` dan timeline cue subtitle pada jendela geser 90 detik (meredam zona OP/ED AniSkip & mampu mengadaptasi pergeseran jeda CM/*eyecatch*).
+  - Menambah dukungan skalasi tempo FPS (`Normal 1.0x`, `25→23.976fps`, `23.976→25fps`), dialog stepper interaktif `±120s`, tombol **Pindai Ulang**, toggle **Auto-Sync**, serta persistensi offset/tempo terisolasi per `(slug, provider)`.
+- **Surprise Card (`SurpriseCardDialog.java`, `SurpriseAnimePicker.java`, `MainActivity.java`):**
+  - Kartu acak anime dengan animasi 3D *cardistry* serta keragaman pemilihan lintas katalog & riwayat.
+
+### Ditingkatkan & Diperbaiki
+- **Pencocokan Berkas Subtitle Multi-Cut & Eksternal (`InternetArchiveClient.java`, `AnimeToshoClient.java`, `KitsunekkoClient.java`, `SubtitleManager.java`):**
+  - Menambah `rankSubtitleAffinity()` untuk mengutamakan track subtitle yang cocok dengan potongan video terpilih serta mendukung track referensi Jepang (`ja`) pada penyelarasan *Smart Merge*.
+- **Visual & Navigasi Android TV + Mobile Landscape (`tv/DeviceNav.java`, `mobile/DeviceNav.java`, `EpisodeAdapter.java`, `DetailActivity.java`, `tv/res/*`, `layout-land/activity_detail.xml`):**
+  - Menghubungkan `btn_surprise_trigger` & `tv_menu_surprise` di rail kiri Android TV beserta tint tema tombol rail, mengganti batas kolom episode D-Pad `5` tetap ke `spanCount` dinamis di `EpisodeAdapter`, menyaring menu duplikat pada popup *Lainnya* di layout docked Mobile (`isTabShownInFoldedMenu`), serta menyempurnakan proporsi dua panel Detail Landscape/TV dan token fokus *glassmorphism*.
 
 ## [1.2.8] - 2026-12-07
 

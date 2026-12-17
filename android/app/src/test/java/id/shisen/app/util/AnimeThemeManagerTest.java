@@ -15,6 +15,11 @@ public class AnimeThemeManagerTest {
         assertEquals("classic", AnimeThemeManager.THEME_CLASSIC);
         assertEquals("tensura", AnimeThemeManager.THEME_TENSURA);
         assertEquals("liquid_glass", AnimeThemeManager.THEME_LIQUID_GLASS);
+        assertEquals("aero", AnimeThemeManager.THEME_AERO);
+        assertEquals("catppuccin", AnimeThemeManager.THEME_CATPPUCCIN);
+        assertEquals("yorha", AnimeThemeManager.THEME_YORHA);
+        assertEquals("manga_ink", AnimeThemeManager.THEME_MANGA_INK);
+        assertEquals("sakura", AnimeThemeManager.THEME_SAKURA);
     }
 
     @Test
@@ -32,11 +37,11 @@ public class AnimeThemeManagerTest {
                 AnimeThemeManager.getCanvasBackgroundResIdForTheme(AnimeThemeManager.THEME_LIQUID_GLASS));
         assertEquals(R.drawable.bg_oled_canvas,
                 AnimeThemeManager.getCanvasBackgroundResIdForTheme(AnimeThemeManager.THEME_OLED_BW));
+        assertEquals(R.drawable.bg_anime_canvas_sakura,
+                AnimeThemeManager.getCanvasBackgroundResIdForTheme(AnimeThemeManager.THEME_SAKURA));
         // Migrasi otomatis tema lama & fallback null/unknown ke Biru Neon (Default)
         assertEquals(R.drawable.bg_anime_canvas_cyber,
                 AnimeThemeManager.getCanvasBackgroundResIdForTheme("shinkai"));
-        assertEquals(R.drawable.bg_anime_canvas_cyber,
-                AnimeThemeManager.getCanvasBackgroundResIdForTheme("sakura"));
         assertEquals(R.drawable.bg_anime_canvas_cyber,
                 AnimeThemeManager.getCanvasBackgroundResIdForTheme("ghibli"));
         assertEquals(R.drawable.bg_anime_canvas_cyber,
@@ -154,5 +159,46 @@ public class AnimeThemeManagerTest {
         int secondary = AnimeThemeManager.getSecondaryAccentColorForTheme(AnimeThemeManager.THEME_NEON_BLUE);
         assertEquals(AnimeThemeManager.blendArgb(accent, secondary, 0.45f),
                 AnimeThemeManager.getSaoHeaderGaugeEndColor(accent, secondary));
+    }
+
+    @Test
+    public void testNewThemesAccentAndSecondaryPalettes() {
+        assertEquals(0xFF22D3EE, AnimeThemeManager.getPrimaryAccentColorForTheme(AnimeThemeManager.THEME_AERO));
+        assertEquals(0xFF34D399, AnimeThemeManager.getSecondaryAccentColorForTheme(AnimeThemeManager.THEME_AERO));
+        assertEquals(0xFFCBA6F7, AnimeThemeManager.getPrimaryAccentColorForTheme(AnimeThemeManager.THEME_CATPPUCCIN));
+        assertEquals(0xFF89B4FA, AnimeThemeManager.getSecondaryAccentColorForTheme(AnimeThemeManager.THEME_CATPPUCCIN));
+        assertEquals(0xFFE2D5B5, AnimeThemeManager.getPrimaryAccentColorForTheme(AnimeThemeManager.THEME_YORHA));
+        assertEquals(0xFFF59E0B, AnimeThemeManager.getSecondaryAccentColorForTheme(AnimeThemeManager.THEME_YORHA));
+        assertEquals(0xFFFF4757, AnimeThemeManager.getPrimaryAccentColorForTheme(AnimeThemeManager.THEME_MANGA_INK));
+        assertEquals(0xFFF43F5E, AnimeThemeManager.getSecondaryAccentColorForTheme(AnimeThemeManager.THEME_MANGA_INK));
+    }
+
+    @Test
+    public void testThemeCornerRadiusAndBottomDockHelpers() {
+        assertEquals(0f, AnimeThemeManager.getThemeCornerRadiusDpForTheme(AnimeThemeManager.THEME_NEON_BLUE, 14f), 0.001f);
+        assertEquals(0f, AnimeThemeManager.getThemeCornerRadiusDpForTheme(AnimeThemeManager.THEME_AINCRAD, 14f), 0.001f);
+        assertEquals(0f, AnimeThemeManager.getThemeCornerRadiusDpForTheme(AnimeThemeManager.THEME_CATPPUCCIN, 14f), 0.001f);
+        assertEquals(2f, AnimeThemeManager.getThemeCornerRadiusDpForTheme(AnimeThemeManager.THEME_MANGA_INK, 14f), 0.001f);
+        assertEquals(4f, AnimeThemeManager.getThemeCornerRadiusDpForTheme(AnimeThemeManager.THEME_YORHA, 14f), 0.001f);
+        assertEquals(18f, AnimeThemeManager.getThemeCornerRadiusDpForTheme(AnimeThemeManager.THEME_AERO, 18f), 0.001f);
+        assertEquals(18f, AnimeThemeManager.getThemeCornerRadiusDpForTheme(AnimeThemeManager.THEME_LIQUID_GLASS, 18f), 0.001f);
+        // Tema Tensura dihapus -> dimigrasi otomatis ke Biru Neon (Default)
+        assertEquals(0f, AnimeThemeManager.getThemeCornerRadiusDpForTheme(AnimeThemeManager.THEME_TENSURA, 14f), 0.001f);
+        assertEquals(14f, AnimeThemeManager.getThemeCornerRadiusDpForTheme(AnimeThemeManager.THEME_CLASSIC, 14f), 0.001f);
+
+        assertNotEquals(0, AnimeThemeManager.getBottomDockDividerColor(null));
+        assertNotEquals(0, AnimeThemeManager.getFoldedMenuScrimColor(null));
+
+        // Pastikan surface & border 4 tema baru berbeda dari Shisen Classic (#10162A / #233252)
+        if (!AnimeThemeManager.isMobileSaoEnabled()) {
+            assertNotEquals(0xFF10162A, AnimeThemeManager.getSurfaceColorForTheme(AnimeThemeManager.THEME_AERO));
+            assertNotEquals(0xFF10162A, AnimeThemeManager.getSurfaceColorForTheme(AnimeThemeManager.THEME_CATPPUCCIN));
+            assertNotEquals(0xFF10162A, AnimeThemeManager.getSurfaceColorForTheme(AnimeThemeManager.THEME_YORHA));
+            assertNotEquals(0xFF10162A, AnimeThemeManager.getSurfaceColorForTheme(AnimeThemeManager.THEME_MANGA_INK));
+            assertEquals(0xFF252538, AnimeThemeManager.getSurfaceColorForTheme(AnimeThemeManager.THEME_CATPPUCCIN));
+            assertEquals(0xFF24221A, AnimeThemeManager.getSurfaceColorForTheme(AnimeThemeManager.THEME_YORHA));
+            assertEquals(0xFF1A1A20, AnimeThemeManager.getSurfaceColorForTheme(AnimeThemeManager.THEME_MANGA_INK));
+            assertEquals(0x8F0F4970, AnimeThemeManager.getSurfaceColorForTheme(AnimeThemeManager.THEME_AERO));
+        }
     }
 }

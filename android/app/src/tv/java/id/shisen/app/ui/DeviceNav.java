@@ -45,6 +45,7 @@ public final class DeviceNav {
         railLabels = new View[]{
                 root.findViewById(R.id.tv_app_logo),
                 root.findViewById(R.id.tv_app_logo_kanji),
+                root.findViewById(R.id.tv_menu_surprise),
                 root.findViewById(R.id.tv_menu_downloads),
                 root.findViewById(R.id.tv_menu_search),
                 host.tvMenuMusim,
@@ -58,6 +59,7 @@ public final class DeviceNav {
         };
 
         View[] railItems = {
+                host.findViewById(R.id.btn_surprise_trigger),
                 host.findViewById(R.id.btn_downloads_trigger),
                 host.findViewById(R.id.btn_search_trigger),
                 host.menuItemMusim,
@@ -203,7 +205,13 @@ public final class DeviceNav {
             return true;
         }
 
-        // 2. Fallback ke chip sub-filter jika sedang tampil
+        // 2. Jika tab Pengaturan aktif, arahkan fokus ke panel Pengaturan
+        View settingsView = host.findViewById(R.id.scroll_settings_view);
+        if (settingsView != null && settingsView.getVisibility() == View.VISIBLE && settingsView.requestFocus()) {
+            return true;
+        }
+
+        // 3. Fallback ke chip sub-filter jika sedang tampil
         View scrollSub = host.findViewById(R.id.scroll_sub_filters);
         ViewGroup layoutChips = host.findViewById(R.id.layout_sub_chips);
         if (scrollSub != null && scrollSub.getVisibility() == View.VISIBLE
@@ -240,18 +248,30 @@ public final class DeviceNav {
     public void applyTheme() {
         if (host == null) return;
         int accent = id.shisen.app.util.AnimeThemeManager.getPrimaryAccentColor(host);
-        View downloadsBtn = host.findViewById(R.id.btn_downloads_trigger);
-        if (downloadsBtn != null) {
-            id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
-                    downloadsBtn,
-                    id.shisen.app.util.AnimeThemeManager.createTvFocusDrawable(host, true));
-            tintRailIcon(downloadsBtn, accent);
+        int[] actionIds = {R.id.btn_surprise_trigger, R.id.btn_downloads_trigger, R.id.btn_search_trigger};
+        for (int btnId : actionIds) {
+            View actionBtn = host.findViewById(btnId);
+            if (actionBtn != null) {
+                id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
+                        actionBtn,
+                        id.shisen.app.util.AnimeThemeManager.createTvFocusDrawable(host, true));
+                tintRailIcon(actionBtn, accent);
+            }
         }
         if (host.menuItemSettings != null) {
             id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
                     host.menuItemSettings,
                     id.shisen.app.util.AnimeThemeManager.createTvFocusDrawable(host, true));
             tintRailIcon(host.menuItemSettings, accent);
+        }
+        int[] topBtnIds = {R.id.btn_clear_history_all, R.id.btn_clear_search};
+        for (int btnId : topBtnIds) {
+            View topBtn = host.findViewById(btnId);
+            if (topBtn != null) {
+                id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
+                        topBtn,
+                        id.shisen.app.util.AnimeThemeManager.createTvFocusDrawable(host, false));
+            }
         }
         updateTvRailHighlight(host.getCurrentTab());
     }

@@ -216,23 +216,41 @@ public class SettingsViewController {
                 AnimeThemeManager.THEME_AINCRAD,
                 AnimeThemeManager.THEME_CLASSIC,
                 AnimeThemeManager.THEME_OLED_BW,
-                AnimeThemeManager.THEME_LIQUID_GLASS
+                AnimeThemeManager.THEME_LIQUID_GLASS,
+                AnimeThemeManager.THEME_AERO,
+                AnimeThemeManager.THEME_CATPPUCCIN,
+                AnimeThemeManager.THEME_YORHA,
+                AnimeThemeManager.THEME_MANGA_INK,
+                AnimeThemeManager.THEME_SAKURA
         };
         final int[] themeTitles = {
                 R.string.settings_theme_neon_blue_title,
                 R.string.settings_theme_aincrad_title,
                 R.string.settings_theme_classic_title,
                 R.string.settings_theme_oled_bw_title,
-                R.string.settings_theme_liquid_glass_title
+                R.string.settings_theme_liquid_glass_title,
+                R.string.settings_theme_aero_title,
+                R.string.settings_theme_catppuccin_title,
+                R.string.settings_theme_yorha_title,
+                R.string.settings_theme_manga_ink_title,
+                R.string.settings_theme_sakura_title
         };
         final int[] themeDescs = {
                 R.string.settings_theme_neon_blue_desc,
                 R.string.settings_theme_aincrad_desc,
                 R.string.settings_theme_classic_desc,
                 R.string.settings_theme_oled_bw_desc,
-                R.string.settings_theme_liquid_glass_desc
+                R.string.settings_theme_liquid_glass_desc,
+                R.string.settings_theme_aero_desc,
+                R.string.settings_theme_catppuccin_desc,
+                R.string.settings_theme_yorha_desc,
+                R.string.settings_theme_manga_ink_desc,
+                R.string.settings_theme_sakura_desc
         };
-        final int[] themeColors = {0xFF00F0FF, 0xFFF59E0B, 0xFF38BDF8, 0xFFFFFFFF, 0xFF67E8F9};
+        final int[] themeColors = {
+                0xFF00F0FF, 0xFFF59E0B, 0xFF38BDF8, 0xFFFFFFFF, 0xFF67E8F9,
+                0xFF22D3EE, 0xFFCBA6F7, 0xFFE2D5B5, 0xFFFF4757, 0xFFFF8FAB
+        };
 
         showOptionPickerDialog(
                 R.string.settings_theme_picker_title,
@@ -298,6 +316,7 @@ public class SettingsViewController {
         if (host == null || host.isFinishing() || host.isDestroyed()) return;
 
         View dialogView = LayoutInflater.from(host).inflate(R.layout.dialog_setting_option_picker, null);
+        AnimeThemeManager.applyCustomDialogTheme(dialogView, host);
         AlertDialog dialog = new AlertDialog.Builder(host)
                 .setView(dialogView)
                 .create();
@@ -324,12 +343,10 @@ public class SettingsViewController {
                 TextView desc = row.findViewById(R.id.tv_option_desc);
                 TextView check = row.findViewById(R.id.tv_option_check);
 
-                if (swatch != null) swatch.setBackgroundColor(swatchColors[i]);
+                boolean isSelected = targetKey.equals(currentKey);
+                bindOptionPickerRow(row, swatchColors[i], isSelected, check, swatch);
                 if (title != null) title.setText(titleResIds[i]);
                 if (desc != null) desc.setText(descResIds[i]);
-
-                boolean isSelected = targetKey.equals(currentKey);
-                if (check != null) check.setVisibility(isSelected ? View.VISIBLE : View.GONE);
 
                 if (PlayerKeys.isTv()) {
                     TvFocusHelper.attachFocusScale(row, 1.04f);
@@ -508,8 +525,9 @@ public class SettingsViewController {
                         : new String[]{host.getString(R.string.player_sub_size_small), host.getString(R.string.player_sub_size_medium), host.getString(R.string.player_sub_size_large)};
                 int checked = isTv ? 2 : 1;
                 for (int i = 0; i < sKeys.length; i++) if (sKeys[i].equals(size)) checked = i;
+                int acc = AnimeThemeManager.getPrimaryAccentColor(host);
                 showOptionPickerDialog(R.string.player_dialog_sub_size_title,
-                        sTitles, null, new int[]{0xFF38BDF8, 0xFF38BDF8, 0xFF38BDF8, 0xFF38BDF8},
+                        sTitles, null, new int[]{acc, acc, acc, acc},
                         checked, sel -> {
                             AppSettings.setSubtitleSize(host, sKeys[sel]);
                             refreshUI();
@@ -525,6 +543,7 @@ public class SettingsViewController {
     private void showOptionPickerDialog(int titleRes, String[] titles, String[] descs, int[] colors,
                                         int selectedIdx, java.util.function.IntConsumer onPick) {
         View dialogView = LayoutInflater.from(host).inflate(R.layout.dialog_setting_option_picker, null);
+        AnimeThemeManager.applyCustomDialogTheme(dialogView, host);
         AlertDialog dialog = new AlertDialog.Builder(host).setView(dialogView).create();
         if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         TextView tvTitle = dialogView.findViewById(R.id.tv_option_picker_title);
@@ -539,7 +558,8 @@ public class SettingsViewController {
                 TextView tvT = row.findViewById(R.id.tv_option_title);
                 TextView tvD = row.findViewById(R.id.tv_option_desc);
                 TextView tvC = row.findViewById(R.id.tv_option_check);
-                if (swatch != null) swatch.setBackgroundColor(colors[i % colors.length]);
+                boolean isSelected = (i == selectedIdx);
+                bindOptionPickerRow(row, colors[i % colors.length], isSelected, tvC, swatch);
                 if (tvT != null) tvT.setText(titles[i]);
                 if (tvD != null) {
                     if (descs != null && i < descs.length && descs[i] != null) {
@@ -549,7 +569,6 @@ public class SettingsViewController {
                         tvD.setVisibility(View.GONE);
                     }
                 }
-                if (tvC != null) tvC.setVisibility(i == selectedIdx ? View.VISIBLE : View.GONE);
                 if (PlayerKeys.isTv()) TvFocusHelper.attachFocusScale(row, 1.04f);
                 row.setOnClickListener(v -> {
                     HapticHelper.performSelection(v);
@@ -566,6 +585,27 @@ public class SettingsViewController {
         });
         SystemUiHelper.setupCustomDialogBounds(dialog, host);
         dialog.show();
+    }
+
+    private void bindOptionPickerRow(View row, int swatchColor, boolean selected, TextView checkView, View swatchView) {
+        if (host == null || row == null) return;
+        String layoutMode = AppSettings.getUiLayoutMode(host);
+        int accent = AnimeThemeManager.getPrimaryAccentColor(host);
+        float d = host.getResources().getDisplayMetrics().density;
+        int padH = Math.round(12f * d);
+        int padV = Math.round((AppSettings.LAYOUT_COMPACT.equals(layoutMode) ? 9f : 12f) * d);
+        row.setSelected(selected);
+        row.setPadding(padH, padV, padH, padV);
+        row.setBackground(AnimeThemeManager.createModalItemSurfaceDrawable(host, selected, layoutMode));
+        if (swatchView != null) {
+            swatchView.setBackground(AnimeThemeManager.createPillDrawable(
+                    host, swatchColor, AnimeThemeManager.withAlpha(swatchColor, 0xCC), 1f,
+                    AnimeThemeManager.getThemeCornerRadiusDp(host, 4f)));
+        }
+        if (checkView != null) {
+            checkView.setTextColor(accent);
+            checkView.setVisibility(selected ? View.VISIBLE : View.GONE);
+        }
     }
 
     private void showDefaultSubtitlePickerDialog() {
@@ -589,6 +629,7 @@ public class SettingsViewController {
         final int[] subColors = {0xFF38BDF8, 0xFF10B981, 0xFFEF4444};
 
         View dialogView = LayoutInflater.from(host).inflate(R.layout.dialog_setting_option_picker, null);
+        AnimeThemeManager.applyCustomDialogTheme(dialogView, host);
         AlertDialog dialog = new AlertDialog.Builder(host)
                 .setView(dialogView)
                 .create();
@@ -1064,6 +1105,11 @@ public class SettingsViewController {
                 case AnimeThemeManager.THEME_CLASSIC: titleRes = R.string.settings_theme_classic_title; break;
                 case AnimeThemeManager.THEME_OLED_BW: titleRes = R.string.settings_theme_oled_bw_title; break;
                 case AnimeThemeManager.THEME_LIQUID_GLASS: titleRes = R.string.settings_theme_liquid_glass_title; break;
+                case AnimeThemeManager.THEME_AERO: titleRes = R.string.settings_theme_aero_title; break;
+                case AnimeThemeManager.THEME_CATPPUCCIN: titleRes = R.string.settings_theme_catppuccin_title; break;
+                case AnimeThemeManager.THEME_YORHA: titleRes = R.string.settings_theme_yorha_title; break;
+                case AnimeThemeManager.THEME_MANGA_INK: titleRes = R.string.settings_theme_manga_ink_title; break;
+                case AnimeThemeManager.THEME_SAKURA: titleRes = R.string.settings_theme_sakura_title; break;
             }
             tvCurrentThemeName.setText(titleRes);
         }
@@ -1094,7 +1140,7 @@ public class SettingsViewController {
 
         TextView[] chips = {btnLangId, btnLangEn, btnLangJa, btnLangEs};
         boolean[] states = {isId, isEn, isJa, isEs};
-        int selectedColor = Color.parseColor("#080C14");
+        int selectedColor = AnimeThemeManager.getOnAccentTextColor(host);
         int normalColor = ContextCompat.getColor(host, R.color.text_frost_bright);
 
         for (int i = 0; i < chips.length; i++) {
@@ -1241,7 +1287,11 @@ public class SettingsViewController {
         if (tvTogglePromptIcon != null) tvTogglePromptIcon.setTextColor(accent);
         if (tvToggleSystemIcon != null) tvToggleSystemIcon.setTextColor(accent);
         if (btnResetPrompt != null) btnResetPrompt.setTextColor(accent);
-        if (btnAiSave != null) btnAiSave.setTextColor(Color.parseColor("#080C14"));
+        if (btnAiSave != null) {
+            AnimeThemeManager.applyBackgroundPreservingPadding(
+                    btnAiSave, AnimeThemeManager.createFrostedGlassButtonDrawable(host, true, true));
+            btnAiSave.setTextColor(AnimeThemeManager.getPrimaryButtonTextColor(host));
+        }
         applyLegacyAccentRecursive(root, accent);
 
         // Tema OLED: input field, tombol simpan, dan kotak info ikut hitam/putih (bukan navy blue)
