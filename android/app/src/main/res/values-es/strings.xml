@@ -31,7 +31,6 @@
     <string name="menu_settings">Ajustes</string>
 
     <!-- Search -->
-    <string name="search_capsule">Buscar anime...</string>
     <string name="search_hint">Escribe el título del anime...</string>
 
     <!-- Airing Lanes -->

@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.3.16] - 2026-12-23
+
+### Diubah
+- **Filter Katalog — chip tahun dinamis (`MainActivity.java`, `dialog_catalog_filter.xml`):** 7 slot chip tahun kini diisi dari `Calendar` (tahun berjalan s/d 6 tahun lalu) sehingga otomatis menampilkan 2027+ saat tahun berganti; ID chip statis diganti `chip_year_slot_0..6`.
+- **Tombol search kanan atas (`activity_main.xml`, `MainActivity.java`):** kapsul dengan kotak + teks "Cari anime..." diganti ikon polos 34dp tanpa background/teks agar tidak terpotong di layar sempit; tint ikon mengikuti aksen tema. String `search_capsule` dihapus dari 4 locale.
+
 ## [1.3.15] - 2026-12-17
 
 ### Disinkronkan & Digabung

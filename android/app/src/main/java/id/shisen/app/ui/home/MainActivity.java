@@ -97,7 +97,7 @@ public class MainActivity extends AppCompatActivity {
     private TextView tvAppLogoKanji;
     public TextView tvCurrentMenuBadge;
     private ProgressBar pbLoading;
-    private LinearLayout btnSearchTrigger;
+    private View btnSearchTrigger;
     private int currentHeaderTopInset = 0;
 
     private LinearLayout layoutTopSearchFluid;
@@ -669,18 +669,26 @@ public class MainActivity extends AppCompatActivity {
             pbLoading.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(accent));
         }
         if (btnSearchTrigger != null) {
-            for (int i = 0; i < btnSearchTrigger.getChildCount(); i++) {
-                View child = btnSearchTrigger.getChildAt(i);
-                if (child instanceof ImageView) {
-                    ((ImageView) child).setImageTintList(android.content.res.ColorStateList.valueOf(accent));
+            android.content.res.ColorStateList searchTint =
+                    android.content.res.ColorStateList.valueOf(accent);
+            if (btnSearchTrigger instanceof ImageView) {
+                // Ikon polos tanpa kotak: cukup tint, tidak pasang background
+                ((ImageView) btnSearchTrigger).setImageTintList(searchTint);
+            } else if (btnSearchTrigger instanceof ViewGroup) {
+                ViewGroup searchGroup = (ViewGroup) btnSearchTrigger;
+                for (int i = 0; i < searchGroup.getChildCount(); i++) {
+                    View child = searchGroup.getChildAt(i);
+                    if (child instanceof ImageView) {
+                        ((ImageView) child).setImageTintList(searchTint);
+                    }
                 }
-            }
-            if (!isTv) {
-                AnimeThemeManager.applyBackgroundPreservingPadding(
-                        btnSearchTrigger, AnimeThemeManager.createSaoHeaderSearchDrawable(this, false));
-            } else {
-                AnimeThemeManager.applyBackgroundPreservingPadding(
-                        btnSearchTrigger, AnimeThemeManager.createTvFocusDrawable(this, false));
+                if (!isTv) {
+                    AnimeThemeManager.applyBackgroundPreservingPadding(
+                            btnSearchTrigger, AnimeThemeManager.createSaoHeaderSearchDrawable(this, false));
+                } else {
+                    AnimeThemeManager.applyBackgroundPreservingPadding(
+                            btnSearchTrigger, AnimeThemeManager.createTvFocusDrawable(this, false));
+                }
             }
         }
         if (btnCollapseSearch != null) {
@@ -2113,16 +2121,23 @@ public class MainActivity extends AppCompatActivity {
         String[] sortVals = new String[]{"popularity", "score", "latest", "trending", "az", "most_favorite"};
         helper.bind(sortIds, sortVals, tempSort[0], val -> tempSort[0] = val);
 
-        // 2. Year
+        // 2. Year — slot dinamis: tahun berjalan s/d 6 tahun lalu, ikut berganti saat tahun baru
+        int curYear = Calendar.getInstance().get(Calendar.YEAR);
         int[] yearIds = new int[]{
-                R.id.chip_year_all, R.id.chip_year_2026, R.id.chip_year_2025, R.id.chip_year_2024,
-                R.id.chip_year_2023, R.id.chip_year_2022, R.id.chip_year_2021, R.id.chip_year_2020,
+                R.id.chip_year_all, R.id.chip_year_slot_0, R.id.chip_year_slot_1, R.id.chip_year_slot_2,
+                R.id.chip_year_slot_3, R.id.chip_year_slot_4, R.id.chip_year_slot_5, R.id.chip_year_slot_6,
                 R.id.chip_year_2015_2019, R.id.chip_year_2010_2014, R.id.chip_year_2000_2009, R.id.chip_year_classic
         };
         String[] yearVals = new String[]{
-                "", "2026", "2025", "2024", "2023", "2022", "2021", "2020",
+                "", String.valueOf(curYear), String.valueOf(curYear - 1), String.valueOf(curYear - 2),
+                String.valueOf(curYear - 3), String.valueOf(curYear - 4), String.valueOf(curYear - 5),
+                String.valueOf(curYear - 6),
                 "2015-2019", "2010-2014", "2000-2009", "<2000"
         };
+        for (int i = 1; i <= 7; i++) {
+            TextView yearChip = dialog.findViewById(yearIds[i]);
+            if (yearChip != null) yearChip.setText(yearVals[i]);
+        }
         helper.bind(yearIds, yearVals, tempYear[0], val -> tempYear[0] = val);
 
         // 3. Season

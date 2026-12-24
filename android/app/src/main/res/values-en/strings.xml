@@ -31,7 +31,6 @@
     <string name="menu_settings">Settings</string>
 
     <!-- Search -->
-    <string name="search_capsule">Search anime...</string>
     <string name="search_hint">Type anime title...</string>
 
     <!-- Airing Lanes -->
