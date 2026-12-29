@@ -2,6 +2,12 @@
 
 Semua perubahan pada Menatap didokumentasikan di berkas ini mengikuti kaidah [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.6.5-beta.2] - 2026-12-29
+
+### Diperbaiki
+- **Posisi Banner Cover Detail Anime (`DetailActivity`):**
+  - Menurunkan posisi `fl_detail_backdrop_container` sebesar `topInset + 12dp` pada mode portrait agar banner tidak tertutup status bar/notch, dengan penyesuaian margin `btnBack` menjadi `12dp`.
+
 ## [1.6.5-beta.1] - 2026-12-29
 
 ### Ditambahkan & Ditingkatkan

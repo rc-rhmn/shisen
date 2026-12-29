@@ -644,12 +644,13 @@ public class DetailActivity extends AppCompatActivity {
 
             View backdropContainer = findViewById(R.id.fl_detail_backdrop_container);
             if (backdropContainer != null && !isLand) {
-                ViewGroup.LayoutParams lp = backdropContainer.getLayoutParams();
+                ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) backdropContainer.getLayoutParams();
                 if (lp != null) {
                     int minH = Math.round(200 * density);
                     int maxH = Math.round(250 * density);
                     int targetH = Math.round(getResources().getDisplayMetrics().heightPixels * 0.28f);
                     lp.height = Math.max(minH, Math.min(maxH, targetH));
+                    lp.topMargin = topInset + Math.round(12 * density);
                     backdropContainer.setLayoutParams(lp);
                 }
             }
@@ -677,7 +678,7 @@ public class DetailActivity extends AppCompatActivity {
                 if (btnBack != null) {
                     ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) btnBack.getLayoutParams();
                     if (lp != null) {
-                        lp.topMargin = (int) (16 * density) + topInset;
+                        lp.topMargin = (int) (12 * density);
                         btnBack.setLayoutParams(lp);
                     }
                 }
