@@ -2,6 +2,12 @@
 
 Semua perubahan pada Menatap didokumentasikan di berkas ini mengikuti kaidah [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.6.5-beta.3] - 2026-12-29
+
+### Diperbaiki
+- **Tepi Bawah Banner Cover Detail Anime (`DetailActivity`):**
+  - Mengembalikan posisi atas banner ke tepi atas (`topMargin = 0`) dan memperpanjang tinggi banner portrait (`260dp–330dp`, `0.36 * heightPixels`) agar memudar lebih ke bawah dan tidak terkesan terpotong.
+
 ## [1.6.5-beta.2] - 2026-12-29
 
 ### Diperbaiki
