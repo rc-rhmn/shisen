@@ -73,6 +73,11 @@ public class ImageLoader {
         load(url, imageView, 320, 480);
     }
 
+    /** Memuat thumbnail episode 16:9 berukuran ringan (320x180). */
+    public static void loadEpisodeThumb(String url, ImageView imageView) {
+        load(url, imageView, 320, 180);
+    }
+
     private static String normalizeHttpUrl(String url) {
         if (url == null) return null;
         String clean = url.trim();

@@ -293,7 +293,7 @@ final class GlassDrawableFactory {
             return wrapRipple(buildLiquidGlassLayer(r, bgColors, strokePx, isCurrent ? accent : (isWatched ? ThemePaletteRegistry.withAlpha(hpGreen, 0x80) : 0x59FFFFFF)),
                     ThemePaletteRegistry.withAlpha(accent, 0x38), r);
         }
-        if (!isCurrent && !isWatched && (ThemePaletteRegistry.isCatppuccinTheme(context) || ThemePaletteRegistry.isYorhaTheme(context) || ThemePaletteRegistry.isMangaInkTheme(context) || ThemePaletteRegistry.isSakuraTheme(context))) {
+        if (!isCurrent && !isWatched && (ThemePaletteRegistry.isYorhaTheme(context) || ThemePaletteRegistry.isMagiTheme(context) || ThemePaletteRegistry.isSakuraTheme(context))) {
             strokeColor = ThemePaletteRegistry.getBorderColor(context);
         }
         flatGlass.setColor(fillColor);
@@ -561,7 +561,7 @@ final class GlassDrawableFactory {
                     context,
                     ThemePaletteRegistry.withAlpha(ThemePaletteRegistry.getSurfaceColor(context), 0xE6),
                     ThemePaletteRegistry.getBottomDockDividerColor(context),
-                    ThemePaletteRegistry.isMangaInkTheme(context) ? 1.4f : 1.1f,
+                    ThemePaletteRegistry.isMagiTheme(context) ? 1.4f : 1.1f,
                     rDp);
         }
 
@@ -605,7 +605,7 @@ final class GlassDrawableFactory {
             float rPx = rDp * d;
             GradientDrawable tintBg = new GradientDrawable();
             tintBg.setCornerRadius(rPx);
-            tintBg.setColor(ThemePaletteRegistry.withAlpha(accent, ThemePaletteRegistry.isMangaInkTheme(context) ? 0x24 : 0x18));
+            tintBg.setColor(ThemePaletteRegistry.withAlpha(accent, ThemePaletteRegistry.isMagiTheme(context) ? 0x24 : 0x18));
 
             // Hindari garis lurus menabrak sudut membulat pada tema rounded
             if (rDp > 2f) {
@@ -1011,7 +1011,7 @@ final class GlassDrawableFactory {
                     context,
                     ThemePaletteRegistry.withAlpha(ThemePaletteRegistry.getSurfaceColor(context), 0xF5),
                     strokeColor,
-                    ThemePaletteRegistry.isMangaInkTheme(context) ? 1.4f : (isCompact ? 1.0f : 1.2f),
+                    ThemePaletteRegistry.isMagiTheme(context) ? 1.4f : (isCompact ? 1.0f : 1.2f),
                     rDp);
         }
 

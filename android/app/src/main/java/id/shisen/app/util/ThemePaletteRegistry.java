@@ -16,24 +16,21 @@ public final class ThemePaletteRegistry {
     private static final String KEY_CURRENT_THEME = "current_anime_theme";
 
     public static final String THEME_NEON_BLUE = "neon_blue";
-    public static final String THEME_AINCRAD = "aincrad";
     public static final String THEME_CLASSIC = "classic";
     public static final String THEME_TENSURA = "tensura";
     public static final String THEME_LIQUID_GLASS = "liquid_glass";
     public static final String THEME_AERO = "aero";
-    public static final String THEME_CATPPUCCIN = "catppuccin";
     public static final String THEME_YORHA = "yorha";
-    public static final String THEME_MANGA_INK = "manga_ink";
     public static final String THEME_SAKURA = "sakura";
+    public static final String THEME_MAGI = "magi";
 
     private static volatile boolean tensuraActiveCache = false;
     private static volatile boolean liquidGlassActiveCache = false;
     private static volatile boolean classicActiveCache = false;
     private static volatile boolean aeroActiveCache = false;
-    private static volatile boolean catppuccinActiveCache = false;
     private static volatile boolean yorhaActiveCache = false;
-    private static volatile boolean mangaInkActiveCache = false;
     private static volatile boolean sakuraActiveCache = false;
+    private static volatile boolean magiActiveCache = false;
     private static volatile String cachedThemeKey = null;
     private static volatile int themeVersion = 1;
 
@@ -43,12 +40,12 @@ public final class ThemePaletteRegistry {
         return themeVersion;
     }
 
-    /** Aktifkan estetika SAO S1 (Aincrad Night-Clean) khusus Shisen Mobile untuk tema SAO (Biru Neon & Aincrad). */
+    /** Aktifkan estetika SAO S1 (Aincrad Night-Clean) khusus Shisen Mobile untuk tema Biru Neon. */
     public static boolean isMobileSaoEnabled() {
         return !id.shisen.app.ui.player.PlayerKeys.isTv()
                 && !tensuraActiveCache && !liquidGlassActiveCache && !classicActiveCache
-                && !aeroActiveCache && !catppuccinActiveCache && !yorhaActiveCache
-                && !mangaInkActiveCache && !sakuraActiveCache;
+                && !aeroActiveCache && !yorhaActiveCache
+                && !sakuraActiveCache && !magiActiveCache;
     }
 
     public static boolean isTensuraTheme() {
@@ -88,20 +85,16 @@ public final class ThemePaletteRegistry {
         return context != null ? THEME_AERO.equals(getTheme(context)) : aeroActiveCache;
     }
 
-    public static boolean isCatppuccinTheme(Context context) {
-        return context != null ? THEME_CATPPUCCIN.equals(getTheme(context)) : catppuccinActiveCache;
-    }
-
     public static boolean isYorhaTheme(Context context) {
         return context != null ? THEME_YORHA.equals(getTheme(context)) : yorhaActiveCache;
     }
 
-    public static boolean isMangaInkTheme(Context context) {
-        return context != null ? THEME_MANGA_INK.equals(getTheme(context)) : mangaInkActiveCache;
-    }
-
     public static boolean isSakuraTheme(Context context) {
         return context != null ? THEME_SAKURA.equals(getTheme(context)) : sakuraActiveCache;
+    }
+
+    public static boolean isMagiTheme(Context context) {
+        return context != null ? THEME_MAGI.equals(getTheme(context)) : magiActiveCache;
     }
 
     private static void updateThemeCaches(String theme) {
@@ -110,21 +103,19 @@ public final class ThemePaletteRegistry {
         liquidGlassActiveCache = THEME_LIQUID_GLASS.equals(theme);
         classicActiveCache = THEME_CLASSIC.equals(theme);
         aeroActiveCache = THEME_AERO.equals(theme);
-        catppuccinActiveCache = THEME_CATPPUCCIN.equals(theme);
         yorhaActiveCache = THEME_YORHA.equals(theme);
-        mangaInkActiveCache = THEME_MANGA_INK.equals(theme);
         sakuraActiveCache = THEME_SAKURA.equals(theme);
+        magiActiveCache = THEME_MAGI.equals(theme);
     }
 
     static String normalizeThemeKey(String raw) {
-        if (THEME_AINCRAD.equals(raw) || THEME_CLASSIC.equals(raw)
+        if (THEME_CLASSIC.equals(raw)
                 || THEME_TENSURA.equals(raw) || THEME_LIQUID_GLASS.equals(raw)
-                || THEME_AERO.equals(raw) || THEME_CATPPUCCIN.equals(raw)
-                || THEME_YORHA.equals(raw) || THEME_MANGA_INK.equals(raw)
-                || THEME_SAKURA.equals(raw)) {
+                || THEME_AERO.equals(raw) || THEME_YORHA.equals(raw)
+                || THEME_SAKURA.equals(raw) || THEME_MAGI.equals(raw)) {
             return raw;
         }
-        // Migrasi otomatis tema lama yang dihapus ("shinkai", "cyber", "ghibli") ke Biru Neon (Default)
+        // Migrasi otomatis tema lama yang dihapus ("aincrad", "catppuccin", "manga_ink", dll.) ke Biru Neon (Default)
         return THEME_NEON_BLUE;
     }
 
@@ -162,13 +153,11 @@ public final class ThemePaletteRegistry {
             case THEME_SAKURA:
                 return R.drawable.bg_anime_canvas_sakura;
             case THEME_CLASSIC:
-            case THEME_AINCRAD:
                 return R.drawable.bg_anime_canvas_shinkai;
             case THEME_LIQUID_GLASS:
             case THEME_AERO:
-            case THEME_CATPPUCCIN:
             case THEME_YORHA:
-            case THEME_MANGA_INK:
+            case THEME_MAGI:
             case THEME_NEON_BLUE:
             default:
                 return R.drawable.bg_anime_canvas_cyber;
@@ -182,8 +171,6 @@ public final class ThemePaletteRegistry {
     public static int getPrimaryAccentColorForTheme(String theme) {
         String normalized = normalizeThemeKey(theme);
         switch (normalized) {
-            case THEME_AINCRAD:
-                return 0xFFF59E0B;
             case THEME_CLASSIC:
                 return 0xFF38BDF8;
             case THEME_TENSURA:
@@ -192,14 +179,12 @@ public final class ThemePaletteRegistry {
                 return 0xFF67E8F9;
             case THEME_AERO:
                 return 0xFF22D3EE;
-            case THEME_CATPPUCCIN:
-                return 0xFFCBA6F7;
             case THEME_YORHA:
                 return 0xFFE2D5B5;
-            case THEME_MANGA_INK:
-                return 0xFFFF4757;
             case THEME_SAKURA:
                 return 0xFFFF8FAB;
+            case THEME_MAGI:
+                return 0xFFA3E635;
             case THEME_NEON_BLUE:
             default:
                 return 0xFF00F0FF;
@@ -213,8 +198,6 @@ public final class ThemePaletteRegistry {
     public static int getSecondaryAccentColorForTheme(String theme) {
         String normalized = normalizeThemeKey(theme);
         switch (normalized) {
-            case THEME_AINCRAD:
-                return 0xFFFBBF24;
             case THEME_CLASSIC:
                 return 0xFF818CF8;
             case THEME_TENSURA:
@@ -223,14 +206,12 @@ public final class ThemePaletteRegistry {
                 return 0xFF38BDF8;
             case THEME_AERO:
                 return 0xFF34D399;
-            case THEME_CATPPUCCIN:
-                return 0xFF89B4FA;
             case THEME_YORHA:
                 return 0xFFF59E0B;
-            case THEME_MANGA_INK:
-                return 0xFFF43F5E;
             case THEME_SAKURA:
                 return 0xFFF472B6;
+            case THEME_MAGI:
+                return 0xFFA855F7;
             case THEME_NEON_BLUE:
             default:
                 return 0xFF38BDF8;
@@ -243,15 +224,13 @@ public final class ThemePaletteRegistry {
 
     static boolean isSaoKeyForMobile(String normalizedTheme) {
         return !id.shisen.app.ui.player.PlayerKeys.isTv()
-                && (THEME_NEON_BLUE.equals(normalizedTheme) || THEME_AINCRAD.equals(normalizedTheme));
+                && THEME_NEON_BLUE.equals(normalizedTheme);
     }
 
     public static int getSurfaceColorForTheme(String theme) {
         String normalized = normalizeThemeKey(theme);
         if (isSaoKeyForMobile(normalized)) return getSaoSurfaceColor();
         switch (normalized) {
-            case THEME_AINCRAD:
-                return 0xFF191C22;
             case THEME_CLASSIC:
                 return 0xFF10162A;
             case THEME_TENSURA:
@@ -260,14 +239,12 @@ public final class ThemePaletteRegistry {
                 return 0x6B121E33;
             case THEME_AERO:
                 return 0x8F0F4970;
-            case THEME_CATPPUCCIN:
-                return 0xFF252538;
             case THEME_YORHA:
                 return 0xFF24221A;
-            case THEME_MANGA_INK:
-                return 0xFF1A1A20;
             case THEME_SAKURA:
                 return 0xFF261322;
+            case THEME_MAGI:
+                return 0xFF140E22;
             case THEME_NEON_BLUE:
             default:
                 return 0xFF0E1424;
@@ -282,8 +259,6 @@ public final class ThemePaletteRegistry {
         String normalized = normalizeThemeKey(theme);
         if (isSaoKeyForMobile(normalized)) return getSaoHairlineColor();
         switch (normalized) {
-            case THEME_AINCRAD:
-                return 0xFF2E3440;
             case THEME_CLASSIC:
                 return 0xFF233252;
             case THEME_TENSURA:
@@ -292,14 +267,12 @@ public final class ThemePaletteRegistry {
                 return 0x59FFFFFF;
             case THEME_AERO:
                 return 0x99E0F7FF;
-            case THEME_CATPPUCCIN:
-                return 0xFF585B70;
             case THEME_YORHA:
                 return 0xFF5E5847;
-            case THEME_MANGA_INK:
-                return 0xA6E4E4E7;
             case THEME_SAKURA:
                 return 0x73FFB3C6;
+            case THEME_MAGI:
+                return 0x66A3E635;
             case THEME_NEON_BLUE:
             default:
                 return 0xFF1E2C4A;
@@ -319,8 +292,6 @@ public final class ThemePaletteRegistry {
         String normalized = normalizeThemeKey(theme);
         if (isSaoKeyForMobile(normalized)) return getSaoVoidColor();
         switch (normalized) {
-            case THEME_AINCRAD:
-                return 0xFF111317;
             case THEME_CLASSIC:
                 return 0xFF0A0D18;
             case THEME_TENSURA:
@@ -329,14 +300,12 @@ public final class ThemePaletteRegistry {
                 return 0xFF060B14;
             case THEME_AERO:
                 return 0xFF061E34;
-            case THEME_CATPPUCCIN:
-                return 0xFF11111B;
             case THEME_YORHA:
                 return 0xFF11110E;
-            case THEME_MANGA_INK:
-                return 0xFF0A0A0E;
             case THEME_SAKURA:
                 return 0xFF160B14;
+            case THEME_MAGI:
+                return 0xFF090610;
             case THEME_NEON_BLUE:
             default:
                 return 0xFF060810;
@@ -399,14 +368,13 @@ public final class ThemePaletteRegistry {
 
     /** Warna teks kontras di atas latar aksen solid (chip/badge) sesuai tema aktif. */
     public static int getOnAccentTextColor(Context context) {
-        if (isMangaInkTheme(context)) return Color.WHITE;
         if (isSakuraTheme(context)) return 0xFF2B0918;
         return 0xFF080C14;
     }
 
     /** Warna teks kontras di atas tombol aksi utama tema aktif. */
     public static int getPrimaryButtonTextColor(Context context) {
-        if (isLiquidGlassTheme(context) || isMangaInkTheme(context)) return Color.WHITE;
+        if (isLiquidGlassTheme(context)) return Color.WHITE;
         if (isSakuraTheme(context)) return 0xFF2B0918;
         return 0xFF080C14;
     }
@@ -418,15 +386,11 @@ public final class ThemePaletteRegistry {
 
     public static float getThemeCornerRadiusDpForTheme(String theme, float roundedDefaultDp) {
         String n = normalizeThemeKey(theme);
-        if (THEME_CATPPUCCIN.equals(n)) {
-            return 0f;
-        }
         // Di TV tombol memakai gaya kapsul/frosted, jadi radius 0dp hanya untuk mobile SAO
-        if (!id.shisen.app.ui.player.PlayerKeys.isTv()
-                && (THEME_NEON_BLUE.equals(n) || THEME_AINCRAD.equals(n))) {
+        if (!id.shisen.app.ui.player.PlayerKeys.isTv() && THEME_NEON_BLUE.equals(n)) {
             return 0f;
         }
-        if (THEME_MANGA_INK.equals(n)) return 2f;
+        if (THEME_MAGI.equals(n)) return 2f;
         if (THEME_YORHA.equals(n)) return 4f;
         if (THEME_SAKURA.equals(n)) return roundedDefaultDp >= 10f ? Math.max(roundedDefaultDp, 15f) : roundedDefaultDp;
         return roundedDefaultDp;
@@ -437,9 +401,8 @@ public final class ThemePaletteRegistry {
         if (isAeroTheme(context)) return 0x8CE0F7FF;
         if (isLiquidGlassTheme(context)) return 0x59FFFFFF;
         if (isTensuraTheme(context)) return 0x664DC3FF;
-        if (isCatppuccinTheme(context)) return 0xFF45475A;
         if (isYorhaTheme(context)) return withAlpha(getPrimaryAccentColor(context), 0x80);
-        if (isMangaInkTheme(context)) return withAlpha(getPrimaryAccentColor(context), 0xAA);
+        if (isMagiTheme(context)) return 0x66A3E635;
         return withAlpha(getBorderColor(context), 0x80);
     }
 
@@ -448,10 +411,9 @@ public final class ThemePaletteRegistry {
         if (isTensuraTheme(context)) return 0xC8050E22;
         if (isLiquidGlassTheme(context)) return 0x4D040810;
         if (isAeroTheme(context)) return 0x78041729;
-        if (isCatppuccinTheme(context)) return 0xBA11111B;
         if (isYorhaTheme(context)) return 0xBA11110E;
-        if (isMangaInkTheme(context)) return 0xC408080B;
         if (isSakuraTheme(context)) return 0xBA160B14;
+        if (isMagiTheme(context)) return 0xC4090610;
         return 0xB30A0D18;
     }
 
@@ -474,8 +436,6 @@ public final class ThemePaletteRegistry {
         }
         if (context == null) return Color.parseColor("#0A0D18");
         switch (normalized) {
-            case THEME_AINCRAD:
-                return 0xFF111317;
             case THEME_CLASSIC:
                 return 0xFF0A0D18;
             case THEME_TENSURA:
@@ -484,14 +444,12 @@ public final class ThemePaletteRegistry {
                 return 0xFF060B14;
             case THEME_AERO:
                 return 0xFF061E34;
-            case THEME_CATPPUCCIN:
-                return 0xFF11111B;
             case THEME_YORHA:
                 return 0xFF11110E;
-            case THEME_MANGA_INK:
-                return 0xFF0A0A0E;
             case THEME_SAKURA:
                 return 0xFF160B14;
+            case THEME_MAGI:
+                return 0xFF090610;
             case THEME_NEON_BLUE:
             default:
                 return 0xFF060810;

@@ -23,11 +23,14 @@ import android.transition.ChangeBounds;
 import android.transition.ChangeImageTransform;
 import android.transition.ChangeTransform;
 import android.transition.Fade;
+import android.transition.Slide;
 import android.transition.TransitionSet;
+import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import android.view.Window;
+import android.view.animation.DecelerateInterpolator;
 import android.view.animation.Interpolator;
 import android.view.animation.OvershootInterpolator;
 import android.widget.Button;
@@ -90,6 +93,13 @@ public final class MotionHelper {
                 && !isReducedMotion(context);
     }
 
+    /** Gerbang tunggal motion tactical snap khusus tema Eva-01 Magi HUD. */
+    public static boolean isMagiMotionActive(Context context) {
+        return context != null
+                && AnimeThemeManager.isMagiTheme(context)
+                && !isReducedMotion(context);
+    }
+
     public static boolean isReducedMotion(Context context) {
         if (context != null && !AppSettings.isMotionTransitionsEnabled(context)) {
             return true;
@@ -119,6 +129,30 @@ public final class MotionHelper {
             window.setSharedElementReturnTransition(null);
             window.setEnterTransition(null);
             window.setReturnTransition(null);
+            return;
+        }
+        if (isMagiMotionActive(activity)) {
+            Interpolator magiSnap = new DecelerateInterpolator(2.2f);
+            TransitionSet shared = new TransitionSet();
+            shared.setOrdering(TransitionSet.ORDERING_TOGETHER);
+            shared.addTransition(new ChangeBounds());
+            shared.addTransition(new ChangeTransform());
+            shared.addTransition(new ChangeImageTransform());
+            shared.setDuration(260L);
+            shared.setInterpolator(magiSnap);
+            window.setSharedElementEnterTransition(shared);
+            window.setSharedElementReturnTransition(shared.clone());
+
+            TransitionSet panel = new TransitionSet();
+            panel.setOrdering(TransitionSet.ORDERING_TOGETHER);
+            panel.addTransition(new Slide(Gravity.END));
+            panel.addTransition(new Fade());
+            panel.setDuration(260L);
+            panel.setInterpolator(magiSnap);
+            panel.excludeTarget(android.R.id.statusBarBackground, true);
+            panel.excludeTarget(android.R.id.navigationBarBackground, true);
+            window.setEnterTransition(panel);
+            window.setReturnTransition(panel.clone());
             return;
         }
         boolean lgMotion = isLiquidGlassMotionActive(activity);
@@ -164,15 +198,34 @@ public final class MotionHelper {
         target.animate().cancel();
         if (isReducedMotion(target.getContext())) {
             target.setAlpha(1f);
+            target.setTranslationX(0f);
             target.setTranslationY(0f);
             target.setScaleX(1f);
             target.setScaleY(1f);
             return;
         }
         float density = target.getResources().getDisplayMetrics().density;
+        if (isMagiMotionActive(target.getContext())) {
+            float shiftPx = 18f * density;
+            target.setAlpha(0f);
+            target.setTranslationX(shiftPx);
+            target.setTranslationY(0f);
+            target.setScaleX(0.96f);
+            target.setScaleY(1f);
+            target.animate()
+                    .alpha(1f)
+                    .translationX(0f)
+                    .scaleX(1f)
+                    .setDuration(220L)
+                    .setInterpolator(new DecelerateInterpolator(2.2f))
+                    .withLayer()
+                    .start();
+            return;
+        }
         if (isLiquidGlassMotionActive(target.getContext())) {
             float shiftPx = 16f * density;
             target.setAlpha(0f);
+            target.setTranslationX(0f);
             target.setTranslationY(shiftPx);
             target.setScaleX(0.982f);
             target.setScaleY(0.976f);
@@ -189,6 +242,7 @@ public final class MotionHelper {
         }
         if (target.getScaleX() != 1f) target.setScaleX(1f);
         if (target.getScaleY() != 1f) target.setScaleY(1f);
+        if (target.getTranslationX() != 0f) target.setTranslationX(0f);
         float shiftPx = 11f * density;
         target.setAlpha(0f);
         target.setTranslationY(shiftPx);

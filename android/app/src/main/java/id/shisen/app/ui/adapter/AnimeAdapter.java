@@ -461,11 +461,10 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         boolean liquidGlass = !isTv && isLiquidGlassTheme;
         boolean classic = !isTv && id.shisen.app.util.AnimeThemeManager.isClassicTheme(context);
         boolean aero = !isTv && id.shisen.app.util.AnimeThemeManager.isAeroTheme(context);
-        boolean catppuccin = !isTv && id.shisen.app.util.AnimeThemeManager.isCatppuccinTheme(context);
         boolean yorha = !isTv && id.shisen.app.util.AnimeThemeManager.isYorhaTheme(context);
-        boolean mangaInk = !isTv && id.shisen.app.util.AnimeThemeManager.isMangaInkTheme(context);
+        boolean magi = !isTv && id.shisen.app.util.AnimeThemeManager.isMagiTheme(context);
         boolean sakura = !isTv && id.shisen.app.util.AnimeThemeManager.isSakuraTheme(context);
-        boolean modernSkin = aero || catppuccin || yorha || mangaInk || sakura;
+        boolean modernSkin = aero || yorha || magi || sakura;
         float d = context.getResources().getDisplayMetrics().density;
         if (holder.cardHero instanceof com.google.android.material.card.MaterialCardView) {
             id.shisen.app.util.AnimeThemeManager.applyThemedCardFrame(
@@ -493,7 +492,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
                 holder.viewHeroScrim.setBackground(id.shisen.app.util.AnimeThemeManager.createSaoPosterScrimDrawable());
             } else if (tensura || liquidGlass || aero || isTv) {
                 holder.viewHeroScrim.setBackground(id.shisen.app.util.AnimeThemeManager.createHeroBottomScrimDrawable(context));
-            } else if (catppuccin || yorha || mangaInk || sakura) {
+            } else if (yorha || magi || sakura) {
                 holder.viewHeroScrim.setBackground(new android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                         new int[]{0x00000000,

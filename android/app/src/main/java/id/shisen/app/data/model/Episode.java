@@ -9,6 +9,7 @@ public class Episode implements Serializable {
     public String epId = "";
     public String provider = "";
     public String url = "";
+    public String thumbnailUrl = "";
     public boolean isWatched = false;
     public long progressMs = 0;
     public long durationMs = 0;

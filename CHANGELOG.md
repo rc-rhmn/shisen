@@ -2,6 +2,15 @@
 
 Semua perubahan pada Menatap didokumentasikan di berkas ini mengikuti kaidah [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.6.5-beta.1] - 2026-12-29
+
+### Ditambahkan & Ditingkatkan
+- **Mode Daftar Episode & Metadata AniList (`DetailActivity`, `DetailEpisodeGridController`, `EpisodeAdapter`, `AniListClient`, `Episode`):**
+  - Menambahkan toggle tampilan Grid/List pada halaman detail episode (Mobile & TV D-pad) lengkap dengan `item_episode_list_row.xml`, judul episode, dan thumbnail streaming dari AniList (`AniListEpisodeMetaTest`).
+  - Memastikan metadata episode turut diterapkan ke `allEpisodeList` serta membersihkan tag thumbnail saat baris tidak memiliki gambar.
+- **Pembaruan Tema & Animasi (`AnimeThemeManager`, `ThemePaletteRegistry`, `SkinDrawableFactory`, `ThemeDialogStyler`, `CardDrawableFactory`, `MotionHelper`):**
+  - Menyempurnakan palet tema, gaya dialog, dan animasi stagger/snap (`anim_card_magi_snap.xml`, `layout_anim_magi_stagger.xml`).
+
 ## [1.6.4] - 2026-12-29
 
 ### Diperbaiki

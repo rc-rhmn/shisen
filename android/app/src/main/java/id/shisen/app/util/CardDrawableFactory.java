@@ -5,6 +5,11 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.shape.CornerFamily;
+import com.google.android.material.shape.RoundedCornerTreatment;
+import com.google.android.material.shape.ShapeAppearanceModel;
+
 /**
  * Pabrik drawable untuk frame kartu, scrim hero/poster, dan surface kartu settings
  * di seluruh varian tema Shisen.
@@ -56,11 +61,22 @@ final class CardDrawableFactory {
         );
     }
 
+    private static void ensureRoundedCornerFamily(MaterialCardView card) {
+        ShapeAppearanceModel model = card.getShapeAppearanceModel();
+        if (!(model.getTopRightCorner() instanceof RoundedCornerTreatment)
+                || !(model.getBottomLeftCorner() instanceof RoundedCornerTreatment)) {
+            card.setShapeAppearanceModel(
+                    model.toBuilder().setAllCorners(CornerFamily.ROUNDED, card.getRadius()).build()
+            );
+        }
+    }
+
     static void applyTensuraCardFrame(
-            com.google.android.material.card.MaterialCardView card,
+            MaterialCardView card,
             Context context,
             boolean isHero) {
         if (card == null) return;
+        ensureRoundedCornerFamily(card);
         float d = ThemePaletteRegistry.density(context);
         card.setRadius((isHero ? 16f : 14f) * d);
         card.setCardElevation(0f);
@@ -80,10 +96,11 @@ final class CardDrawableFactory {
     }
 
     static void applyLiquidGlassCardFrame(
-            com.google.android.material.card.MaterialCardView card,
+            MaterialCardView card,
             Context context,
             boolean isHero) {
         if (card == null) return;
+        ensureRoundedCornerFamily(card);
         float d = ThemePaletteRegistry.density(context);
         card.setRadius((isHero ? 18f : 16f) * d);
         card.setCardElevation(0f);
@@ -98,10 +115,11 @@ final class CardDrawableFactory {
     }
 
     static void applyClassicCardFrame(
-            com.google.android.material.card.MaterialCardView card,
+            MaterialCardView card,
             Context context,
             boolean isHero) {
         if (card == null) return;
+        ensureRoundedCornerFamily(card);
         float d = ThemePaletteRegistry.density(context);
         card.setRadius((isHero ? 16f : 12f) * d);
         card.setCardElevation((isHero ? 4f : 2f) * d);
@@ -114,13 +132,35 @@ final class CardDrawableFactory {
     }
 
     static void applyThemedCardFrame(
-            com.google.android.material.card.MaterialCardView card,
+            MaterialCardView card,
             Context context,
             boolean isHero) {
         if (card == null || context == null) return;
         boolean isTv = id.shisen.app.ui.player.PlayerKeys.isTv();
         int surface = ThemePaletteRegistry.getSurfaceColor(context);
         int border = ThemePaletteRegistry.getBorderColor(context);
+        if (!isTv && ThemePaletteRegistry.isMagiTheme(context)) {
+            float d = ThemePaletteRegistry.density(context);
+            float cutPx = (isHero ? 16f : 12f) * d;
+            card.setShapeAppearanceModel(
+                    card.getShapeAppearanceModel().toBuilder()
+                            .setTopLeftCorner(CornerFamily.ROUNDED, 0f)
+                            .setTopRightCorner(CornerFamily.CUT, cutPx)
+                            .setBottomLeftCorner(CornerFamily.CUT, cutPx)
+                            .setBottomRightCorner(CornerFamily.ROUNDED, 0f)
+                            .build()
+            );
+            card.setCardElevation(0f);
+            card.setCardBackgroundColor(surface);
+            card.setStrokeWidth(Math.max(1, Math.round((isHero ? 1.5f : 1.15f) * d)));
+            card.setStrokeColor(isHero ? 0xFFA3E635 : 0x66A3E635);
+            if (SaoDrawableFactory.isSaoAccentFrameForeground(card.getForeground())) {
+                card.setForeground(null);
+            }
+            return;
+        }
+        // Reset CornerFamily.CUT ke ROUNDED agar sudut terpotong tidak terbawa saat ganti tema
+        ensureRoundedCornerFamily(card);
         if (ThemePaletteRegistry.isMobileSaoEnabled()) {
             SaoDrawableFactory.applySaoCardAccentFrame(card, context, surface, border, ThemePaletteRegistry.getPrimaryAccentColor(context), isHero);
         } else if (!isTv && ThemePaletteRegistry.isTensuraTheme(context)) {
@@ -139,13 +179,13 @@ final class CardDrawableFactory {
             if (SaoDrawableFactory.isSaoAccentFrameForeground(card.getForeground())) {
                 card.setForeground(null);
             }
-        } else if (!isTv && (ThemePaletteRegistry.isCatppuccinTheme(context) || ThemePaletteRegistry.isYorhaTheme(context) || ThemePaletteRegistry.isMangaInkTheme(context) || ThemePaletteRegistry.isSakuraTheme(context))) {
+        } else if (!isTv && (ThemePaletteRegistry.isYorhaTheme(context) || ThemePaletteRegistry.isSakuraTheme(context))) {
             float d = ThemePaletteRegistry.density(context);
             float radDp = ThemePaletteRegistry.getThemeCornerRadiusDp(context, ThemePaletteRegistry.isSakuraTheme(context) ? (isHero ? 18f : 15f) : 4f);
             card.setRadius(radDp * d);
             card.setCardElevation(0f);
             card.setCardBackgroundColor(surface);
-            card.setStrokeWidth(Math.max(1, Math.round((isHero || ThemePaletteRegistry.isMangaInkTheme(context) ? 1.4f : 1.15f) * d)));
+            card.setStrokeWidth(Math.max(1, Math.round((isHero ? 1.4f : 1.15f) * d)));
             card.setStrokeColor(isHero ? ThemePaletteRegistry.getPrimaryAccentColor(context) : border);
             if (SaoDrawableFactory.isSaoAccentFrameForeground(card.getForeground())) {
                 card.setForeground(null);
@@ -220,8 +260,8 @@ final class CardDrawableFactory {
                     Math.max(1, Math.round(1.2f * d)),
                     0x99E0F7FF);
             ThemeDialogStyler.applyBackgroundPreservingPadding(card, GlassDrawableFactory.wrapRipple(gel, ThemePaletteRegistry.withAlpha(ThemePaletteRegistry.getPrimaryAccentColor(context), 0x40), 16f * d));
-        } else if (ThemePaletteRegistry.isCatppuccinTheme(context) || ThemePaletteRegistry.isYorhaTheme(context) || ThemePaletteRegistry.isMangaInkTheme(context)) {
-            float rDp = ThemePaletteRegistry.isCatppuccinTheme(context) ? 0f : (ThemePaletteRegistry.isMangaInkTheme(context) ? 2f : 4f);
+        } else if (ThemePaletteRegistry.isYorhaTheme(context) || ThemePaletteRegistry.isMagiTheme(context)) {
+            float rDp = ThemePaletteRegistry.isMagiTheme(context) ? 2f : 4f;
             ThemeDialogStyler.applyBackgroundPreservingPadding(card,
                     GlassDrawableFactory.wrapRipple(GlassDrawableFactory.createPillDrawable(context, surface, border, 1.1f, rDp),
                             ThemePaletteRegistry.withAlpha(ThemePaletteRegistry.getPrimaryAccentColor(context), 0x38), rDp * d));

@@ -143,38 +143,32 @@ public class SettingsDialog {
     private static void setupThemeSection(View root, Activity activity, OnSettingsChangeListener listener) {
         int[] cardIds = {
                 R.id.card_theme_neon_blue,
-                R.id.card_theme_aincrad,
                 R.id.card_theme_classic,
                 R.id.card_theme_tensura,
                 R.id.card_theme_liquid_glass,
                 R.id.card_theme_aero,
-                R.id.card_theme_catppuccin,
                 R.id.card_theme_yorha,
-                R.id.card_theme_manga_ink,
+                R.id.card_theme_magi,
                 R.id.card_theme_sakura
         };
         int[] radioIds = {
                 R.id.rb_theme_neon_blue,
-                R.id.rb_theme_aincrad,
                 R.id.rb_theme_classic,
                 R.id.rb_theme_tensura,
                 R.id.rb_theme_liquid_glass,
                 R.id.rb_theme_aero,
-                R.id.rb_theme_catppuccin,
                 R.id.rb_theme_yorha,
-                R.id.rb_theme_manga_ink,
+                R.id.rb_theme_magi,
                 R.id.rb_theme_sakura
         };
         String[] themeKeys = {
                 AnimeThemeManager.THEME_NEON_BLUE,
-                AnimeThemeManager.THEME_AINCRAD,
                 AnimeThemeManager.THEME_CLASSIC,
                 AnimeThemeManager.THEME_TENSURA,
                 AnimeThemeManager.THEME_LIQUID_GLASS,
                 AnimeThemeManager.THEME_AERO,
-                AnimeThemeManager.THEME_CATPPUCCIN,
                 AnimeThemeManager.THEME_YORHA,
-                AnimeThemeManager.THEME_MANGA_INK,
+                AnimeThemeManager.THEME_MAGI,
                 AnimeThemeManager.THEME_SAKURA
         };
 
@@ -239,42 +233,36 @@ public class SettingsDialog {
         String current = AnimeThemeManager.getTheme(activity);
         int[] cardIds = {
                 R.id.card_theme_neon_blue,
-                R.id.card_theme_aincrad,
                 R.id.card_theme_classic,
                 R.id.card_theme_tensura,
                 R.id.card_theme_liquid_glass,
                 R.id.card_theme_aero,
-                R.id.card_theme_catppuccin,
                 R.id.card_theme_yorha,
-                R.id.card_theme_manga_ink,
+                R.id.card_theme_magi,
                 R.id.card_theme_sakura
         };
         int[] swatchIds = {
                 R.id.swatch_theme_neon_blue,
-                R.id.swatch_theme_aincrad,
                 R.id.swatch_theme_classic,
                 R.id.swatch_theme_tensura,
                 R.id.swatch_theme_liquid_glass,
                 R.id.swatch_theme_aero,
-                R.id.swatch_theme_catppuccin,
                 R.id.swatch_theme_yorha,
-                R.id.swatch_theme_manga_ink,
+                R.id.swatch_theme_magi,
                 R.id.swatch_theme_sakura
         };
         int[] swatchColors = {
-                0xFF00F0FF, 0xFFF59E0B, 0xFF38BDF8, 0xFF4DC3FF, 0xFF67E8F9,
-                0xFF22D3EE, 0xFFCBA6F7, 0xFFE2D5B5, 0xFFFF4757, 0xFFFF8FAB
+                0xFF00F0FF, 0xFF38BDF8, 0xFF4DC3FF, 0xFF67E8F9,
+                0xFF22D3EE, 0xFFE2D5B5, 0xFFA3E635, 0xFFFF8FAB
         };
         String[] themeKeys = {
                 AnimeThemeManager.THEME_NEON_BLUE,
-                AnimeThemeManager.THEME_AINCRAD,
                 AnimeThemeManager.THEME_CLASSIC,
                 AnimeThemeManager.THEME_TENSURA,
                 AnimeThemeManager.THEME_LIQUID_GLASS,
                 AnimeThemeManager.THEME_AERO,
-                AnimeThemeManager.THEME_CATPPUCCIN,
                 AnimeThemeManager.THEME_YORHA,
-                AnimeThemeManager.THEME_MANGA_INK,
+                AnimeThemeManager.THEME_MAGI,
                 AnimeThemeManager.THEME_SAKURA
         };
         float cardRadius = AnimeThemeManager.getThemeCornerRadiusDp(activity, 12f);

@@ -746,9 +746,8 @@ public final class DeviceNav {
         boolean sao = id.shisen.app.util.AnimeThemeManager.isMobileSaoEnabled();
         boolean liquidGlass = id.shisen.app.util.AnimeThemeManager.isLiquidGlassTheme(host);
         boolean aero = id.shisen.app.util.AnimeThemeManager.isAeroTheme(host);
-        boolean modernBox = id.shisen.app.util.AnimeThemeManager.isCatppuccinTheme(host)
-                || id.shisen.app.util.AnimeThemeManager.isYorhaTheme(host)
-                || id.shisen.app.util.AnimeThemeManager.isMangaInkTheme(host)
+        boolean modernBox = id.shisen.app.util.AnimeThemeManager.isYorhaTheme(host)
+                || id.shisen.app.util.AnimeThemeManager.isMagiTheme(host)
                 || id.shisen.app.util.AnimeThemeManager.isSakuraTheme(host);
         int iconTint = (liquidGlass || aero)
                 ? (isActive ? accentColor : 0xFFEAF6FF)

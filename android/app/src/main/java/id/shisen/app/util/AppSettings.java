@@ -22,6 +22,7 @@ public class AppSettings {
     public static final String KEY_DOWNLOAD_STORAGE_TYPE = "pref_download_storage_type";
     public static final String KEY_UI_LAYOUT_MODE = "pref_ui_layout_mode";
     public static final String KEY_TOKUSATSU_MODE = "tokusatsu_mode_enabled";
+    public static final String KEY_EPISODE_LIST_MODE = "pref_episode_list_mode";
 
     public static final String LAYOUT_ORIGINAL = "original";
     public static final String LAYOUT_EDITORIAL = "editorial";
@@ -401,6 +402,18 @@ public class AppSettings {
     public static boolean usesBottomDockNavigation(Context context) {
         return !id.shisen.app.ui.player.PlayerKeys.isTv()
                 && !LAYOUT_ORIGINAL.equals(getUiLayoutMode(context));
+    }
+
+    public static boolean isEpisodeListMode(Context context) {
+        SharedPreferences sp = getPrefs(context);
+        return sp != null && sp.getBoolean(KEY_EPISODE_LIST_MODE, false);
+    }
+
+    public static void setEpisodeListMode(Context context, boolean listMode) {
+        SharedPreferences sp = getPrefs(context);
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_EPISODE_LIST_MODE, listMode).apply();
+        }
     }
 
     /** Menghitung jumlah kolom grid responsif per mode tata letak Mobile. */

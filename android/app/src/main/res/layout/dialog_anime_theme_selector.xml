@@ -80,21 +80,6 @@
                 android:fontFamily="sans-serif-medium"
                 android:lineSpacingExtra="2dp" />
 
-            <!-- 2. Aincrad System (SAO S1) -->
-            <RadioButton
-                android:id="@+id/rb_theme_aincrad"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                android:background="@drawable/bg_folded_menu_pill"
-                android:padding="12dp"
-                android:buttonTint="#F59E0B"
-                android:text="Aincrad System (SAO S1)\nDark Steel Matte · Golden Amber"
-                android:textColor="@color/text_frost_bright"
-                android:textSize="12.5sp"
-                android:fontFamily="sans-serif-medium"
-                android:lineSpacingExtra="2dp" />
-
             <!-- 3. Shisen Classic (Build Awal) -->
             <RadioButton
                 android:id="@+id/rb_theme_classic"
@@ -155,21 +140,6 @@
                 android:fontFamily="sans-serif-medium"
                 android:lineSpacingExtra="2dp" />
 
-            <!-- 7. Catppuccin Mocha (TUI) -->
-            <RadioButton
-                android:id="@+id/rb_theme_catppuccin"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                android:background="@drawable/bg_folded_menu_pill"
-                android:padding="12dp"
-                android:buttonTint="#CBA6F7"
-                android:text="Catppuccin Mocha (Retro TUI)\nGaris Tegas 0dp · Mauve Sapphire · Scanline CRT"
-                android:textColor="@color/text_frost_bright"
-                android:textSize="12.5sp"
-                android:fontFamily="sans-serif-medium"
-                android:lineSpacingExtra="2dp" />
-
             <!-- 8. YoRHa Tactical HUD -->
             <RadioButton
                 android:id="@+id/rb_theme_yorha"
@@ -185,16 +155,16 @@
                 android:fontFamily="sans-serif-medium"
                 android:lineSpacingExtra="2dp" />
 
-            <!-- 9. Sumi Manga Ink -->
+            <!-- Eva-01 Magi HUD -->
             <RadioButton
-                android:id="@+id/rb_theme_manga_ink"
+                android:id="@+id/rb_theme_magi"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="10dp"
                 android:background="@drawable/bg_folded_menu_pill"
                 android:padding="12dp"
-                android:buttonTint="#FF4757"
-                android:text="Sumi Manga Ink (Crimson)\nTinta Hitam · Screentone Halftone · Garis Panel Tajam"
+                android:buttonTint="#A3E635"
+                android:text="Eva-01 Magi HUD\nObsidian Bio-Armor · Bio-Lime #A3E635 · Terminal NERV"
                 android:textColor="@color/text_frost_bright"
                 android:textSize="12.5sp"
                 android:fontFamily="sans-serif-medium"

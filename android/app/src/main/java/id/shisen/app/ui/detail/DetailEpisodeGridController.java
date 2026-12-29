@@ -62,14 +62,61 @@ class DetailEpisodeGridController {
     }
 
     void setupEpisodeRecycler(RecyclerView rvEpisodes, int spanCount) {
+        boolean listMode = id.shisen.app.util.AppSettings.isEpisodeListMode(host);
         EpisodeAdapter episodeAdapter = new EpisodeAdapter(host);
+        episodeAdapter.setListMode(listMode);
         host.setEpisodeAdapter(episodeAdapter);
-        GridLayoutManager glm = new GridLayoutManager(host, spanCount);
+        GridLayoutManager glm = new GridLayoutManager(host, listMode ? 1 : spanCount);
         rvEpisodes.setLayoutManager(glm);
         rvEpisodes.setAdapter(episodeAdapter);
 
         episodeAdapter.setListener((episode, position) -> host.launchPlayerForEpisode(episode));
         episodeAdapter.setLongClickListener((episode, position) -> showEpisodeActionDialog(episode));
+    }
+
+    void toggleEpisodeViewMode(
+            RecyclerView rvEpisodes,
+            EpisodeAdapter episodeAdapter,
+            int gridSpanCount,
+            com.google.android.material.button.MaterialButton btnToggle) {
+        boolean nextListMode = !id.shisen.app.util.AppSettings.isEpisodeListMode(host);
+        id.shisen.app.util.AppSettings.setEpisodeListMode(host, nextListMode);
+        if (rvEpisodes != null && rvEpisodes.getLayoutManager() instanceof GridLayoutManager) {
+            ((GridLayoutManager) rvEpisodes.getLayoutManager()).setSpanCount(nextListMode ? 1 : gridSpanCount);
+        }
+        if (episodeAdapter != null) {
+            episodeAdapter.setListMode(nextListMode);
+        }
+        updateViewModeButtonIcon(btnToggle, nextListMode);
+        if (nextListMode) {
+            maybeLoadEpisodeMetadata(episodeAdapter);
+        }
+    }
+
+    void updateViewModeButtonIcon(com.google.android.material.button.MaterialButton btnToggle, boolean listMode) {
+        if (btnToggle != null) {
+            btnToggle.setIconResource(listMode ? R.drawable.ic_tab_catalog : R.drawable.ic_menu);
+        }
+    }
+
+    void maybeLoadEpisodeMetadata(EpisodeAdapter episodeAdapter) {
+        if (!id.shisen.app.util.AppSettings.isEpisodeListMode(host) || episodeAdapter == null) return;
+        Anime anime = host.getAnime();
+        if (anime == null || anime.anilistId <= 0) return;
+        final int targetId = anime.anilistId;
+        id.shisen.app.data.service.AniListClient.fetchEpisodeMetadata(targetId, meta -> {
+            if (meta == null || meta.isEmpty()) return;
+            mainHandler.post(() -> {
+                if (host.isFinishing() || host.isDestroyed()) return;
+                Anime current = host.getAnime();
+                if (current == null || current.anilistId != targetId) return;
+                EpisodeAdapter activeAdapter = host.getEpisodeAdapter();
+                if (activeAdapter != null) {
+                    activeAdapter.applyEpisodeMetadata(meta);
+                }
+                EpisodeAdapter.applyMetadataToList(host.getAllEpisodeList(), meta);
+            });
+        });
     }
 
     void refreshDownloadStates(EpisodeAdapter episodeAdapter, Anime anime) {

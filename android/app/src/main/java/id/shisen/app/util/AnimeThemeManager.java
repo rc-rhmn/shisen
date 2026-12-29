@@ -14,15 +14,13 @@ import android.view.View;
 public class AnimeThemeManager {
 
     public static final String THEME_NEON_BLUE = ThemePaletteRegistry.THEME_NEON_BLUE;
-    public static final String THEME_AINCRAD = ThemePaletteRegistry.THEME_AINCRAD;
     public static final String THEME_CLASSIC = ThemePaletteRegistry.THEME_CLASSIC;
     public static final String THEME_TENSURA = ThemePaletteRegistry.THEME_TENSURA;
     public static final String THEME_LIQUID_GLASS = ThemePaletteRegistry.THEME_LIQUID_GLASS;
     public static final String THEME_AERO = ThemePaletteRegistry.THEME_AERO;
-    public static final String THEME_CATPPUCCIN = ThemePaletteRegistry.THEME_CATPPUCCIN;
     public static final String THEME_YORHA = ThemePaletteRegistry.THEME_YORHA;
-    public static final String THEME_MANGA_INK = ThemePaletteRegistry.THEME_MANGA_INK;
     public static final String THEME_SAKURA = ThemePaletteRegistry.THEME_SAKURA;
+    public static final String THEME_MAGI = ThemePaletteRegistry.THEME_MAGI;
 
     public static int getThemeVersion() {
         return ThemePaletteRegistry.getThemeVersion();
@@ -60,20 +58,16 @@ public class AnimeThemeManager {
         return ThemePaletteRegistry.isAeroTheme(context);
     }
 
-    public static boolean isCatppuccinTheme(Context context) {
-        return ThemePaletteRegistry.isCatppuccinTheme(context);
-    }
-
     public static boolean isYorhaTheme(Context context) {
         return ThemePaletteRegistry.isYorhaTheme(context);
     }
 
-    public static boolean isMangaInkTheme(Context context) {
-        return ThemePaletteRegistry.isMangaInkTheme(context);
-    }
-
     public static boolean isSakuraTheme(Context context) {
         return ThemePaletteRegistry.isSakuraTheme(context);
+    }
+
+    public static boolean isMagiTheme(Context context) {
+        return ThemePaletteRegistry.isMagiTheme(context);
     }
 
     public static String getTheme(Context context) {

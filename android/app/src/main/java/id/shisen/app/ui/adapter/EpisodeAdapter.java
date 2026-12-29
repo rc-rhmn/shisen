@@ -128,6 +128,36 @@ public class EpisodeAdapter extends RecyclerView.Adapter<EpisodeAdapter.EpisodeV
         notifyDataSetChanged();
     }
 
+    /** Memperbarui thumbnail dan judul episode dari metadata eksternal tanpa mereset posisi scroll. */
+    public void applyEpisodeMetadata(java.util.Map<Integer, id.shisen.app.data.service.AniListClient.EpisodeMeta> metaMap) {
+        if (applyMetadataToList(items, metaMap)) {
+            notifyDataSetChanged();
+        }
+    }
+
+    /** Menyalin metadata (thumbnail & judul non-generik) ke daftar episode; mengembalikan true jika ada perubahan. */
+    public static boolean applyMetadataToList(
+            List<Episode> list,
+            java.util.Map<Integer, id.shisen.app.data.service.AniListClient.EpisodeMeta> metaMap) {
+        if (metaMap == null || metaMap.isEmpty() || list == null || list.isEmpty()) return false;
+        boolean changed = false;
+        for (Episode ep : list) {
+            id.shisen.app.data.service.AniListClient.EpisodeMeta meta = metaMap.get(ep.number);
+            if (meta == null) continue;
+            if (!meta.thumbnailUrl.isEmpty() && !meta.thumbnailUrl.equals(ep.thumbnailUrl)) {
+                ep.thumbnailUrl = meta.thumbnailUrl;
+                changed = true;
+            }
+            boolean genericTitle = ep.title == null || ep.title.trim().isEmpty()
+                    || ep.title.trim().equalsIgnoreCase("Episode " + ep.number);
+            if (genericTitle && !meta.title.isEmpty()) {
+                ep.title = meta.title;
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
     public void setCurrentPlayingNumber(int number) {
         int oldPos = findPositionByNumber(this.currentPlayingNumber);
         this.currentPlayingNumber = number;
@@ -359,19 +389,32 @@ public class EpisodeAdapter extends RecyclerView.Adapter<EpisodeAdapter.EpisodeV
         String numText = ep.number < 100
                 ? String.format(java.util.Locale.US, "%02d", ep.number)
                 : String.valueOf(ep.number);
-        holder.tvRowNumber.setText(numText);
-        holder.tvRowNumber.setTextColor(isCurrent ? accent
-                : (ep.isWatched ? ContextCompat.getColor(context, R.color.text_frost_subtle)
-                : ContextCompat.getColor(context, R.color.text_frost_bright)));
-        int badgeFill = isCurrent
-                ? androidx.core.graphics.ColorUtils.blendARGB(surface, accent, 0.22f)
-                : id.shisen.app.util.AnimeThemeManager.withAlpha(voidColor, 0x8C);
-        int badgeStroke = isCurrent ? accent : id.shisen.app.util.AnimeThemeManager.withAlpha(border, 0xCC);
-        id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
-                holder.tvRowNumber,
-                id.shisen.app.util.AnimeThemeManager.createPillDrawable(
-                        context, badgeFill, badgeStroke, 1f,
-                        id.shisen.app.util.AnimeThemeManager.getThemeCornerRadiusDp(context, 8f)));
+        boolean hasThumb = ep.thumbnailUrl != null && !ep.thumbnailUrl.trim().isEmpty();
+        if (hasThumb && holder.layoutThumbBox != null && holder.ivThumb != null) {
+            holder.layoutThumbBox.setVisibility(View.VISIBLE);
+            holder.tvRowNumber.setVisibility(View.GONE);
+            if (holder.tvThumbNum != null) {
+                holder.tvThumbNum.setText(numText);
+            }
+            id.shisen.app.util.ImageLoader.loadEpisodeThumb(ep.thumbnailUrl, holder.ivThumb);
+        } else {
+            if (holder.layoutThumbBox != null) holder.layoutThumbBox.setVisibility(View.GONE);
+            if (holder.ivThumb != null) id.shisen.app.util.ImageLoader.loadEpisodeThumb(null, holder.ivThumb);
+            holder.tvRowNumber.setVisibility(View.VISIBLE);
+            holder.tvRowNumber.setText(numText);
+            holder.tvRowNumber.setTextColor(isCurrent ? accent
+                    : (ep.isWatched ? ContextCompat.getColor(context, R.color.text_frost_subtle)
+                    : ContextCompat.getColor(context, R.color.text_frost_bright)));
+            int badgeFill = isCurrent
+                    ? androidx.core.graphics.ColorUtils.blendARGB(surface, accent, 0.22f)
+                    : id.shisen.app.util.AnimeThemeManager.withAlpha(voidColor, 0x8C);
+            int badgeStroke = isCurrent ? accent : id.shisen.app.util.AnimeThemeManager.withAlpha(border, 0xCC);
+            id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
+                    holder.tvRowNumber,
+                    id.shisen.app.util.AnimeThemeManager.createPillDrawable(
+                            context, badgeFill, badgeStroke, 1f,
+                            id.shisen.app.util.AnimeThemeManager.getThemeCornerRadiusDp(context, 8f)));
+        }
 
         String rawTitle = ep.title != null ? ep.title.trim() : "";
         boolean hasDescriptiveTitle = !rawTitle.isEmpty()
@@ -470,6 +513,9 @@ public class EpisodeAdapter extends RecyclerView.Adapter<EpisodeAdapter.EpisodeV
     static class EpisodeViewHolder extends RecyclerView.ViewHolder {
         final MaterialCardView card;
         final LinearLayout layoutBody;
+        final View layoutThumbBox;
+        final ImageView ivThumb;
+        final TextView tvThumbNum;
         final TextView tvStatusBadge;
         final TextView tvTitle;
         final TextView tvRowNumber;
@@ -481,6 +527,9 @@ public class EpisodeAdapter extends RecyclerView.Adapter<EpisodeAdapter.EpisodeV
             super(itemView);
             card = itemView.findViewById(R.id.card_episode);
             layoutBody = itemView.findViewById(R.id.layout_ep_body);
+            layoutThumbBox = itemView.findViewById(R.id.layout_ep_thumb_box);
+            ivThumb = itemView.findViewById(R.id.iv_ep_thumbnail);
+            tvThumbNum = itemView.findViewById(R.id.tv_ep_thumb_num);
             tvStatusBadge = itemView.findViewById(R.id.tv_ep_status_badge);
             tvTitle = itemView.findViewById(R.id.tv_ep_title);
             tvRowNumber = itemView.findViewById(R.id.tv_ep_row_number);

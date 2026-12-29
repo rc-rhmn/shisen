@@ -16,6 +16,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import id.shisen.app.data.model.Anime;
 import okhttp3.MediaType;
@@ -1065,5 +1067,164 @@ public class AniListClient {
         if ("SUMMER".equalsIgnoreCase(season)) return "夏";
         if ("FALL".equalsIgnoreCase(season)) return "秋";
         return season;
+    }
+
+    public static final class EpisodeMeta {
+        public final int number;
+        public final String title;
+        public final String thumbnailUrl;
+
+        public EpisodeMeta(int number, String title, String thumbnailUrl) {
+            this.number = number;
+            this.title = title != null ? title : "";
+            this.thumbnailUrl = thumbnailUrl != null ? thumbnailUrl : "";
+        }
+    }
+
+    public interface EpisodeMetaCallback {
+        void onResult(Map<Integer, EpisodeMeta> metadata);
+    }
+
+    private static final ConcurrentHashMap<Integer, Map<Integer, EpisodeMeta>> EPISODE_META_CACHE = new ConcurrentHashMap<>();
+    private static final Pattern STREAMING_EP_NUM_PATTERN = Pattern.compile("(?:Episode|Ep\\.?|#)?\\s*(\\d+)", Pattern.CASE_INSENSITIVE);
+
+    /** Mengambil thumbnail & judul episode dari AniList streamingEpisodes dengan fallback otomatis ke AniZip. */
+    public static void fetchEpisodeMetadata(int anilistId, EpisodeMetaCallback callback) {
+        if (callback == null) return;
+        if (anilistId <= 0) {
+            callback.onResult(Collections.emptyMap());
+            return;
+        }
+        Map<Integer, EpisodeMeta> cached = EPISODE_META_CACHE.get(anilistId);
+        if (cached != null) {
+            callback.onResult(cached);
+            return;
+        }
+        String query = String.format(Locale.US,
+                "query { Media(id: %d, type: ANIME) { streamingEpisodes { title thumbnail } } }",
+                anilistId);
+        String jsonBody;
+        try {
+            jsonBody = new JSONObject().put("query", query).toString();
+        } catch (Exception e) {
+            fetchAniZipEpisodeMetadata(anilistId, callback);
+            return;
+        }
+        executePostCustom(jsonBody, new Callback<JSONObject>() {
+            @Override
+            public void onSuccess(JSONObject root) {
+                JSONArray arr = null;
+                if (root != null) {
+                    JSONObject data = root.optJSONObject("data");
+                    JSONObject media = data != null ? data.optJSONObject("Media") : null;
+                    if (media != null) {
+                        arr = media.optJSONArray("streamingEpisodes");
+                    }
+                }
+                Map<Integer, EpisodeMeta> parsed = parseStreamingEpisodesJson(arr);
+                if (!parsed.isEmpty()) {
+                    EPISODE_META_CACHE.put(anilistId, parsed);
+                    callback.onResult(parsed);
+                } else {
+                    fetchAniZipEpisodeMetadata(anilistId, callback);
+                }
+            }
+
+            @Override
+            public void onError(Throwable t) {
+                fetchAniZipEpisodeMetadata(anilistId, callback);
+            }
+        });
+    }
+
+    private static void fetchAniZipEpisodeMetadata(int anilistId, EpisodeMetaCallback callback) {
+        Request request = new Request.Builder()
+                .url("https://api.ani.zip/mappings?anilist_id=" + anilistId)
+                .header("User-Agent", HttpClientProvider.USER_AGENT)
+                .build();
+        HttpClientProvider.getClient().newCall(request).enqueue(new okhttp3.Callback() {
+            @Override
+            public void onFailure(okhttp3.Call call, IOException e) {
+                callback.onResult(Collections.emptyMap());
+            }
+
+            @Override
+            public void onResponse(okhttp3.Call call, Response response) throws IOException {
+                try (response) {
+                    if (!response.isSuccessful() || response.body() == null) {
+                        callback.onResult(Collections.emptyMap());
+                        return;
+                    }
+                    JSONObject root = new JSONObject(response.body().string());
+                    Map<Integer, EpisodeMeta> parsed = parseAniZipEpisodesJson(root);
+                    EPISODE_META_CACHE.put(anilistId, parsed);
+                    callback.onResult(parsed);
+                } catch (Exception e) {
+                    callback.onResult(Collections.emptyMap());
+                }
+            }
+        });
+    }
+
+    static Map<Integer, EpisodeMeta> parseStreamingEpisodesJson(JSONArray arr) {
+        if (arr == null || arr.length() == 0) return Collections.emptyMap();
+        Map<Integer, EpisodeMeta> map = new LinkedHashMap<>();
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject item = arr.optJSONObject(i);
+            if (item == null) continue;
+            String rawTitle = optSafeString(item, "title", "").trim();
+            String thumb = optSafeString(item, "thumbnail", "").trim();
+            if (thumb.isEmpty()) continue;
+            int epNum = -1;
+            String cleanTitle = "";
+            Matcher m = STREAMING_EP_NUM_PATTERN.matcher(rawTitle);
+            if (m.find()) {
+                try {
+                    epNum = Integer.parseInt(m.group(1));
+                } catch (NumberFormatException ignored) {}
+                String rest = rawTitle.substring(m.end()).trim();
+                if (rest.startsWith("-") || rest.startsWith(":") || rest.startsWith("·")) {
+                    rest = rest.substring(1).trim();
+                }
+                cleanTitle = rest;
+            }
+            if (epNum > 0 && !map.containsKey(epNum)) {
+                map.put(epNum, new EpisodeMeta(epNum, cleanTitle, thumb));
+            }
+        }
+        return map;
+    }
+
+    static Map<Integer, EpisodeMeta> parseAniZipEpisodesJson(JSONObject root) {
+        if (root == null) return Collections.emptyMap();
+        JSONObject episodesObj = root.optJSONObject("episodes");
+        if (episodesObj == null) return Collections.emptyMap();
+        Map<Integer, EpisodeMeta> map = new LinkedHashMap<>();
+        JSONArray names = episodesObj.names();
+        if (names == null) return Collections.emptyMap();
+        for (int i = 0; i < names.length(); i++) {
+            String key = names.optString(i, "").trim();
+            int epNum;
+            try {
+                epNum = Integer.parseInt(key);
+            } catch (NumberFormatException e) {
+                continue;
+            }
+            if (epNum <= 0) continue;
+            JSONObject epObj = episodesObj.optJSONObject(key);
+            if (epObj == null) continue;
+            String thumb = optSafeString(epObj, "image", "").trim();
+            if (thumb.isEmpty()) continue;
+            String title = "";
+            JSONObject titleObj = epObj.optJSONObject("title");
+            if (titleObj != null) {
+                title = optSafeString(titleObj, "en", "").trim();
+                if (title.isEmpty()) {
+                    title = optSafeString(titleObj, "x-jat", "").trim();
+                }
+            }
+            map.put(epNum, new EpisodeMeta(epNum, title, thumb));
+        }
+        return map;
     }
 }

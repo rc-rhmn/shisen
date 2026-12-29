@@ -42,21 +42,17 @@ public final class ThemeDialogStyler {
 
         RadioGroup rgThemes = view.findViewById(R.id.rg_anime_themes);
         RadioButton rbNeonBlue = view.findViewById(R.id.rb_theme_neon_blue);
-        RadioButton rbAincrad = view.findViewById(R.id.rb_theme_aincrad);
         RadioButton rbClassic = view.findViewById(R.id.rb_theme_classic);
         RadioButton rbTensura = view.findViewById(R.id.rb_theme_tensura);
         RadioButton rbLiquidGlass = view.findViewById(R.id.rb_theme_liquid_glass);
         RadioButton rbAero = view.findViewById(R.id.rb_theme_aero);
-        RadioButton rbCatppuccin = view.findViewById(R.id.rb_theme_catppuccin);
         RadioButton rbYorha = view.findViewById(R.id.rb_theme_yorha);
-        RadioButton rbMangaInk = view.findViewById(R.id.rb_theme_manga_ink);
+        RadioButton rbMagi = view.findViewById(R.id.rb_theme_magi);
         RadioButton rbSakura = view.findViewById(R.id.rb_theme_sakura);
         View btnClose = view.findViewById(R.id.btn_close_theme_dialog);
 
         String current = ThemePaletteRegistry.getTheme(activity);
-        if (ThemePaletteRegistry.THEME_AINCRAD.equals(current) && rbAincrad != null) {
-            rbAincrad.setChecked(true);
-        } else if (ThemePaletteRegistry.THEME_CLASSIC.equals(current) && rbClassic != null) {
+        if (ThemePaletteRegistry.THEME_CLASSIC.equals(current) && rbClassic != null) {
             rbClassic.setChecked(true);
         } else if (ThemePaletteRegistry.THEME_TENSURA.equals(current) && rbTensura != null) {
             rbTensura.setChecked(true);
@@ -64,12 +60,10 @@ public final class ThemeDialogStyler {
             rbLiquidGlass.setChecked(true);
         } else if (ThemePaletteRegistry.THEME_AERO.equals(current) && rbAero != null) {
             rbAero.setChecked(true);
-        } else if (ThemePaletteRegistry.THEME_CATPPUCCIN.equals(current) && rbCatppuccin != null) {
-            rbCatppuccin.setChecked(true);
         } else if (ThemePaletteRegistry.THEME_YORHA.equals(current) && rbYorha != null) {
             rbYorha.setChecked(true);
-        } else if (ThemePaletteRegistry.THEME_MANGA_INK.equals(current) && rbMangaInk != null) {
-            rbMangaInk.setChecked(true);
+        } else if (ThemePaletteRegistry.THEME_MAGI.equals(current) && rbMagi != null) {
+            rbMagi.setChecked(true);
         } else if (ThemePaletteRegistry.THEME_SAKURA.equals(current) && rbSakura != null) {
             rbSakura.setChecked(true);
         } else if (rbNeonBlue != null) {
@@ -78,9 +72,7 @@ public final class ThemeDialogStyler {
 
         rgThemes.setOnCheckedChangeListener((group, checkedId) -> {
             String selected = ThemePaletteRegistry.THEME_NEON_BLUE;
-            if (checkedId == R.id.rb_theme_aincrad) {
-                selected = ThemePaletteRegistry.THEME_AINCRAD;
-            } else if (checkedId == R.id.rb_theme_classic) {
+            if (checkedId == R.id.rb_theme_classic) {
                 selected = ThemePaletteRegistry.THEME_CLASSIC;
             } else if (checkedId == R.id.rb_theme_tensura) {
                 selected = ThemePaletteRegistry.THEME_TENSURA;
@@ -88,12 +80,10 @@ public final class ThemeDialogStyler {
                 selected = ThemePaletteRegistry.THEME_LIQUID_GLASS;
             } else if (checkedId == R.id.rb_theme_aero) {
                 selected = ThemePaletteRegistry.THEME_AERO;
-            } else if (checkedId == R.id.rb_theme_catppuccin) {
-                selected = ThemePaletteRegistry.THEME_CATPPUCCIN;
             } else if (checkedId == R.id.rb_theme_yorha) {
                 selected = ThemePaletteRegistry.THEME_YORHA;
-            } else if (checkedId == R.id.rb_theme_manga_ink) {
-                selected = ThemePaletteRegistry.THEME_MANGA_INK;
+            } else if (checkedId == R.id.rb_theme_magi) {
+                selected = ThemePaletteRegistry.THEME_MAGI;
             } else if (checkedId == R.id.rb_theme_sakura) {
                 selected = ThemePaletteRegistry.THEME_SAKURA;
             }
@@ -153,22 +143,22 @@ public final class ThemeDialogStyler {
 
     private static boolean isAnyThemeAccent(int c) {
         return c == 0xFF38BDF8 || c == 0xFFF59E0B || c == 0xFFFB7185 || c == 0xFF00F0FF || c == 0xFF10B981
-                || c == 0xFF4DC3FF || c == 0xFF67E8F9 || c == 0xFF22D3EE || c == 0xFFCBA6F7
-                || c == 0xFFE2D5B5 || c == 0xFFFF4757 || c == 0xFFFF8FAB;
+                || c == 0xFF4DC3FF || c == 0xFF67E8F9 || c == 0xFF22D3EE || c == 0xFFA3E635
+                || c == 0xFFE2D5B5 || c == 0xFFFF8FAB;
     }
 
     private static boolean isAnyThemeSurface(int c) {
         return c == 0xFF10162A || c == 0xFF191C22 || c == 0xFF1C1226 || c == 0xFF0E1424 || c == 0xFF0E211E
-                || c == 0xC40A1B38 || c == 0x6B121E33 || c == 0xFF252538 || c == 0xFF24221A
-                || c == 0xFF1A1A20 || c == 0x8F0F4970 || c == 0x990F4B73 || c == 0xFF261322
-                || c == 0xFF181825 || c == 0xFF1C1B17 || c == 0xFF141419 || c == 0x780D3856;
+                || c == 0xC40A1B38 || c == 0x6B121E33 || c == 0xFF140E22 || c == 0xFF24221A
+                || c == 0x8F0F4970 || c == 0x990F4B73 || c == 0xFF261322
+                || c == 0xFF1C1B17 || c == 0x780D3856;
     }
 
     private static boolean isAnyThemeBorder(int c) {
         return c == 0xFF233252 || c == 0xFF2E3440 || c == 0xFF381D47 || c == 0xFF1E2C4A || c == 0xFF1B3D37 || c == 0xFF243859
-                || c == 0x6638BDF8 || c == 0x59FFFFFF || c == 0xFF585B70 || c == 0xFF5E5847
-                || c == 0xA6E4E4E7 || c == 0x99E0F7FF || c == 0xAAE0F7FF || c == 0x73FFB3C6
-                || c == 0xFF45475A || c == 0xFF4E4A3E || c == 0x8CE4E4E7 || c == 0x8CE0F7FF;
+                || c == 0x6638BDF8 || c == 0x59FFFFFF || c == 0xFF3B265E || c == 0x66A3E635 || c == 0xFF5E5847
+                || c == 0x99E0F7FF || c == 0xAAE0F7FF || c == 0x73FFB3C6
+                || c == 0xFF4E4A3E || c == 0x8CE0F7FF;
     }
 
     private static boolean isAnyThemeElevated(int c) {
@@ -179,9 +169,9 @@ public final class ThemeDialogStyler {
                 || c == ThemePaletteRegistry.blendArgb(0xFF0E211E, 0xFF1B3D37, 0.45f)
                 || c == ThemePaletteRegistry.blendArgb(0xC40A1B38, 0x6638BDF8, 0.45f)
                 || c == ThemePaletteRegistry.blendArgb(0x6B121E33, 0x59FFFFFF, 0.45f)
-                || c == ThemePaletteRegistry.blendArgb(0xFF252538, 0xFF585B70, 0.45f)
+                || c == ThemePaletteRegistry.blendArgb(0xFF140E22, 0xFF3B265E, 0.45f)
+                || c == ThemePaletteRegistry.blendArgb(0xFF140E22, 0x66A3E635, 0.45f)
                 || c == ThemePaletteRegistry.blendArgb(0xFF24221A, 0xFF5E5847, 0.45f)
-                || c == ThemePaletteRegistry.blendArgb(0xFF1A1A20, 0xA6E4E4E7, 0.45f)
                 || c == ThemePaletteRegistry.blendArgb(0x8F0F4970, 0x99E0F7FF, 0.45f)
                 || c == ThemePaletteRegistry.blendArgb(0xFF261322, 0x73FFB3C6, 0.45f);
     }
@@ -191,11 +181,10 @@ public final class ThemeDialogStyler {
         int id = view.getId();
         // Jangan ubah swatch pratinjau warna kartu tema di dialog pengaturan
         if (id == R.id.swatch_theme_neon_blue
-                || id == R.id.swatch_theme_aincrad || id == R.id.swatch_theme_classic
+                || id == R.id.swatch_theme_classic
                 || id == R.id.swatch_theme_tensura || id == R.id.swatch_theme_liquid_glass
-                || id == R.id.swatch_theme_aero || id == R.id.swatch_theme_catppuccin
-                || id == R.id.swatch_theme_yorha || id == R.id.swatch_theme_manga_ink
-                || id == R.id.swatch_theme_sakura) {
+                || id == R.id.swatch_theme_aero || id == R.id.swatch_theme_yorha
+                || id == R.id.swatch_theme_magi || id == R.id.swatch_theme_sakura) {
             return;
         }
 
@@ -203,11 +192,11 @@ public final class ThemeDialogStyler {
         String layoutMode = AppSettings.getUiLayoutMode(context);
         float d = ThemePaletteRegistry.density(context);
 
-        if (id == R.id.rb_theme_neon_blue || id == R.id.rb_theme_aincrad
+        if (id == R.id.rb_theme_neon_blue
                 || id == R.id.rb_theme_classic || id == R.id.rb_theme_tensura
                 || id == R.id.rb_theme_liquid_glass || id == R.id.rb_theme_aero
-                || id == R.id.rb_theme_catppuccin || id == R.id.rb_theme_yorha
-                || id == R.id.rb_theme_manga_ink || id == R.id.rb_theme_sakura) {
+                || id == R.id.rb_theme_yorha || id == R.id.rb_theme_magi
+                || id == R.id.rb_theme_sakura) {
             boolean checked = (view instanceof CompoundButton) && ((CompoundButton) view).isChecked();
             applyBackgroundPreservingPadding(view, ThemeDrawableFactory.createModalItemSurfaceDrawable(context, checked, layoutMode));
             return;
@@ -294,11 +283,11 @@ public final class ThemeDialogStyler {
             pb.setProgressTintList(ColorStateList.valueOf(accent));
             pb.setProgressBackgroundTintList(ColorStateList.valueOf(border));
         } else if (view instanceof ViewGroup && (view.getBackground() instanceof GradientDrawable || view.getBackground() instanceof StateListDrawable)) {
-            if (id != R.id.card_theme_neon_blue && id != R.id.card_theme_aincrad
+            if (id != R.id.card_theme_neon_blue
                     && id != R.id.card_theme_classic && id != R.id.card_theme_tensura
                     && id != R.id.card_theme_liquid_glass && id != R.id.card_theme_aero
-                    && id != R.id.card_theme_catppuccin && id != R.id.card_theme_yorha
-                    && id != R.id.card_theme_manga_ink && id != R.id.card_theme_sakura) {
+                    && id != R.id.card_theme_yorha && id != R.id.card_theme_magi
+                    && id != R.id.card_theme_sakura) {
                 applyBackgroundPreservingPadding(view, ThemeDrawableFactory.createModalItemSurfaceDrawable(context, view.isSelected(), layoutMode));
             }
         } else if (view.getBackground() instanceof android.graphics.drawable.ColorDrawable) {

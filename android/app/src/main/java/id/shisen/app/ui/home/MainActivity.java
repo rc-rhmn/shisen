@@ -472,9 +472,8 @@ public class MainActivity extends AppCompatActivity {
         boolean isLiquidGlass = !isTv && isLiquidGlassTheme;
         boolean isClassic = !isTv && AnimeThemeManager.isClassicTheme(this);
         boolean isAero = !isTv && AnimeThemeManager.isAeroTheme(this);
-        boolean isModernSkin = !isTv && (AnimeThemeManager.isCatppuccinTheme(this)
-                || AnimeThemeManager.isYorhaTheme(this) || AnimeThemeManager.isMangaInkTheme(this)
-                || AnimeThemeManager.isSakuraTheme(this));
+        boolean isModernSkin = !isTv && (AnimeThemeManager.isYorhaTheme(this)
+                || AnimeThemeManager.isMagiTheme(this) || AnimeThemeManager.isSakuraTheme(this));
 
         if (layoutMainRoot != null) {
             layoutMainRoot.setBackground(AnimeThemeManager.createRootCanvasDrawable(this));
@@ -1188,9 +1187,12 @@ public class MainActivity extends AppCompatActivity {
         if (rvGrid == null || id.shisen.app.ui.player.PlayerKeys.isTv()) return;
         if (id.shisen.app.util.MotionHelper.isReducedMotion(this)) {
             rvGrid.setLayoutAnimation(null);
-        } else if (rvGrid.getLayoutAnimation() == null) {
+        } else {
+            int animRes = AnimeThemeManager.isMagiTheme(this)
+                    ? R.anim.layout_anim_magi_stagger
+                    : R.anim.layout_anim_grid_stagger;
             rvGrid.setLayoutAnimation(android.view.animation.AnimationUtils.loadLayoutAnimation(
-                    this, R.anim.layout_anim_grid_stagger));
+                    this, animRes));
         }
     }
 
