@@ -1,6 +1,7 @@
 package id.shisen.app.data.service;
 
 import android.util.Base64;
+import android.util.Log;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -30,6 +31,7 @@ import okhttp3.RequestBody;
 import okhttp3.Response;
 
 public class AniChanClient {
+    private static final String TAG = "AniChanClient";
     public static final String ANICHAN_BASE = "https://anichan.to";
 
     // Active AniChan encryption keys (verified live 2026-11-29)
@@ -37,7 +39,7 @@ public class AniChanClient {
     private static String activeO = "dkWA0qORFIXf7TVJbKyaUxMz3ge7v5Wgs180s/y7EqQ=";
     private static String activeB = "NpQaEnrwsH10xmWCRnJwicm1KZUXASk4vQMAjUpuWNY=";
 
-    private static String cachedTokenN = "";
+    private static volatile String cachedTokenN = "";
     private static final Map<String, String> cachedCookies = new HashMap<>();
     private static long tokenExpiresEpoch = 0;
 
@@ -46,22 +48,8 @@ public class AniChanClient {
         void onError(Throwable t);
     }
 
-    /** Dapatkan episodes dengan fallback mapping slug→anilistId.
-     *  Cek mapping lokal dulu, jika belum ada panggil AniList untuk resolve. */
-    public static void getEpisodesWithFallback(android.content.Context context, String slug, int anilistIdHint, Callback<List<Episode>> callback) {
-        int anilistId = anilistIdHint;
-        if (anilistId <= 0 && slug != null && !slug.isEmpty()) {
-            anilistId = MenatapDatabase.getInstance(context).getAniListId(slug);
-        }
-        if (anilistId > 0) {
-            getEpisodes(anilistId, callback);
-        } else {
-            callback.onError(new IOException("AniList ID tidak ditemukan di cache untuk slug: " + slug));
-        }
-    }
-
     public static void getEpisodes(int anilistId, Callback<List<Episode>> callback) {
-        new Thread(() -> {
+        HttpClientProvider.execute(() -> {
             try {
                 if (anilistId <= 0) {
                     callback.onError(new IOException("AniList ID kosong untuk AniChan episodes"));
@@ -99,11 +87,11 @@ public class AniChanClient {
             } catch (Exception e) {
                 callback.onError(e);
             }
-        }).start();
+        });
     }
 
     public static void resolveStream(int anilistId, int epNumber, Callback<StreamSource> callback) {
-        new Thread(() -> {
+        HttpClientProvider.execute(() -> {
             try {
                 if (anilistId <= 0) {
                     callback.onError(new IOException("AniList ID tidak valid untuk AniChan"));
@@ -146,6 +134,13 @@ public class AniChanClient {
                                 String jsonStr = resp.body().string();
                                 JSONObject raw = new JSONObject(jsonStr);
                                 JSONObject data = decryptPayload(raw, cachedTokenN);
+                                if (data == null) {
+                                    if (attempt == 0) {
+                                        refreshSession();
+                                        continue;
+                                    }
+                                    break;
+                                }
                                 JSONArray srvArr = data.optJSONArray("servers");
                                 if (srvArr != null && srvArr.length() > 0) {
                                     for (int i = 0; i < srvArr.length(); i++) {
@@ -155,7 +150,8 @@ public class AniChanClient {
                                 }
                             }
                             break;
-                        } catch (Exception ignored) {
+                        } catch (Exception e) {
+                            Log.w(TAG, "Gagal memproses server AniChan tier=" + tier, e);
                             break;
                         }
                     }
@@ -193,14 +189,26 @@ public class AniChanClient {
                                 if (rawRef != null && !rawRef.isEmpty()) {
                                     referer = rawRef;
                                 }
-                            } catch (Exception ignored) {}
+                            } catch (Exception e) {
+                                Log.d(TAG, "Gagal mengurai parameter URL stream AniChan", e);
+                            }
                         }
 
                         String serverName = srv.optString("name", "AniChan HLS");
                         StreamSource source = new StreamSource(directUrl, "HD", "AniChan (" + serverName + ")", true);
                         source.provider = "AniChan";
+                        String origin = "https://megaplay.buzz";
+                        try {
+                            android.net.Uri refUri = android.net.Uri.parse(referer);
+                            if (refUri.getScheme() != null && refUri.getHost() != null) {
+                                origin = refUri.getScheme() + "://" + refUri.getHost()
+                                        + (refUri.getPort() != -1 ? ":" + refUri.getPort() : "");
+                            }
+                        } catch (Exception e) {
+                            Log.d(TAG, "Gagal mengurai origin referer AniChan", e);
+                        }
                         source.headers.put("Referer", referer);
-                        source.headers.put("Origin", "https://megaplay.buzz");
+                        source.headers.put("Origin", origin);
 
                         JSONArray subs = srv.optJSONArray("subtitles");
                         if (subs != null) {
@@ -225,7 +233,7 @@ public class AniChanClient {
             } catch (Exception e) {
                 callback.onError(e);
             }
-        }).start();
+        });
     }
 
     private static int getServerScore(String name) {
@@ -307,7 +315,7 @@ public class AniChanClient {
             byte[] plainBytes = cipher.doFinal(cipherText);
             return new JSONObject(new String(plainBytes, StandardCharsets.UTF_8));
         } catch (Exception e) {
-            return raw;
+            return null;
         }
     }
 }

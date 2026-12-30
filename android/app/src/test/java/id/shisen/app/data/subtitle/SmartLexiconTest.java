@@ -306,4 +306,15 @@ public class SmartLexiconTest {
         assertEquals("Nggak mungkin!",
                 SmartLexicon.sanitizeFansubId("No way!", false));
     }
+
+    @Test
+    public void testPrepareCuesPreservesBracketTagsAcronymsAndNewlineCase() {
+        java.util.List<SubtitleCue> prepared = SmartLexicon.prepareCuesForTranslation(java.util.Arrays.asList(
+                new SubtitleCue(0, 1000, "<b><System></b> <HP: 100/100>"),
+                new SubtitleCue(1000, 2000, "I'M OK WITH MY MP AND HP\nAND THE FBI NPC IS HERE!")
+        ));
+        assertEquals(2, prepared.size());
+        assertEquals("<System> <HP: 100/100>", prepared.get(0).text);
+        assertEquals("I'm OK with my MP and HP\nand the FBI NPC is here!", prepared.get(1).text);
+    }
 }

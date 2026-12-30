@@ -74,6 +74,16 @@ public class HttpClientProvider {
         }
     }
 
+    /** Bersihkan isi disk cache OkHttp dengan aman tanpa menghapus direktori di belakang DiskLruCache. */
+    public static void evictDiskCache() {
+        okhttp3.Cache c = diskCache;
+        if (c != null) {
+            try {
+                c.evictAll();
+            } catch (IOException ignored) {}
+        }
+    }
+
     /** Hook unit test: buang client & cache agar dibangun ulang dari nol. */
     static void resetForTesting() {
         synchronized (HttpClientProvider.class) {

@@ -29,15 +29,50 @@
             android:paddingHorizontal="12dp"
             android:paddingVertical="10dp">
 
+            <FrameLayout
+                android:id="@+id/layout_ep_thumb_box"
+                android:layout_width="92dp"
+                android:layout_height="52dp"
+                android:visibility="gone"
+                android:background="#1A2233">
+
+                <ImageView
+                    android:id="@+id/iv_ep_thumbnail"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:contentDescription="@null" />
+
+                <TextView
+                    android:id="@+id/tv_ep_thumb_num"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|start"
+                    android:layout_margin="3dp"
+                    android:paddingHorizontal="5dp"
+                    android:paddingVertical="1dp"
+                    android:background="#B3000000"
+                    android:text="01"
+                    android:textColor="#FFFFFF"
+                    android:textSize="10.5sp"
+                    android:fontFamily="sans-serif-bold"
+                    android:includeFontPadding="false" />
+            </FrameLayout>
+
             <TextView
                 android:id="@+id/tv_ep_row_number"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="44dp"
+                android:minHeight="44dp"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="4dp"
                 android:gravity="center"
                 android:text="01"
                 android:textColor="@color/text_frost_bright"
                 android:textSize="14.5sp"
                 android:fontFamily="sans-serif-bold"
+                android:maxLines="1"
                 android:includeFontPadding="false" />
 
             <LinearLayout
@@ -82,13 +117,16 @@
                     android:id="@+id/tv_ep_row_pill"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:maxWidth="112dp"
                     android:layout_marginEnd="6dp"
-                    android:paddingHorizontal="7dp"
-                    android:paddingVertical="2.5dp"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="3dp"
                     android:textSize="9.5sp"
                     android:fontFamily="sans-serif-bold"
                     android:letterSpacing="0.04"
                     android:textAllCaps="true"
+                    android:maxLines="1"
+                    android:ellipsize="end"
                     android:visibility="gone" />
 
                 <ImageView

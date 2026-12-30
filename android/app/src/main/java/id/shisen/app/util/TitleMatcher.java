@@ -179,7 +179,6 @@ public class TitleMatcher {
             }
         }
 
-        if (t.contains("final season")) return 4;
         if (t.contains("\u221aa")) return 2;
 
         // Ordinal di akhir judul: "... 2nd", "... 3rd"
@@ -217,34 +216,31 @@ public class TitleMatcher {
     }
 
     public static boolean isSeasonAndPartCompatible(String target, String candidate) {
-        int sA = extractSeasonNumber(target);
-        int sB = extractSeasonNumber(candidate);
-        if ((sA > 1 || sB > 1) && sA != sB) return false;
-
         int primA = extractPrimarySeason(target);
         int primB = extractPrimarySeason(candidate);
+        if ((primA > 1 || primB > 1) && primA != primB) return false;
+
         int partA = extractPartNumber(target);
         int partB = extractPartNumber(candidate);
-        // Jika keduanya di Season N yang sama (prim > 1), tetapi salah satu Part > 1 (mis. Season 2 Part 2 vs Season 2), tolak
-        if (primA > 1 && primB > 1 && primA == primB && partA != partB) {
-            return false;
-        }
+        if ((partA > 1 || partB > 1) && partA != partB) return false;
         return true;
     }
 
     public static boolean isAnimeSeasonCompatible(Anime anime, Anime candidate) {
         if (anime == null || candidate == null) return false;
-        int sA = extractAnimeSeason(anime);
-        int sB = extractAnimeSeason(candidate);
-        if ((sA > 1 || sB > 1) && sA != sB) return false;
-
         int primA = Math.max(extractPrimarySeason(anime.title), extractPrimarySeason(anime.romajiTitle));
         int primB = Math.max(extractPrimarySeason(candidate.title), extractPrimarySeason(candidate.romajiTitle));
+        if (anime.relationLabel != null && anime.relationLabel.toLowerCase(Locale.US).startsWith("season ")) {
+            primA = Math.max(primA, extractPrimarySeason(anime.relationLabel));
+        }
+        if (candidate.relationLabel != null && candidate.relationLabel.toLowerCase(Locale.US).startsWith("season ")) {
+            primB = Math.max(primB, extractPrimarySeason(candidate.relationLabel));
+        }
+        if ((primA > 1 || primB > 1) && primA != primB) return false;
+
         int partA = Math.max(extractPartNumber(anime.title), extractPartNumber(anime.romajiTitle));
         int partB = Math.max(extractPartNumber(candidate.title), extractPartNumber(candidate.romajiTitle));
-        if (primA > 1 && primB > 1 && primA == primB && partA != partB) {
-            return false;
-        }
+        if ((partA > 1 || partB > 1) && partA != partB) return false;
         return true;
     }
 
@@ -529,18 +525,12 @@ public class TitleMatcher {
                 if (score == 100) break;
             }
         }
-        if (bestSlug == null && candidates.size() == 1) {
-            Anime c = candidates.get(0);
-            if (c != null && c.slug != null && !c.slug.isEmpty() && isAnimeSeasonCompatible(anime, c)) {
-                bestSlug = c.slug;
-            }
-        }
         return bestSlug;
     }
 
     public static String cleanSearchQuery(String title) {
         if (title == null) return "";
-        String q = title.replaceAll("(?i)(season\\s*\\d+|\\d+(?:nd|rd|th|st)\\s*season|part\\s*\\d+|cour\\s*\\d+|\\d+(?:nd|rd|th|st)\\s*cour)", " ");
+        String q = title.replaceAll("(?i)(season\\s*\\d+|\\d+(?:nd|rd|th|st)\\s*season|part\\s*\\d+|cour\\s*\\d+|\\d+(?:nd|rd|th|st)\\s*cour|\\b1st\\s*$)", " ");
         q = q.replace("'", "").replace("\u2019", "").replaceAll("[^a-zA-Z0-9\\s]", " ").replaceAll("\\s+", " ").trim();
         return q.isEmpty() ? title.trim() : q;
     }

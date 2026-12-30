@@ -48,14 +48,14 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:layout_marginVertical="14dp"
+        android:layout_marginVertical="12dp"
         android:background="@color/frost_border" />
 
     <!-- Radio Options -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:maxHeight="360dp"
+        android:layout_weight="1"
         android:scrollbars="none"
         android:overScrollMode="never">
 
@@ -75,21 +75,6 @@
                 android:padding="12dp"
                 android:buttonTint="@color/anime_cyan_neon"
                 android:text="Biru Neon (Default SAO)\nSAO Night-Clean · Electric Cyan Neon"
-                android:textColor="@color/text_frost_bright"
-                android:textSize="12.5sp"
-                android:fontFamily="sans-serif-medium"
-                android:lineSpacingExtra="2dp" />
-
-            <!-- 2. Aincrad System (SAO S1) -->
-            <RadioButton
-                android:id="@+id/rb_theme_aincrad"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                android:background="@drawable/bg_folded_menu_pill"
-                android:padding="12dp"
-                android:buttonTint="#F59E0B"
-                android:text="Aincrad System (SAO S1)\nDark Steel Matte · Golden Amber"
                 android:textColor="@color/text_frost_bright"
                 android:textSize="12.5sp"
                 android:fontFamily="sans-serif-medium"
@@ -155,21 +140,6 @@
                 android:fontFamily="sans-serif-medium"
                 android:lineSpacingExtra="2dp" />
 
-            <!-- 7. Catppuccin Mocha (TUI) -->
-            <RadioButton
-                android:id="@+id/rb_theme_catppuccin"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                android:background="@drawable/bg_folded_menu_pill"
-                android:padding="12dp"
-                android:buttonTint="#CBA6F7"
-                android:text="Catppuccin Mocha (Retro TUI)\nGaris Tegas 0dp · Mauve Sapphire · Scanline CRT"
-                android:textColor="@color/text_frost_bright"
-                android:textSize="12.5sp"
-                android:fontFamily="sans-serif-medium"
-                android:lineSpacingExtra="2dp" />
-
             <!-- 8. YoRHa Tactical HUD -->
             <RadioButton
                 android:id="@+id/rb_theme_yorha"
@@ -185,16 +155,16 @@
                 android:fontFamily="sans-serif-medium"
                 android:lineSpacingExtra="2dp" />
 
-            <!-- 9. Sumi Manga Ink -->
+            <!-- Eva-01 Magi HUD -->
             <RadioButton
-                android:id="@+id/rb_theme_manga_ink"
+                android:id="@+id/rb_theme_magi"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="10dp"
                 android:background="@drawable/bg_folded_menu_pill"
                 android:padding="12dp"
-                android:buttonTint="#FF4757"
-                android:text="Sumi Manga Ink (Crimson)\nTinta Hitam · Screentone Halftone · Garis Panel Tajam"
+                android:buttonTint="#A3E635"
+                android:text="Eva-01 Magi HUD\nObsidian Bio-Armor · Bio-Lime #A3E635 · Terminal NERV"
                 android:textColor="@color/text_frost_bright"
                 android:textSize="12.5sp"
                 android:fontFamily="sans-serif-medium"
@@ -228,15 +198,25 @@
         <Button
             android:id="@+id/btn_close_theme_dialog"
             android:layout_width="wrap_content"
-            android:layout_height="38dp"
+            android:layout_height="wrap_content"
+            android:minWidth="88dp"
+            android:minHeight="44dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="10dp"
+            android:maxLines="1"
+            android:ellipsize="end"
             android:backgroundTint="@color/frost_surface"
             android:text="@string/dialog_done"
+            android:textAllCaps="false"
             android:textColor="@color/accent_glacial"
-            android:textSize="12sp"
+            android:textSize="13sp"
             android:fontFamily="sans-serif-bold"
+            android:focusable="true"
             app:strokeColor="@color/frost_border"
             app:strokeWidth="1dp"
-            app:cornerRadius="8dp" />
+            app:cornerRadius="10dp" />
     </LinearLayout>
 
 </LinearLayout>

@@ -3,10 +3,8 @@ package id.shisen.app.ui.adapter;
 import android.content.Context;
 import android.graphics.Color;
 import android.view.LayoutInflater;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.OvershootInterpolator;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -24,6 +22,7 @@ import java.util.List;
 import id.shisen.app.R;
 import id.shisen.app.data.model.Episode;
 import id.shisen.app.util.HapticHelper;
+import id.shisen.app.util.MotionHelper;
 
 public class EpisodeAdapter extends RecyclerView.Adapter<EpisodeAdapter.EpisodeViewHolder> {
 
@@ -129,6 +128,36 @@ public class EpisodeAdapter extends RecyclerView.Adapter<EpisodeAdapter.EpisodeV
         notifyDataSetChanged();
     }
 
+    /** Memperbarui thumbnail dan judul episode dari metadata eksternal tanpa mereset posisi scroll. */
+    public void applyEpisodeMetadata(java.util.Map<Integer, id.shisen.app.data.service.AniListClient.EpisodeMeta> metaMap) {
+        if (applyMetadataToList(items, metaMap)) {
+            notifyDataSetChanged();
+        }
+    }
+
+    /** Menyalin metadata (thumbnail & judul non-generik) ke daftar episode; mengembalikan true jika ada perubahan. */
+    public static boolean applyMetadataToList(
+            List<Episode> list,
+            java.util.Map<Integer, id.shisen.app.data.service.AniListClient.EpisodeMeta> metaMap) {
+        if (metaMap == null || metaMap.isEmpty() || list == null || list.isEmpty()) return false;
+        boolean changed = false;
+        for (Episode ep : list) {
+            id.shisen.app.data.service.AniListClient.EpisodeMeta meta = metaMap.get(ep.number);
+            if (meta == null) continue;
+            if (!meta.thumbnailUrl.isEmpty() && !meta.thumbnailUrl.equals(ep.thumbnailUrl)) {
+                ep.thumbnailUrl = meta.thumbnailUrl;
+                changed = true;
+            }
+            boolean genericTitle = ep.title == null || ep.title.trim().isEmpty()
+                    || ep.title.trim().equalsIgnoreCase("Episode " + ep.number);
+            if (genericTitle && !meta.title.isEmpty()) {
+                ep.title = meta.title;
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
     public void setCurrentPlayingNumber(int number) {
         int oldPos = findPositionByNumber(this.currentPlayingNumber);
         this.currentPlayingNumber = number;
@@ -182,17 +211,13 @@ public class EpisodeAdapter extends RecyclerView.Adapter<EpisodeAdapter.EpisodeV
 
         if (isMobile) {
             float d = context.getResources().getDisplayMetrics().density;
+            boolean isLiquidGlass = id.shisen.app.util.AnimeThemeManager.isLiquidGlassTheme(context);
             holder.card.setCardBackgroundColor(Color.TRANSPARENT);
             holder.card.setStrokeWidth(0);
-            holder.card.setCardElevation(isListRow ? 1.5f * d : 2f * d);
-            holder.card.setRadius(id.shisen.app.util.AnimeThemeManager.isLiquidGlassTheme(context)
+            holder.card.setCardElevation(isLiquidGlass ? 0f : (isListRow ? 1.5f * d : 2f * d));
+            holder.card.setRadius(isLiquidGlass
                     ? 12f * d
-                    : (id.shisen.app.util.AnimeThemeManager.isAeroTheme(context) ? 16f * d
-                    : (id.shisen.app.util.AnimeThemeManager.isSakuraTheme(context) ? 15f * d
-                    : (id.shisen.app.util.AnimeThemeManager.isYorhaTheme(context) ? 4f * d
-                    : (id.shisen.app.util.AnimeThemeManager.isMangaInkTheme(context) ? 2f * d
-                    : ((id.shisen.app.util.AnimeThemeManager.isTensuraTheme(context)
-                        || id.shisen.app.util.AnimeThemeManager.isClassicTheme(context)) ? 10f * d : 0f))))));
+                    : id.shisen.app.util.AnimeThemeManager.getThemeCornerRadiusDp(context, 10f) * d);
             if (holder.layoutBody != null) {
                 holder.layoutBody.setDuplicateParentStateEnabled(true);
                 id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
@@ -254,8 +279,6 @@ public class EpisodeAdapter extends RecyclerView.Adapter<EpisodeAdapter.EpisodeV
                 holder.card.setCardBackgroundColor(activeSurface);
             }
         }
-
-        attachSpringTouchFeedback(holder.card);
 
         id.shisen.app.data.db.MenatapDatabase.DownloadRecord dl = downloadMap.get(ep.number);
         if (dl != null && !isCurrent && !isListRow) {
@@ -355,31 +378,6 @@ public class EpisodeAdapter extends RecyclerView.Adapter<EpisodeAdapter.EpisodeV
         return items.size();
     }
 
-    private void attachSpringTouchFeedback(View view) {
-        view.setOnTouchListener((v, event) -> {
-            switch (event.getAction()) {
-                case MotionEvent.ACTION_DOWN:
-                    HapticHelper.performSelection(v);
-                    v.animate()
-                            .scaleX(0.95f)
-                            .scaleY(0.95f)
-                            .setDuration(100)
-                            .start();
-                    break;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    v.animate()
-                            .scaleX(1.0f)
-                            .scaleY(1.0f)
-                            .setInterpolator(new OvershootInterpolator(2.0f))
-                            .setDuration(220)
-                            .start();
-                    break;
-            }
-            return false;
-        });
-    }
-
     private void bindListRowContent(EpisodeViewHolder holder,
                                     Episode ep,
                                     boolean isCurrent,
@@ -391,19 +389,32 @@ public class EpisodeAdapter extends RecyclerView.Adapter<EpisodeAdapter.EpisodeV
         String numText = ep.number < 100
                 ? String.format(java.util.Locale.US, "%02d", ep.number)
                 : String.valueOf(ep.number);
-        holder.tvRowNumber.setText(numText);
-        holder.tvRowNumber.setTextColor(isCurrent ? accent
-                : (ep.isWatched ? ContextCompat.getColor(context, R.color.text_frost_subtle)
-                : ContextCompat.getColor(context, R.color.text_frost_bright)));
-        int badgeFill = isCurrent
-                ? androidx.core.graphics.ColorUtils.blendARGB(surface, accent, 0.22f)
-                : id.shisen.app.util.AnimeThemeManager.withAlpha(voidColor, 0x8C);
-        int badgeStroke = isCurrent ? accent : id.shisen.app.util.AnimeThemeManager.withAlpha(border, 0xCC);
-        id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
-                holder.tvRowNumber,
-                id.shisen.app.util.AnimeThemeManager.createPillDrawable(
-                        context, badgeFill, badgeStroke, 1f,
-                        id.shisen.app.util.AnimeThemeManager.getThemeCornerRadiusDp(context, 8f)));
+        boolean hasThumb = ep.thumbnailUrl != null && !ep.thumbnailUrl.trim().isEmpty();
+        if (hasThumb && holder.layoutThumbBox != null && holder.ivThumb != null) {
+            holder.layoutThumbBox.setVisibility(View.VISIBLE);
+            holder.tvRowNumber.setVisibility(View.GONE);
+            if (holder.tvThumbNum != null) {
+                holder.tvThumbNum.setText(numText);
+            }
+            id.shisen.app.util.ImageLoader.loadEpisodeThumb(ep.thumbnailUrl, holder.ivThumb);
+        } else {
+            if (holder.layoutThumbBox != null) holder.layoutThumbBox.setVisibility(View.GONE);
+            if (holder.ivThumb != null) id.shisen.app.util.ImageLoader.loadEpisodeThumb(null, holder.ivThumb);
+            holder.tvRowNumber.setVisibility(View.VISIBLE);
+            holder.tvRowNumber.setText(numText);
+            holder.tvRowNumber.setTextColor(isCurrent ? accent
+                    : (ep.isWatched ? ContextCompat.getColor(context, R.color.text_frost_subtle)
+                    : ContextCompat.getColor(context, R.color.text_frost_bright)));
+            int badgeFill = isCurrent
+                    ? androidx.core.graphics.ColorUtils.blendARGB(surface, accent, 0.22f)
+                    : id.shisen.app.util.AnimeThemeManager.withAlpha(voidColor, 0x8C);
+            int badgeStroke = isCurrent ? accent : id.shisen.app.util.AnimeThemeManager.withAlpha(border, 0xCC);
+            id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
+                    holder.tvRowNumber,
+                    id.shisen.app.util.AnimeThemeManager.createPillDrawable(
+                            context, badgeFill, badgeStroke, 1f,
+                            id.shisen.app.util.AnimeThemeManager.getThemeCornerRadiusDp(context, 8f)));
+        }
 
         String rawTitle = ep.title != null ? ep.title.trim() : "";
         boolean hasDescriptiveTitle = !rawTitle.isEmpty()
@@ -502,6 +513,9 @@ public class EpisodeAdapter extends RecyclerView.Adapter<EpisodeAdapter.EpisodeV
     static class EpisodeViewHolder extends RecyclerView.ViewHolder {
         final MaterialCardView card;
         final LinearLayout layoutBody;
+        final View layoutThumbBox;
+        final ImageView ivThumb;
+        final TextView tvThumbNum;
         final TextView tvStatusBadge;
         final TextView tvTitle;
         final TextView tvRowNumber;
@@ -513,6 +527,9 @@ public class EpisodeAdapter extends RecyclerView.Adapter<EpisodeAdapter.EpisodeV
             super(itemView);
             card = itemView.findViewById(R.id.card_episode);
             layoutBody = itemView.findViewById(R.id.layout_ep_body);
+            layoutThumbBox = itemView.findViewById(R.id.layout_ep_thumb_box);
+            ivThumb = itemView.findViewById(R.id.iv_ep_thumbnail);
+            tvThumbNum = itemView.findViewById(R.id.tv_ep_thumb_num);
             tvStatusBadge = itemView.findViewById(R.id.tv_ep_status_badge);
             tvTitle = itemView.findViewById(R.id.tv_ep_title);
             tvRowNumber = itemView.findViewById(R.id.tv_ep_row_number);
@@ -521,6 +538,7 @@ public class EpisodeAdapter extends RecyclerView.Adapter<EpisodeAdapter.EpisodeV
             pbRowProgress = itemView.findViewById(R.id.pb_ep_row_progress);
             if (card != null) {
                 id.shisen.app.util.TvFocusHelper.attachCardFocus(card, 1.08f);
+                MotionHelper.attachPressScale(card);
             }
         }
     }

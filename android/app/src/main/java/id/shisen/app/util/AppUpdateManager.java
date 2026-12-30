@@ -11,6 +11,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.util.Log;
 import android.view.View;
 import android.view.Window;
 import android.widget.ImageButton;
@@ -45,6 +46,8 @@ import okhttp3.Response;
  * - Memicu instalasi APK otomatis melalui FileProvider + REQUEST_INSTALL_PACKAGES.
  */
 public class AppUpdateManager {
+
+    private static final String TAG = "AppUpdateManager";
 
     public static final int REQUEST_CODE_INSTALL_PERMISSION = 7129;
 
@@ -82,6 +85,7 @@ public class AppUpdateManager {
     private volatile boolean isChecking = false;
     private volatile boolean isDownloading = false;
     private volatile boolean isDownloadCancelled = false;
+    private final java.util.concurrent.atomic.AtomicLong downloadJobSeq = new java.util.concurrent.atomic.AtomicLong(0);
     private volatile Call activeDownloadCall;
     private volatile Thread activeDownloadThread;
     private volatile File pendingApkFile;
@@ -108,13 +112,15 @@ public class AppUpdateManager {
                 if (pInfo != null && pInfo.versionName != null && !pInfo.versionName.trim().isEmpty()) {
                     return pInfo.versionName.trim().replaceFirst("^v", "");
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                Log.d(TAG, "Gagal membaca versi terpasang", e);
+            }
         }
         return id.shisen.app.BuildConfig.VERSION_NAME;
     }
 
     public void checkUpdate(Activity activity, boolean isManual) {
-        if (activity == null || activity.isFinishing()) return;
+        if (!isActivityAlive(activity)) return;
 
         if (isChecking) {
             if (isManual) {
@@ -172,6 +178,8 @@ public class AppUpdateManager {
                 }
             } catch (Exception e) {
                 onCheckFinished(activity, isManual, false, "Koneksi terganggu: " + e.getMessage(), null, null, null, 0, null);
+            } finally {
+                isChecking = false;
             }
         }).start();
     }
@@ -194,17 +202,23 @@ public class AppUpdateManager {
                 JSONObject rel = new JSONObject(trimmed);
                 return parseCandidate(rel, installedVersion, isTvFlavor);
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Gagal mem-parsing respons rilis update", e);
+        }
         return null;
     }
 
     private static UpdateCandidate parseCandidate(JSONObject releaseObj, String installedVersion, boolean isTvFlavor) {
         if (releaseObj == null) return null;
-        if (releaseObj.optBoolean("draft", false)) return null;
+        if (releaseObj.optBoolean("draft", false) || releaseObj.optBoolean("prerelease", false)) return null;
         String tagName = releaseObj.optString("tag_name", "");
         if (tagName.isEmpty()) return null;
 
         String cleanRemote = tagName.replaceFirst("^v", "");
+        String lowerRemote = cleanRemote.toLowerCase(Locale.US);
+        if (lowerRemote.contains("-beta") || lowerRemote.contains("-alpha") || lowerRemote.contains("-rc")) {
+            return null;
+        }
         String cleanInstalled = installedVersion != null ? installedVersion.replaceFirst("^v", "") : "";
 
         if (!isNewerVersion(cleanRemote, cleanInstalled)) {
@@ -253,11 +267,16 @@ public class AppUpdateManager {
         return new UpdateCandidate(tagName, cleanRemote, bodyNotes, downloadUrl, apkSize, htmlUrl);
     }
 
+    private static boolean isActivityAlive(Activity activity) {
+        if (activity == null || activity.isFinishing()) return false;
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.JELLY_BEAN_MR1 || !activity.isDestroyed();
+    }
+
     private void onCheckFinished(Activity activity, boolean isManual, boolean hasUpdate, String errorMsg,
                                  String latestVer, String notes, String downloadUrl, long sizeBytes, String htmlUrl) {
         isChecking = false;
         mainHandler.post(() -> {
-            if (activity == null || activity.isFinishing()) return;
+            if (!isActivityAlive(activity)) return;
 
             if (errorMsg != null) {
                 if (isManual) {
@@ -275,7 +294,7 @@ public class AppUpdateManager {
     }
 
     private void showUpdateDialog(Activity activity, String latestVer, String notes, String downloadUrl, long sizeBytes, String htmlUrl) {
-        if (activity == null || activity.isFinishing() || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1 && activity.isDestroyed())) return;
+        if (!isActivityAlive(activity)) return;
 
         Dialog dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -284,8 +303,8 @@ public class AppUpdateManager {
 
         TextView tvTitle = dialog.findViewById(R.id.tv_update_title);
         TextView tvVersionBadge = dialog.findViewById(R.id.tv_update_version_badge);
+        View svNotes = dialog.findViewById(R.id.sv_update_notes);
         TextView tvNotes = dialog.findViewById(R.id.tv_update_notes);
-        androidx.core.widget.NestedScrollView scrollNotes = dialog.findViewById(R.id.scroll_update_notes);
         ImageButton btnClose = dialog.findViewById(R.id.btn_close_update_dialog);
         MaterialButton btnLater = dialog.findViewById(R.id.btn_update_later);
         MaterialButton btnNow = dialog.findViewById(R.id.btn_update_now);
@@ -331,58 +350,27 @@ public class AppUpdateManager {
             });
         }
 
-        if (id.shisen.app.ui.player.PlayerKeys.isTv()) {
+        boolean isTv = id.shisen.app.ui.player.PlayerKeys.isTv();
+        if (isTv) {
             if (btnClose != null) id.shisen.app.util.TvFocusHelper.attachFocusScale(btnClose, 1.1f);
-            if (btnLater != null) id.shisen.app.util.TvFocusHelper.attachFocusScale(btnLater, 1.05f);
-            if (btnNow != null) {
-                id.shisen.app.util.TvFocusHelper.attachFocusScale(btnNow, 1.05f);
-                btnNow.post(btnNow::requestFocus);
+            if (svNotes != null) {
+                svNotes.setFocusable(true);
+                svNotes.setFocusableInTouchMode(false);
             }
+            if (btnLater != null) id.shisen.app.util.TvFocusHelper.attachFocusScale(btnLater, 1.05f);
+            if (btnNow != null) id.shisen.app.util.TvFocusHelper.attachFocusScale(btnNow, 1.05f);
             if (tvFallbackBrowser != null) id.shisen.app.util.TvFocusHelper.attachFocusScale(tvFallbackBrowser, 1.05f);
         }
 
         dialog.show();
-
-        // Batasi tinggi area catatan rilis (NestedScrollView tidak mendukung android:maxHeight).
-        // Tanpa clamp, deskripsi panjang mendorong tombol Nanti/Perbarui keluar layar.
-        if (scrollNotes != null && tvNotes != null) {
-            final float density = activity.getResources().getDisplayMetrics().density;
-            final int maxContentPx = Math.round(220f * density);
-            final int verticalPadPx = Math.round(24f * density);
-            final Runnable applyClamp = new Runnable() {
-                @Override
-                public void run() {
-                    int contentH = tvNotes.getHeight();
-                    if (contentH <= 0) return;
-                    int desiredH = Math.min(contentH + verticalPadPx, maxContentPx + verticalPadPx);
-                    android.view.ViewGroup.LayoutParams lp = scrollNotes.getLayoutParams();
-                    if (lp != null && lp.height != desiredH) {
-                        lp.height = desiredH;
-                        scrollNotes.setLayoutParams(lp);
-                    }
-                }
-            };
-            if (tvNotes.getHeight() > 0) {
-                applyClamp.run();
-            } else {
-                tvNotes.getViewTreeObserver().addOnGlobalLayoutListener(
-                        new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
-                            @Override
-                            public void onGlobalLayout() {
-                                if (tvNotes.getHeight() <= 0) return;
-                                if (tvNotes.getViewTreeObserver().isAlive()) {
-                                    tvNotes.getViewTreeObserver().removeOnGlobalLayoutListener(this);
-                                }
-                                applyClamp.run();
-                            }
-                        });
-            }
+        if (isTv && btnNow != null) {
+            btnNow.post(btnNow::requestFocus);
         }
     }
 
     private void startStreamingDownload(Activity activity, String latestVer, String downloadUrl,
                                         long expectedSize, String htmlUrl) {
-        if (activity == null || activity.isFinishing()) return;
+        if (!isActivityAlive(activity)) return;
 
         if (isDownloading) {
             Toast.makeText(activity, R.string.update_toast_in_progress, Toast.LENGTH_SHORT).show();
@@ -426,17 +414,19 @@ public class AppUpdateManager {
             tvStatus.setText("Menghubungkan ke GitHub...");
         }
 
+        final long jobId = downloadJobSeq.incrementAndGet();
         isDownloading = true;
         isDownloadCancelled = false;
 
+        boolean isTv = id.shisen.app.ui.player.PlayerKeys.isTv();
         if (btnCancel != null) {
-            if (id.shisen.app.ui.player.PlayerKeys.isTv()) {
+            if (isTv) {
                 TvFocusHelper.attachFocusScale(btnCancel, 1.05f);
-                btnCancel.post(btnCancel::requestFocus);
             }
             btnCancel.setOnClickListener(v -> {
                 HapticHelper.performClick(v);
                 isDownloadCancelled = true;
+                downloadJobSeq.incrementAndGet();
                 if (activeDownloadCall != null) {
                     try {
                         activeDownloadCall.cancel();
@@ -445,16 +435,22 @@ public class AppUpdateManager {
                 if (activeDownloadThread != null) {
                     activeDownloadThread.interrupt();
                 }
-                downloadDialog.dismiss();
+                if (isActivityAlive(activity) && downloadDialog.isShowing()) {
+                    downloadDialog.dismiss();
+                }
                 isDownloading = false;
                 Toast.makeText(activity, R.string.update_toast_cancelled, Toast.LENGTH_SHORT).show();
             });
         }
 
         downloadDialog.show();
+        if (isTv && btnCancel != null) {
+            btnCancel.post(btnCancel::requestFocus);
+        }
 
         activeDownloadThread = new Thread(() -> {
-            File tmpFile = new File(targetApk.getParentFile(), targetApk.getName() + ".tmp");
+            File tmpFile = new File(targetApk.getParentFile(), targetApk.getName() + ".tmp." + jobId);
+            Call localCall = null;
             try {
                 OkHttpClient client = HttpClientProvider.getClient().newBuilder()
                         .readTimeout(120, TimeUnit.SECONDS)
@@ -466,8 +462,9 @@ public class AppUpdateManager {
                         .header("User-Agent", "Shisen-Android")
                         .build();
 
-                activeDownloadCall = client.newCall(req);
-                try (Response resp = activeDownloadCall.execute()) {
+                localCall = client.newCall(req);
+                activeDownloadCall = localCall;
+                try (Response resp = localCall.execute()) {
                     if (!resp.isSuccessful() || resp.body() == null) {
                         throw new Exception("HTTP " + resp.code());
                     }
@@ -488,7 +485,7 @@ public class AppUpdateManager {
                         long lastUpdateMs = 0;
 
                         while ((bytesRead = in.read(buffer)) != -1) {
-                            if (isDownloadCancelled || Thread.currentThread().isInterrupted()) {
+                            if (isDownloadCancelled || downloadJobSeq.get() != jobId || Thread.currentThread().isInterrupted()) {
                                 if (tmpFile.exists()) tmpFile.delete();
                                 return;
                             }
@@ -502,7 +499,7 @@ public class AppUpdateManager {
                                 final long cur = downloadedBytes;
                                 final long tot = totalBytes;
                                 mainHandler.post(() -> {
-                                    if (downloadDialog.isShowing()) {
+                                    if (downloadJobSeq.get() == jobId && isActivityAlive(activity) && downloadDialog.isShowing()) {
                                         if (tot > 0) {
                                             int pct = (int) Math.min(100, (cur * 100L) / tot);
                                             if (pbHorizontal != null) pbHorizontal.setProgress(pct);
@@ -525,10 +522,12 @@ public class AppUpdateManager {
                         }
                         fos.flush();
                     } finally {
-                        activeDownloadCall = null;
+                        if (activeDownloadCall == localCall) {
+                            activeDownloadCall = null;
+                        }
                     }
 
-                    if (isDownloadCancelled || Thread.currentThread().isInterrupted()) {
+                    if (isDownloadCancelled || downloadJobSeq.get() != jobId || Thread.currentThread().isInterrupted()) {
                         if (tmpFile.exists()) tmpFile.delete();
                         return;
                     }
@@ -542,8 +541,9 @@ public class AppUpdateManager {
                     }
 
                     mainHandler.post(() -> {
+                        if (downloadJobSeq.get() != jobId) return;
                         isDownloading = false;
-                        if (downloadDialog.isShowing()) {
+                        if (isActivityAlive(activity) && downloadDialog.isShowing()) {
                             downloadDialog.dismiss();
                         }
                         if (!isDownloadCancelled && targetApk.exists()) {
@@ -552,17 +552,20 @@ public class AppUpdateManager {
                     });
                 }
             } catch (Exception e) {
-                activeDownloadCall = null;
+                if (activeDownloadCall == localCall) {
+                    activeDownloadCall = null;
+                }
                 if (tmpFile.exists()) {
                     //noinspection ResultOfMethodCallIgnored
                     tmpFile.delete();
                 }
                 mainHandler.post(() -> {
+                    if (downloadJobSeq.get() != jobId) return;
                     isDownloading = false;
-                    if (downloadDialog.isShowing()) {
+                    if (isActivityAlive(activity) && downloadDialog.isShowing()) {
                         downloadDialog.dismiss();
                     }
-                    if (!isDownloadCancelled) {
+                    if (!isDownloadCancelled && isActivityAlive(activity)) {
                         Toast.makeText(activity, activity.getString(R.string.update_toast_failed, e.getMessage()), Toast.LENGTH_LONG).show();
                     }
                 });
@@ -572,7 +575,7 @@ public class AppUpdateManager {
     }
 
     public void installApk(Activity activity, File apkFile) {
-        if (activity == null || activity.isFinishing() || apkFile == null || !apkFile.exists()) {
+        if (!isActivityAlive(activity) || apkFile == null || !apkFile.exists()) {
             return;
         }
 
@@ -591,7 +594,9 @@ public class AppUpdateManager {
                             try {
                                 Intent fallback = new Intent(Settings.ACTION_SECURITY_SETTINGS);
                                 activity.startActivity(fallback);
-                            } catch (Exception ignored) {}
+                            } catch (Exception ex) {
+                                Log.w(TAG, "Gagal membuka pengaturan izin instalasi", ex);
+                            }
                         }
                     })
                     .setNegativeButton(R.string.dialog_cancel, null)
@@ -616,14 +621,16 @@ public class AppUpdateManager {
             try {
                 File cacheDir = activity.getExternalCacheDir() != null ? activity.getExternalCacheDir() : activity.getCacheDir();
                 UpdateApkStore.deleteOldApks(cacheDir, apkFile);
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                Log.d(TAG, "Gagal membersihkan APK lama", e);
+            }
         } catch (Exception e) {
             Toast.makeText(activity, "Gagal meluncurkan penginstal paket: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
     public void onInstallPermissionResult(Activity activity) {
-        if (activity == null || activity.isFinishing()) return;
+        if (!isActivityAlive(activity)) return;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 && activity.getPackageManager().canRequestPackageInstalls()) {
             if (pendingApkFile != null && pendingApkFile.exists()) {
@@ -649,7 +656,9 @@ public class AppUpdateManager {
         try {
             File cacheDir = context.getExternalCacheDir() != null ? context.getExternalCacheDir() : context.getCacheDir();
             new Thread(() -> UpdateApkStore.deleteOldApks(cacheDir, null)).start();
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.d(TAG, "Gagal membersihkan APK sisa saat start", e);
+        }
     }
 
     static boolean isNewerVersion(String remote, String installed) {
@@ -677,7 +686,8 @@ public class AppUpdateManager {
             int rBeta = rSem[3] < 0 ? Integer.MAX_VALUE : rSem[3];
             int iBeta = iSem[3] < 0 ? Integer.MAX_VALUE : iSem[3];
             return rBeta > iBeta;
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            Log.d(TAG, "Gagal membandingkan semver: " + remote + " vs " + installed, e);
             return !remote.equalsIgnoreCase(installed);
         }
     }

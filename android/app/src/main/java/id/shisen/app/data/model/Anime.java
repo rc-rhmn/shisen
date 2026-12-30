@@ -31,6 +31,8 @@ public class Anime implements Serializable {
     public int year = 0;
     public String synopsis = "";
     public List<String> genres = new ArrayList<>();
+    public List<String> synonyms = new ArrayList<>();
+    public int popularity = 0;
     public String studio = "";
     public boolean isAdult = false;
     public boolean isFavorite = false;
@@ -173,6 +175,17 @@ public class Anime implements Serializable {
         a.headerSubtitle = safeStr(json, "header_subtitle", "");
         a.isLongRunning = json.optBoolean("is_long_running", false);
         a.isAdult = json.optBoolean("is_adult", false);
+        a.popularity = json.optInt("popularity", 0);
+
+        JSONArray synArr = json.optJSONArray("synonyms");
+        if (synArr != null) {
+            for (int i = 0; i < synArr.length(); i++) {
+                String s = synArr.optString(i, "");
+                if (s != null && !s.isEmpty() && !"null".equalsIgnoreCase(s)) {
+                    a.synonyms.add(s.trim());
+                }
+            }
+        }
         
         JSONArray gArr = json.optJSONArray("genres");
         if (gArr != null) {
@@ -220,6 +233,12 @@ public class Anime implements Serializable {
             json.put("header_subtitle", headerSubtitle);
             json.put("is_long_running", isLongRunning);
             json.put("is_adult", isAdult);
+            json.put("popularity", popularity);
+            JSONArray synArr = new JSONArray();
+            for (String s : synonyms) {
+                synArr.put(s);
+            }
+            json.put("synonyms", synArr);
             JSONArray gArr = new JSONArray();
             for (String g : genres) {
                 gArr.put(g);
@@ -262,6 +281,10 @@ public class Anime implements Serializable {
         }
         if ((this.studio == null || this.studio.isEmpty()) && src.studio != null) this.studio = src.studio;
         if (src.isAdult) this.isAdult = true;
+        if (src.popularity > this.popularity) this.popularity = src.popularity;
+        if ((this.synonyms == null || this.synonyms.isEmpty()) && src.synonyms != null && !src.synonyms.isEmpty()) {
+            this.synonyms = new ArrayList<>(src.synonyms);
+        }
         if ((this.genres == null || this.genres.isEmpty()) && src.genres != null && !src.genres.isEmpty()) {
             this.genres = new ArrayList<>(src.genres);
         }

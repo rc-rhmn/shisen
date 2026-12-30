@@ -112,7 +112,9 @@ public final class DownloadStorageHelper {
                         return candidate;
                     }
                 }
-            } catch (Throwable ignored) {}
+            } catch (Throwable e) {
+                Log.d(TAG, "Gagal memeriksa direktori SD card", e);
+            }
         }
         return null;
     }
@@ -177,7 +179,22 @@ public final class DownloadStorageHelper {
 
     public static File getSubtitleFile(Context context, String downloadId, String suffix) {
         String ext = (suffix != null && !suffix.isEmpty()) ? suffix : ".vtt";
-        return new File(getSubtitlesDir(context), downloadId + ext);
+        String safeId = (downloadId == null ? "sub" : downloadId)
+                .replace("..", "_")
+                .replace("/", "_")
+                .replace("\\", "_");
+        File dir = getSubtitlesDir(context);
+        File target = new File(dir, safeId + ext);
+        try {
+            String dirCanon = dir.getCanonicalPath() + File.separator;
+            if (!target.getCanonicalPath().startsWith(dirCanon)) {
+                return new File(dir, "sub" + ext);
+            }
+        } catch (java.io.IOException e) {
+            Log.w(TAG, "Gagal memvalidasi canonical path subtitle", e);
+            return new File(dir, "sub" + ext);
+        }
+        return target;
     }
 
     public static void invalidateUsedBytesCache() {
@@ -216,14 +233,20 @@ public final class DownloadStorageHelper {
         final Handler mainHandler = new Handler(Looper.getMainLooper());
         STORAGE_IO.execute(() -> {
             String type = getEffectiveStorageType(appCtx);
-            long free = getAvailableFreeBytes(appCtx);
-            long used = getUsedDownloadBytes(appCtx);
+            File root = getRootDirForType(appCtx, type);
+            long free = querySpace(root)[0];
+            cachedFreeBytes = free;
+            cachedStorageType = type;
+            long used = getUsedDownloadBytesForRoot(root);
             mainHandler.post(() -> callback.onResult(type, free, used));
         });
     }
 
     public static long getUsedDownloadBytes(Context context) {
-        File root = getActiveRootDir(context);
+        return getUsedDownloadBytesForRoot(getActiveRootDir(context));
+    }
+
+    private static long getUsedDownloadBytesForRoot(File root) {
         String rootPath = root.getAbsolutePath();
         long now = android.os.SystemClock.uptimeMillis();
         if (rootPath.equals(cachedUsedRootPath) && isStatsCacheFresh(now, cachedStatsAtMs, cachedUsedBytes)) {

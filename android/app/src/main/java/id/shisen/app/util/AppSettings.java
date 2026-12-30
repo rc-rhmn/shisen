@@ -17,6 +17,7 @@ public class AppSettings {
     private static final String PREFS_NAME = "menatap_app_settings";
     public static final String KEY_SAFE_MODE = "safe_mode_enabled";
     public static final String KEY_HAPTIC_ENABLED = "haptic_enabled";
+    public static final String KEY_MOTION_TRANSITIONS = "motion_transitions_enabled";
     public static final String KEY_DEFAULT_SUB_LANG = "pref_default_sub_lang";
     public static final String KEY_DOWNLOAD_STORAGE_TYPE = "pref_download_storage_type";
     public static final String KEY_DOWNLOAD_WIFI_ONLY = "pref_download_wifi_only";
@@ -38,6 +39,9 @@ public class AppSettings {
     public static boolean isEffectiveSafeMode(Context context) {
         return !isAdultContentEnabled(context);
     }
+
+    public static final String KEY_TOKUSATSU_MODE = "tokusatsu_mode_enabled";
+    public static final String KEY_EPISODE_LIST_MODE = "pref_episode_list_mode";
 
     public static final String LAYOUT_ORIGINAL = "original";
     public static final String LAYOUT_EDITORIAL = "editorial";
@@ -83,6 +87,18 @@ public class AppSettings {
         }
     }
 
+    public static boolean isMotionTransitionsEnabled(Context context) {
+        SharedPreferences sp = getPrefs(context);
+        return sp == null || sp.getBoolean(KEY_MOTION_TRANSITIONS, true);
+    }
+
+    public static void setMotionTransitionsEnabled(Context context, boolean enabled) {
+        SharedPreferences sp = getPrefs(context);
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_MOTION_TRANSITIONS, enabled).apply();
+        }
+    }
+
     public static boolean isSafeMode(Context context) {
         SharedPreferences sp = getPrefs(context);
         return sp == null || sp.getBoolean(KEY_SAFE_MODE, true);
@@ -92,6 +108,18 @@ public class AppSettings {
         SharedPreferences sp = getPrefs(context);
         if (sp != null) {
             sp.edit().putBoolean(KEY_SAFE_MODE, enabled).apply();
+        }
+    }
+
+    public static boolean isTokusatsuMode(Context context) {
+        SharedPreferences sp = getPrefs(context);
+        return sp != null && sp.getBoolean(KEY_TOKUSATSU_MODE, false);
+    }
+
+    public static void setTokusatsuMode(Context context, boolean enabled) {
+        SharedPreferences sp = getPrefs(context);
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_TOKUSATSU_MODE, enabled).apply();
         }
     }
 
@@ -415,6 +443,18 @@ public class AppSettings {
     public static boolean usesBottomDockNavigation(Context context) {
         return !id.shisen.app.ui.player.PlayerKeys.isTv()
                 && !LAYOUT_ORIGINAL.equals(getUiLayoutMode(context));
+    }
+
+    public static boolean isEpisodeListMode(Context context) {
+        SharedPreferences sp = getPrefs(context);
+        return sp != null && sp.getBoolean(KEY_EPISODE_LIST_MODE, false);
+    }
+
+    public static void setEpisodeListMode(Context context, boolean listMode) {
+        SharedPreferences sp = getPrefs(context);
+        if (sp != null) {
+            sp.edit().putBoolean(KEY_EPISODE_LIST_MODE, listMode).apply();
+        }
     }
 
     /** Menghitung jumlah kolom grid responsif per mode tata letak Mobile. */

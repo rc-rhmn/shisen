@@ -33,28 +33,13 @@ public class AniSkipClient {
         void onError(Throwable t);
     }
 
-    /** Dapatkan skip times dengan fallback mapping slug→malId.
-     *  Cek mapping lokal dulu, jika tidak ada return empty SkipResult (bukan error). */
-    public static void getSkipTimesWithFallback(android.content.Context context, String slug, int malIdHint, int episodeNum, double durationSec, Callback callback) {
-        int malId = malIdHint;
-        if (malId <= 0 && slug != null && !slug.isEmpty()) {
-            malId = MenatapDatabase.getInstance(context).getMalId(slug);
-        }
-        if (malId > 0) {
-            getSkipTimes(malId, episodeNum, durationSec, callback);
-        } else {
-            // Tidak ada malId -> return empty (tanpa skip times, bukan error)
-            callback.onSuccess(new SkipResult());
-        }
-    }
-
     public static void getSkipTimes(int malId, int episodeNum, double durationSec, Callback callback) {
         if (malId <= 0 || episodeNum <= 0) {
             callback.onSuccess(new SkipResult());
             return;
         }
 
-        new Thread(() -> {
+        HttpClientProvider.execute(() -> {
             try {
                 String url = String.format(java.util.Locale.US, "https://api.aniskip.com/v2/skip-times/%d/%d?types=op&types=ed&episodeLength=%.0f",
                         malId, episodeNum, durationSec > 0 ? durationSec : 0);
@@ -72,16 +57,19 @@ public class AniSkipClient {
                             JSONArray results = root.optJSONArray("results");
                             if (results != null) {
                                 for (int i = 0; i < results.length(); i++) {
-                                    JSONObject item = results.getJSONObject(i);
+                                    JSONObject item = results.optJSONObject(i);
+                                    if (item == null) continue;
                                     String skipType = item.optString("skipType", "");
                                     JSONObject interval = item.optJSONObject("interval");
                                     if (interval != null) {
                                         double start = interval.optDouble("startTime", 0);
                                         double end = interval.optDouble("endTime", 0);
-                                        if ("op".equalsIgnoreCase(skipType)) {
-                                            res.intro = new SkipInterval(start, end, "op");
-                                        } else if ("ed".equalsIgnoreCase(skipType)) {
-                                            res.outro = new SkipInterval(start, end, "ed");
+                                        if (end > start) {
+                                            if ("op".equalsIgnoreCase(skipType)) {
+                                                res.intro = new SkipInterval(start, end, "op");
+                                            } else if ("ed".equalsIgnoreCase(skipType)) {
+                                                res.outro = new SkipInterval(start, end, "ed");
+                                            }
                                         }
                                     }
                                 }
@@ -93,6 +81,6 @@ public class AniSkipClient {
             } catch (Exception e) {
                 callback.onError(e);
             }
-        }).start();
+        });
     }
 }

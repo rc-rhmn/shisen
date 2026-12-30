@@ -39,12 +39,20 @@ android {
 
     signingConfigs {
         release {
-            def defaultKs = rootProject.file("keystore/release.jks")
-            if (defaultKs.exists()) {
+            def ksPropsFile = rootProject.file("keystore.properties")
+            def ksProps = new Properties()
+            if (ksPropsFile.exists()) {
+                ksPropsFile.withInputStream { ksProps.load(it) }
+            }
+            def defaultKs = rootProject.file(ksProps.getProperty("storeFile", "keystore/release.jks"))
+            def sPass = ksProps.getProperty("storePassword", System.getenv("SHISEN_STORE_PASSWORD"))
+            def kAlias = ksProps.getProperty("keyAlias", System.getenv("SHISEN_KEY_ALIAS") ?: "tatap_release")
+            def kPass = ksProps.getProperty("keyPassword", System.getenv("SHISEN_KEY_PASSWORD") ?: sPass)
+            if (defaultKs.exists() && sPass && kPass) {
                 storeFile defaultKs
-                storePassword "tatapsecret2026"
-                keyAlias "tatap_release"
-                keyPassword "tatapsecret2026"
+                storePassword sPass
+                keyAlias kAlias
+                keyPassword kPass
                 v1SigningEnabled true
                 v2SigningEnabled true
                 enableV3Signing true

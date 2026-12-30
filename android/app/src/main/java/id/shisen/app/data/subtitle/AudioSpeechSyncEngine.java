@@ -7,6 +7,7 @@ import java.nio.ByteOrder;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 
 import id.shisen.app.data.service.AniSkipClient;
 
@@ -37,7 +38,8 @@ public class AudioSpeechSyncEngine {
     private final SyncListener listener;
     private final ExecutorService evalExecutor = Executors.newSingleThreadExecutor();
 
-    // Format audio & filter biquad bandpass 300-3400 Hz
+    // Format audio & filter biquad bandpass 300-3400 Hz (dilindungi filterLock)
+    private final Object filterLock = new Object();
     private int sampleRate = 48000;
     private int channelCount = 2;
     private int pcmEncoding = C.ENCODING_PCM_16BIT;
@@ -79,7 +81,7 @@ public class AudioSpeechSyncEngine {
 
     public AudioSpeechSyncEngine(SyncListener listener) {
         this.listener = listener;
-        configureBandpass(48000);
+        configureBandpass(effectiveSampleRate(this.sampleRate));
     }
 
     public void setActive(boolean active) {
@@ -98,16 +100,18 @@ public class AudioSpeechSyncEngine {
         return lastCorrelation;
     }
 
-    public int getLastBurstCount() {
-        return lastBurstCount;
+    public void configureFormat(int sampleRate, int channelCount, int pcmEncoding) {
+        synchronized (filterLock) {
+            this.sampleRate = Math.max(8000, sampleRate);
+            this.channelCount = Math.max(1, channelCount);
+            this.pcmEncoding = pcmEncoding;
+            configureBandpass(effectiveSampleRate(this.sampleRate));
+            resetFilterStateLocked();
+        }
     }
 
-    public void configureFormat(int sampleRate, int channelCount, int pcmEncoding) {
-        this.sampleRate = Math.max(8000, sampleRate);
-        this.channelCount = Math.max(1, channelCount);
-        this.pcmEncoding = pcmEncoding;
-        configureBandpass(this.sampleRate);
-        resetFilterState();
+    static int effectiveSampleRate(int sr) {
+        return sr > 32000 ? sr / 2 : sr;
     }
 
     private void configureBandpass(int sr) {
@@ -123,6 +127,12 @@ public class AudioSpeechSyncEngine {
     }
 
     private void resetFilterState() {
+        synchronized (filterLock) {
+            resetFilterStateLocked();
+        }
+    }
+
+    private void resetFilterStateLocked() {
         x1 = x2 = y1 = y2 = 0f;
         currentBin = -1L;
         accumSq = 0.0;
@@ -221,53 +231,56 @@ public class AudioSpeechSyncEngine {
     /** Menerima potongan PCM read-only dari AudioSink pada posisi [posBefore..posBefore+bytesConsumed). */
     public void ingestPcm(long mediaTimeMs, ByteBuffer buffer, int posBefore, int bytesConsumed) {
         if (!active || buffer == null || bytesConsumed <= 0 || mediaTimeMs < 0) return;
-        if (pcmEncoding != C.ENCODING_PCM_16BIT && pcmEncoding != C.ENCODING_PCM_FLOAT) return;
 
-        int bytesPerSample = (pcmEncoding == C.ENCODING_PCM_FLOAT) ? 4 : 2;
-        int frameBytes = bytesPerSample * channelCount;
-        if (frameBytes <= 0 || bytesConsumed < frameBytes) return;
+        synchronized (filterLock) {
+            if (pcmEncoding != C.ENCODING_PCM_16BIT && pcmEncoding != C.ENCODING_PCM_FLOAT) return;
 
-        ByteBuffer dup = buffer.duplicate().order(ByteOrder.LITTLE_ENDIAN);
-        dup.position(posBefore);
-        dup.limit(posBefore + bytesConsumed);
+            int bytesPerSample = (pcmEncoding == C.ENCODING_PCM_FLOAT) ? 4 : 2;
+            int frameBytes = bytesPerSample * channelCount;
+            if (frameBytes <= 0 || bytesConsumed < frameBytes) return;
 
-        int totalFrames = bytesConsumed / frameBytes;
-        double framesPerMs = sampleRate / 1000.0;
-        int stride = sampleRate > 32000 ? 2 : 1; // downsampling 2x hemat CPU tanpa mengubah pita 300-3400Hz
+            ByteBuffer dup = buffer.duplicate().order(ByteOrder.LITTLE_ENDIAN);
+            dup.position(posBefore);
+            dup.limit(posBefore + bytesConsumed);
 
-        for (int f = 0; f < totalFrames; f++) {
-            float mono = 0f;
-            if (pcmEncoding == C.ENCODING_PCM_16BIT) {
-                for (int c = 0; c < channelCount; c++) {
-                    mono += dup.getShort() / 32768.0f;
+            int totalFrames = bytesConsumed / frameBytes;
+            double framesPerMs = sampleRate / 1000.0;
+            int stride = sampleRate > 32000 ? 2 : 1; // downsampling 2x hemat CPU tanpa mengubah pita 300-3400Hz
+
+            for (int f = 0; f < totalFrames; f++) {
+                float mono = 0f;
+                if (pcmEncoding == C.ENCODING_PCM_16BIT) {
+                    for (int c = 0; c < channelCount; c++) {
+                        mono += dup.getShort() / 32768.0f;
+                    }
+                } else {
+                    for (int c = 0; c < channelCount; c++) {
+                        mono += dup.getFloat();
+                    }
                 }
-            } else {
-                for (int c = 0; c < channelCount; c++) {
-                    mono += dup.getFloat();
+                mono /= channelCount;
+
+                if ((f % stride) != 0) continue;
+
+                float y = bpB0 * mono + bpB2 * x2 - bpA1 * y1 - bpA2 * y2;
+                x2 = x1;
+                x1 = mono;
+                y2 = y1;
+                y1 = y;
+
+                long frameMediaMs = mediaTimeMs + Math.round(f / framesPerMs);
+                long bin = frameMediaMs / FRAME_MS;
+                if (currentBin < 0) {
+                    currentBin = bin;
+                } else if (bin != currentBin) {
+                    commitCurrentBinIfValid();
+                    currentBin = bin;
+                    accumSq = 0.0;
+                    accumSamples = 0;
                 }
+                accumSq += (double) y * (double) y;
+                accumSamples++;
             }
-            mono /= channelCount;
-
-            if ((f % stride) != 0) continue;
-
-            float y = bpB0 * mono + bpB2 * x2 - bpA1 * y1 - bpA2 * y2;
-            x2 = x1;
-            x1 = mono;
-            y2 = y1;
-            y1 = y;
-
-            long frameMediaMs = mediaTimeMs + Math.round(f / framesPerMs);
-            long bin = frameMediaMs / FRAME_MS;
-            if (currentBin < 0) {
-                currentBin = bin;
-            } else if (bin != currentBin) {
-                commitCurrentBinIfValid();
-                currentBin = bin;
-                accumSq = 0.0;
-                accumSamples = 0;
-            }
-            accumSq += (double) y * (double) y;
-            accumSamples++;
         }
 
         maybeScheduleEvaluation();
@@ -282,12 +295,15 @@ public class AudioSpeechSyncEngine {
         int minSamples = Math.max(8, sampleRate / 80); // >= ~25ms efektif (termasuk stride)
         if (currentBin >= 0 && accumSamples >= minSamples) {
             double meanSq = accumSq / accumSamples;
-            float db = (float) (10.0 * Math.log10(meanSq + 1e-10));
-            commitBin(currentBin, db);
+            double db = 10.0 * Math.log10(meanSq + 1e-10);
+            if (Double.isFinite(db)) {
+                commitBin(currentBin, (float) db);
+            }
         }
     }
 
     private void commitBin(long bin, float db) {
+        if (!Float.isFinite(db)) return;
         synchronized (ringLock) {
             if (histCount > 0 && (bin < lastCommittedBin || (bin - lastCommittedBin) > 300L)) {
                 // Seek jauh atau mundur: mulai segmen jendela lokal baru agar CM-cut & segmen tidak tercampur
@@ -307,6 +323,7 @@ public class AudioSpeechSyncEngine {
     }
 
     private void maybeScheduleEvaluation() {
+        if (!active || evalExecutor.isShutdown()) return;
         long now = System.currentTimeMillis();
         if (evaluating || (now - lastEvalWallMs) < EVAL_THROTTLE_MS) return;
         synchronized (ringLock) {
@@ -314,13 +331,17 @@ public class AudioSpeechSyncEngine {
         }
         lastEvalWallMs = now;
         evaluating = true;
-        evalExecutor.execute(() -> {
-            try {
-                evaluateNow(false);
-            } finally {
-                evaluating = false;
-            }
-        });
+        try {
+            evalExecutor.execute(() -> {
+                try {
+                    evaluateNow(false);
+                } finally {
+                    evaluating = false;
+                }
+            });
+        } catch (RejectedExecutionException ignored) {
+            evaluating = false;
+        }
     }
 
     /** Jalankan evaluasi segera (dipakai saat user klik Pindai Ulang atau pengujian JUnit). */
@@ -388,6 +409,7 @@ public class AudioSpeechSyncEngine {
     }
 
     public void shutdown() {
+        active = false;
         evalExecutor.shutdownNow();
     }
 

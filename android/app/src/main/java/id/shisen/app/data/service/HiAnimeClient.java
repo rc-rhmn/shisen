@@ -58,7 +58,7 @@ public class HiAnimeClient {
         }
         HttpClientProvider.execute(() -> {
             try {
-                String cleanQ = query.replaceAll("[^\\p{L}\\p{N}\\s-]", "").trim();
+                String cleanQ = query.replaceAll("[^\\p{L}\\p{N}\\s-]", " ").replaceAll("\\s+", " ").trim();
                 if (cleanQ.isEmpty()) {
                     cleanQ = query.trim();
                 }
@@ -273,8 +273,8 @@ public class HiAnimeClient {
                 List<String> subCandidates = extractEmbedCandidates(html, "sub");
                 List<String> dubCandidates = extractEmbedCandidates(html, "dub");
 
-                // Fallback regex lama jika markup server tidak memuat atribut data-type="sub"/"dub"
-                if (subCandidates.isEmpty() && dubCandidates.isEmpty() && !html.contains("data-type=")) {
+                // Fallback regex lama jika markup server tidak memuat atribut data-type="sub"/"dub" atau gagal terpecah
+                if (subCandidates.isEmpty() && dubCandidates.isEmpty()) {
                     subCandidates = extractAllEmbedCandidates(html);
                 }
 
@@ -363,6 +363,9 @@ public class HiAnimeClient {
                 dec = Base64.decode(b64.trim(), Base64.DEFAULT);
             }
             String embed = new String(dec, StandardCharsets.UTF_8).trim();
+            if (embed.startsWith("//")) {
+                embed = "https:" + embed;
+            }
             return embed.startsWith("http") ? embed : null;
         } catch (Exception ignored) {
             return null;
@@ -450,7 +453,9 @@ public class HiAnimeClient {
             throw new IOException("Megaplay sources tidak memuat master URL m3u8");
         }
 
-        if (masterUrl.startsWith("/")) {
+        if (masterUrl.startsWith("//")) {
+            masterUrl = "https:" + masterUrl;
+        } else if (masterUrl.startsWith("/")) {
             masterUrl = origin + masterUrl;
         }
 
@@ -468,6 +473,9 @@ public class HiAnimeClient {
                 String kind = tr.optString("kind", "");
                 if ("captions".equalsIgnoreCase(kind) || "subtitles".equalsIgnoreCase(kind)) {
                     String file = tr.optString("file", "");
+                    if (file.startsWith("//")) {
+                        file = "https:" + file;
+                    }
                     String label = tr.optString("label", "English");
                     boolean isDef = tr.optBoolean("default", false);
                     String lang = SubtitleTrack.inferLanguage(label, tr.optString("lang", ""));

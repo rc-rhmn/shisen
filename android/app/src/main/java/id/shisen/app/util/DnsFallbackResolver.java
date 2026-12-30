@@ -1,5 +1,7 @@
 package id.shisen.app.util;
 
+import android.util.Log;
+
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
@@ -24,6 +26,8 @@ import okhttp3.dnsoverhttps.DnsOverHttps;
  * 5. Known CDN Hardcoded IPs (e.g. hls.dramahot.top).
  */
 public class DnsFallbackResolver implements Dns {
+
+    private static final String TAG = "DnsFallbackResolver";
 
     @FunctionalInterface
     public interface TierResolver {
@@ -127,7 +131,9 @@ public class DnsFallbackResolver implements Dns {
                 List<InetAddress> direct = Collections.singletonList(InetAddress.getByName(h));
                 memoryCache.put(h, direct);
                 return direct;
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                safeLog(false, "Gagal resolve IP langsung: " + h, e);
+            }
         }
 
         // Tier 2: System DNS with Anti-Poison Sinkhole Filter
@@ -145,7 +151,9 @@ public class DnsFallbackResolver implements Dns {
                     // Pada TV (preferIpv4), simpan hasil IPv6-only sebagai cadangan dan coba DoH IPv4 dulu
                     ipv6OnlyFallback = cleanSys;
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                safeLog(false, "DNS sistem gagal untuk " + h, e);
+            }
         }
 
         // Tier 3: DoH Cloudflare (1.1.1.1)
@@ -157,7 +165,9 @@ public class DnsFallbackResolver implements Dns {
                     memoryCache.put(h, cleanCf);
                     return cleanCf;
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                safeLog(false, "DoH Cloudflare gagal untuk " + h, e);
+            }
         }
 
         // Tier 4: DoH Google (8.8.8.8)
@@ -169,7 +179,9 @@ public class DnsFallbackResolver implements Dns {
                     memoryCache.put(h, cleanGg);
                     return cleanGg;
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                safeLog(false, "DoH Google gagal untuk " + h, e);
+            }
         }
 
         // Tier 5: Known CDN Hardcoded IPs
@@ -178,7 +190,9 @@ public class DnsFallbackResolver implements Dns {
                 List<InetAddress> fallback = Collections.singletonList(InetAddress.getByName(knownIps.get(h)));
                 memoryCache.put(h, fallback);
                 return fallback;
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                safeLog(true, "Fallback IP statis gagal untuk " + h, e);
+            }
         }
 
         if (ipv6OnlyFallback != null && !ipv6OnlyFallback.isEmpty()) {
@@ -187,6 +201,19 @@ public class DnsFallbackResolver implements Dns {
         }
 
         throw new UnknownHostException("Unable to resolve host via cache, system, DoH, or fallback: " + h);
+    }
+
+    /** Aman dipanggil di unit test JVM murni tanpa mock android.util.Log. */
+    private static void safeLog(boolean warn, String message, Exception e) {
+        try {
+            if (warn) {
+                Log.w(TAG, message, e);
+            } else {
+                Log.d(TAG, message, e);
+            }
+        } catch (RuntimeException ignored) {
+            // Abaikan error stub android.util.Log saat unit test JVM
+        }
     }
 
     public static List<InetAddress> filterPoisonedIps(List<InetAddress> list) {

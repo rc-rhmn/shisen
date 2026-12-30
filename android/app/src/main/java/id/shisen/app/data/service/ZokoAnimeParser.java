@@ -114,6 +114,11 @@ public class ZokoAnimeParser {
             }
             referer = origin + "/";
         }
+        if (masterUrl.startsWith("//")) {
+            masterUrl = "https:" + masterUrl;
+        } else if (masterUrl.startsWith("/")) {
+            masterUrl = origin + masterUrl;
+        }
 
         StreamSource streamSource = new StreamSource(masterUrl, "HD", "ZokoAnime", true);
         streamSource.provider = "ZokoAnime";
@@ -129,6 +134,11 @@ public class ZokoAnimeParser {
                 String label = sObj.optString("label", "English");
                 boolean isDefault = sObj.optBoolean("default", false);
                 if (!url.isEmpty()) {
+                    if (url.startsWith("//")) {
+                        url = "https:" + url;
+                    } else if (url.startsWith("/")) {
+                        url = origin + url;
+                    }
                     String lang = SubtitleTrack.inferLanguage(label, sObj.optString("lang", ""));
                     streamSource.subtitles.add(new SubtitleTrack(url, lang, label, isDefault, referer));
                 }
@@ -176,8 +186,14 @@ public class ZokoAnimeParser {
         }
 
         String baseUri = "";
+        String originUri = "";
         if (masterUrl != null && masterUrl.contains("/")) {
             baseUri = masterUrl.substring(0, masterUrl.lastIndexOf('/') + 1);
+            int schemeEnd = masterUrl.indexOf("://");
+            if (schemeEnd != -1) {
+                int hostEnd = masterUrl.indexOf('/', schemeEnd + 3);
+                originUri = hostEnd != -1 ? masterUrl.substring(0, hostEnd) : masterUrl;
+            }
         }
 
         Pattern pAudio = Pattern.compile("#EXT-X-MEDIA:TYPE=AUDIO,([^\\r\\n]+)");
@@ -192,7 +208,11 @@ public class ZokoAnimeParser {
 
             if (uri != null && !uri.isEmpty()) {
                 String fullUri = uri;
-                if (!uri.startsWith("http://") && !uri.startsWith("https://")) {
+                if (uri.startsWith("//")) {
+                    fullUri = "https:" + uri;
+                } else if (uri.startsWith("/") && !originUri.isEmpty()) {
+                    fullUri = originUri + uri;
+                } else if (!uri.startsWith("http://") && !uri.startsWith("https://")) {
                     fullUri = baseUri + uri;
                 }
                 tracks.add(new AudioTrack(

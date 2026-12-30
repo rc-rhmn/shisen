@@ -43,9 +43,15 @@ public final class PlayerKeys {
         // Tombol khusus media di remote TV selalu aktif kapan saja
         switch (code) {
             case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
-            case KeyEvent.KEYCODE_MEDIA_PLAY:
-            case KeyEvent.KEYCODE_MEDIA_PAUSE:
                 host.togglePlayPause();
+                return true;
+
+            case KeyEvent.KEYCODE_MEDIA_PLAY:
+                host.play();
+                return true;
+
+            case KeyEvent.KEYCODE_MEDIA_PAUSE:
+                host.pause();
                 return true;
 
             case KeyEvent.KEYCODE_MEDIA_REWIND:

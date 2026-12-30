@@ -63,8 +63,8 @@ public class AniListSafeModeTest {
     @Test
     public void testBuildCatalogFiltersYearOnlyUsesStartDateRange() {
         String yearOnly = AniListClient.buildCatalogFilters("2026", "", "", "", "");
-        assertTrue(yearOnly.contains("startDate_greater: 20260101"));
-        assertTrue(yearOnly.contains("startDate_lesser: 20261231"));
+        assertTrue(yearOnly.contains("startDate_greater: 20251231"));
+        assertTrue(yearOnly.contains("startDate_lesser: 20270101"));
         assertFalse("Filter tahun tanpa musim tidak boleh pakai seasonYear agar Movie/OVA/ONA tetap muncul",
                 yearOnly.contains("seasonYear:"));
 
@@ -73,7 +73,7 @@ public class AniListSafeModeTest {
         assertTrue(withSeason.contains("seasonYear: 2026"));
 
         String withMonth = AniListClient.buildCatalogFilters("2026", "", "4", "", "");
-        assertTrue(withMonth.contains("startDate_greater: 20260401"));
-        assertTrue(withMonth.contains("startDate_lesser: 20260431"));
+        assertTrue(withMonth.contains("startDate_greater: 20260400"));
+        assertTrue(withMonth.contains("startDate_lesser: 20260501"));
     }
 }

@@ -66,4 +66,21 @@ public class AnimeToshoClientTest {
         assertTrue(AnimeToshoClient.isAttachmentMatchingEpisode("Signs & Songs [ID]", 14, false));
         assertTrue(AnimeToshoClient.isSignsOnlyLabel("Signs & Songs [ID]"));
     }
+
+    @Test(expected = java.io.IOException.class)
+    public void readBounded_throwsWhenPayloadExceedsLimit() throws Exception {
+        byte[] oversized = new byte[1024];
+        AnimeToshoClient.readBounded(new java.io.ByteArrayInputStream(oversized), 512, "Test");
+    }
+
+    @Test
+    public void decodeSubtitlePayload_decodesValidXzStream() throws Exception {
+        java.io.ByteArrayOutputStream compressed = new java.io.ByteArrayOutputStream();
+        try (org.tukaani.xz.XZOutputStream xzOut = new org.tukaani.xz.XZOutputStream(
+                compressed, new org.tukaani.xz.LZMA2Options(1))) {
+            xzOut.write("1\n00:00:01,000 --> 00:00:02,000\nHalo\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+        String decoded = AnimeToshoClient.decodeSubtitlePayload(compressed.toByteArray());
+        assertTrue(decoded.contains("Halo"));
+    }
 }

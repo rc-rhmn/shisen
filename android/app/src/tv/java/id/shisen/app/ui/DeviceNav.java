@@ -20,12 +20,14 @@ import id.shisen.app.util.TvFocusHelper;
 public final class DeviceNav {
 
     private static final int RAIL_COLLAPSED_DP = 64;
-    private static final int RAIL_EXPANDED_DP = 180;
+    private static final int RAIL_EXPANDED_DP = 212;
 
     private final MainActivity host;
     private View layoutTvSideRail;
     private View[] railLabels;
     private View railDividerSettings;
+    private View btnModeSwitcher;
+    private TextView tvMenuModeSwitch;
     private boolean isRailExpanded = false;
     private View dotMenuFavorit;
     private boolean favoriteHasNew = false;
@@ -41,6 +43,11 @@ public final class DeviceNav {
         layoutTvSideRail = root.findViewById(R.id.layout_tv_side_rail);
         railDividerSettings = root.findViewById(R.id.rail_divider_settings);
         dotMenuFavorit = root.findViewById(R.id.dot_menu_favorit);
+        btnModeSwitcher = root.findViewById(R.id.btn_mode_switcher);
+        tvMenuModeSwitch = root.findViewById(R.id.tv_menu_mode_switch);
+        if (btnModeSwitcher != null) {
+            btnModeSwitcher.setOnClickListener(v -> host.toggleTokusatsuMode());
+        }
 
         railLabels = new View[]{
                 root.findViewById(R.id.tv_app_logo),
@@ -48,6 +55,7 @@ public final class DeviceNav {
                 root.findViewById(R.id.tv_menu_surprise),
                 root.findViewById(R.id.tv_menu_downloads),
                 root.findViewById(R.id.tv_menu_search),
+                tvMenuModeSwitch,
                 host.tvMenuMusim,
                 host.tvMenuAiring,
                 host.tvMenuJadwal,
@@ -62,6 +70,7 @@ public final class DeviceNav {
                 host.findViewById(R.id.btn_surprise_trigger),
                 host.findViewById(R.id.btn_downloads_trigger),
                 host.findViewById(R.id.btn_search_trigger),
+                btnModeSwitcher,
                 host.menuItemMusim,
                 host.menuItemAiring,
                 host.menuItemJadwal,
@@ -95,7 +104,9 @@ public final class DeviceNav {
                 R.id.btn_prev_page,
                 R.id.btn_next_page,
                 R.id.btn_clear_history_all,
-                R.id.btn_collapse_search
+                R.id.btn_toku_filter,
+                R.id.btn_collapse_search,
+                R.id.btn_clear_search
         };
         for (int id : topFocusableIds) {
             View btn = root.findViewById(id);
@@ -111,6 +122,8 @@ public final class DeviceNav {
             boolean focusInRail = isViewDescendantOf(newFocus, layoutTvSideRail);
             setRailExpanded(focusInRail);
         });
+
+        applyTheme();
     }
 
     private void setRailExpanded(boolean expanded) {
@@ -135,9 +148,12 @@ public final class DeviceNav {
         final int sWidth = startWidth;
         final int tWidth = targetWidth;
 
+        boolean lgMotion = id.shisen.app.util.MotionHelper.isLiquidGlassMotionActive(host);
         railWidthAnimator = ValueAnimator.ofFloat(0f, 1f);
-        railWidthAnimator.setDuration(160);
-        railWidthAnimator.setInterpolator(new DecelerateInterpolator());
+        railWidthAnimator.setDuration(lgMotion ? 320L : 160L);
+        railWidthAnimator.setInterpolator(lgMotion
+                ? id.shisen.app.util.MotionHelper.LIQUID_SETTLE
+                : new DecelerateInterpolator());
         railWidthAnimator.addUpdateListener(anim -> {
             float frac = anim.getAnimatedFraction();
             int curWidth = (int) (sWidth + (tWidth - sWidth) * frac);
@@ -159,6 +175,9 @@ public final class DeviceNav {
             }
         });
         railWidthAnimator.start();
+        if (expanded && lgMotion) {
+            id.shisen.app.util.MotionHelper.playGlassSheen(layoutTvSideRail, true);
+        }
     }
 
     private void setLabelsVisible(boolean visible, float initialAlpha) {
@@ -241,6 +260,9 @@ public final class DeviceNav {
         }
     }
 
+    public void syncFabPaginationOffset() {
+    }
+
     public void onTabChanged(MainActivity.MainTab tab) {
         updateTvRailHighlight(tab);
     }
@@ -248,21 +270,22 @@ public final class DeviceNav {
     public void applyTheme() {
         if (host == null) return;
         int accent = id.shisen.app.util.AnimeThemeManager.getPrimaryAccentColor(host);
-        int[] actionIds = {R.id.btn_surprise_trigger, R.id.btn_downloads_trigger, R.id.btn_search_trigger};
+        DeviceNavHelper.applySideRailTheme(host, layoutTvSideRail, railDividerSettings);
+        int[] actionIds = {R.id.btn_surprise_trigger, R.id.btn_downloads_trigger, R.id.btn_search_trigger, R.id.btn_mode_switcher};
         for (int btnId : actionIds) {
             View actionBtn = host.findViewById(btnId);
             if (actionBtn != null) {
                 id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
                         actionBtn,
                         id.shisen.app.util.AnimeThemeManager.createTvFocusDrawable(host, true));
-                tintRailIcon(actionBtn, accent);
+                DeviceNavHelper.tintFirstIcon(actionBtn, accent);
             }
         }
         if (host.menuItemSettings != null) {
             id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
                     host.menuItemSettings,
                     id.shisen.app.util.AnimeThemeManager.createTvFocusDrawable(host, true));
-            tintRailIcon(host.menuItemSettings, accent);
+            DeviceNavHelper.tintFirstIcon(host.menuItemSettings, accent);
         }
         int[] topBtnIds = {R.id.btn_clear_history_all, R.id.btn_clear_search};
         for (int btnId : topBtnIds) {
@@ -274,50 +297,34 @@ public final class DeviceNav {
             }
         }
         updateTvRailHighlight(host.getCurrentTab());
-    }
-
-    private void tintRailIcon(View item, int color) {
-        if (!(item instanceof android.view.ViewGroup)) return;
-        android.view.ViewGroup vg = (android.view.ViewGroup) item;
-        for (int i = 0; i < vg.getChildCount(); i++) {
-            View child = vg.getChildAt(i);
-            if (child instanceof android.widget.ImageView) {
-                ((android.widget.ImageView) child).setImageTintList(android.content.res.ColorStateList.valueOf(color));
-                break;
-            }
-        }
+        updateNavigationChrome();
     }
 
     private void updateTvRailHighlight(MainActivity.MainTab currentTab) {
         if (host == null) return;
-        View[] items = {
-                host.menuItemMusim, host.menuItemAiring, host.menuItemJadwal,
-                host.menuItemRiwayat, host.menuItemFavorit, host.menuItemKatalog, host.menuItemGenre,
-                host.menuItemSettings
-        };
-        TextView[] titles = {
-                host.tvMenuMusim, host.tvMenuAiring, host.tvMenuJadwal,
-                host.tvMenuRiwayat, host.tvMenuFavorit, host.tvMenuKatalog, host.tvMenuGenre,
-                host.tvMenuSettings
-        };
-        MainActivity.MainTab[] tabEnums = {
-                MainActivity.MainTab.MUSIM, MainActivity.MainTab.AIRING, MainActivity.MainTab.JADWAL,
-                MainActivity.MainTab.RIWAYAT, MainActivity.MainTab.FAVORIT, MainActivity.MainTab.KATALOG, MainActivity.MainTab.GENRE,
-                MainActivity.MainTab.PENGATURAN
-        };
+        View[] items = DeviceNavHelper.getMenuItems(host);
+        TextView[] titles = DeviceNavHelper.getMenuTitles(host);
+        MainActivity.MainTab[] tabEnums = DeviceNavHelper.ALL_MENU_TABS;
 
-        int activeColor = id.shisen.app.util.AnimeThemeManager.getPrimaryAccentColor(host);
-        int inactiveTextColor = ContextCompat.getColor(host, R.color.text_frost_bright);
-        int inactiveIconColor = ContextCompat.getColor(host, R.color.text_frost_subtle);
+        boolean isLiquidGlass = id.shisen.app.util.AnimeThemeManager.isLiquidGlassTheme(host);
+        int activeColor = isLiquidGlass
+                ? 0xFFF0FAFF
+                : id.shisen.app.util.AnimeThemeManager.getPrimaryAccentColor(host);
+        int inactiveTextColor = isLiquidGlass
+                ? 0xFFCFE6F7
+                : ContextCompat.getColor(host, R.color.text_frost_bright);
+        int inactiveIconColor = isLiquidGlass
+                ? 0xFFCFE6F7
+                : ContextCompat.getColor(host, R.color.text_frost_subtle);
 
         for (int i = 0; i < items.length; i++) {
             if (items[i] == null || titles[i] == null) continue;
-            boolean isActive = (tabEnums[i] == currentTab);
+            boolean isActive = DeviceNavHelper.isMenuTabActive(host, tabEnums[i], currentTab);
             id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
                     items[i],
                     id.shisen.app.util.AnimeThemeManager.createTvFocusDrawable(host, true));
             items[i].setSelected(isActive);
-            tintRailIcon(items[i], isActive ? activeColor : inactiveIconColor);
+            DeviceNavHelper.tintFirstIcon(items[i], isActive ? activeColor : inactiveIconColor);
             titles[i].setTextColor(isActive ? activeColor : inactiveTextColor);
             titles[i].setTypeface(null, isActive ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         }
@@ -351,6 +358,16 @@ public final class DeviceNav {
 
     public View getActiveRailItem() {
         if (host == null) return null;
+        if (host.isTokusatsuMode()) {
+            switch (host.getCurrentTokuTab()) {
+                case RIWAYAT: return host.menuItemRiwayat;
+                case FAVORIT: return host.menuItemFavorit;
+                case PENGATURAN: return host.menuItemSettings;
+                case KATALOG:
+                default:
+                    return host.menuItemKatalog;
+            }
+        }
         MainActivity.MainTab tab = host.getCurrentTab();
         if (tab == null) return host.menuItemMusim;
 
@@ -376,7 +393,30 @@ public final class DeviceNav {
     }
 
     /** Android TV selalu memakai Original Rail/Grid tanpa variasi layout Mobile. */
-    public void updateNavigationChrome() {}
+    public void updateNavigationChrome() {
+        if (host == null) return;
+        boolean isToku = host.isTokusatsuMode();
+        DeviceNavHelper.setAnimeOnlyMenuVisibility(host, isToku);
+        boolean isLiquidGlass = id.shisen.app.util.AnimeThemeManager.isLiquidGlassTheme(host);
+        int activeColor = isLiquidGlass
+                ? 0xFFF0FAFF
+                : id.shisen.app.util.AnimeThemeManager.getPrimaryAccentColor(host);
+        int inactiveIcon = isLiquidGlass
+                ? 0xFFCFE6F7
+                : ContextCompat.getColor(host, R.color.text_frost_subtle);
+        int inactiveText = isLiquidGlass
+                ? 0xFFCFE6F7
+                : ContextCompat.getColor(host, R.color.text_frost_bright);
+        if (btnModeSwitcher != null) {
+            btnModeSwitcher.setSelected(isToku);
+            DeviceNavHelper.tintFirstIcon(btnModeSwitcher, isToku ? activeColor : inactiveIcon);
+        }
+        if (tvMenuModeSwitch != null) {
+            tvMenuModeSwitch.setText(isToku ? R.string.mode_tokusatsu : R.string.mode_anime);
+            tvMenuModeSwitch.setTextColor(isToku ? activeColor : inactiveText);
+            tvMenuModeSwitch.setTypeface(null, isToku ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        }
+    }
 
     public boolean isUsingBottomDock() {
         return false;

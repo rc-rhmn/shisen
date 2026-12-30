@@ -54,56 +54,62 @@ public class AppUpdateManagerTest {
     }
 
     @Test
-    public void testFindNewerReleaseFromReleasesArray() {
+    public void testFindNewerReleaseFromReleasesArrayIgnoresBetaAndPrerelease() {
         String json = "[\n" +
                 "  {\n" +
-                "    \"tag_name\": \"v1.1.0-beta.30\",\n" +
+                "    \"tag_name\": \"v2.0.0-beta.3\",\n" +
+                "    \"prerelease\": true,\n" +
+                "    \"body\": \"Beta prerelease\"\n" +
+                "  },\n" +
+                "  {\n" +
+                "    \"tag_name\": \"v1.2.0-beta.1\",\n" +
+                "    \"prerelease\": false,\n" +
+                "    \"body\": \"Beta tag without prerelease flag\"\n" +
+                "  },\n" +
+                "  {\n" +
+                "    \"tag_name\": \"v1.1.0\",\n" +
+                "    \"prerelease\": false,\n" +
                 "    \"body\": \"Perbaikan TV Coocaa SSL\",\n" +
                 "    \"assets\": [\n" +
                 "      {\n" +
-                "        \"name\": \"shisen-release-v1.1.0-beta.30.apk\",\n" +
-                "        \"browser_download_url\": \"https://github.com/asfaraguest/shisen/releases/download/v1.1.0-beta.30/shisen-release-v1.1.0-beta.30.apk\"\n" +
+                "        \"name\": \"shisen-release-v1.1.0.apk\",\n" +
+                "        \"browser_download_url\": \"https://github.com/asfaraguest/shisen/releases/download/v1.1.0/shisen-release-v1.1.0.apk\"\n" +
                 "      },\n" +
                 "      {\n" +
-                "        \"name\": \"shisen-tv-release-v1.1.0-beta.30.apk\",\n" +
-                "        \"browser_download_url\": \"https://github.com/asfaraguest/shisen/releases/download/v1.1.0-beta.30/shisen-tv-release-v1.1.0-beta.30.apk\"\n" +
+                "        \"name\": \"shisen-tv-release-v1.1.0.apk\",\n" +
+                "        \"browser_download_url\": \"https://github.com/asfaraguest/shisen/releases/download/v1.1.0/shisen-tv-release-v1.1.0.apk\"\n" +
                 "      }\n" +
                 "    ]\n" +
-                "  },\n" +
-                "  {\n" +
-                "    \"tag_name\": \"v1.1.0-beta.29\"\n" +
                 "  }\n" +
                 "]";
 
-        // TV flavor
-        AppUpdateManager.UpdateCandidate candidateTv = AppUpdateManager.findNewerRelease(json, "1.1.0-beta.29", true);
+        AppUpdateManager.UpdateCandidate candidateTv = AppUpdateManager.findNewerRelease(json, "1.0.9", true);
         assertNotNull(candidateTv);
-        assertEquals("1.1.0-beta.30", candidateTv.version);
-        assertTrue(candidateTv.downloadUrl.contains("shisen-tv-release-v1.1.0-beta.30.apk"));
+        assertEquals("1.1.0", candidateTv.version);
+        assertTrue(candidateTv.downloadUrl.contains("shisen-tv-release-v1.1.0.apk"));
 
         // Mobile flavor
-        AppUpdateManager.UpdateCandidate candidateMobile = AppUpdateManager.findNewerRelease(json, "1.1.0-beta.29", false);
+        AppUpdateManager.UpdateCandidate candidateMobile = AppUpdateManager.findNewerRelease(json, "1.0.9", false);
         assertNotNull(candidateMobile);
-        assertEquals("1.1.0-beta.30", candidateMobile.version);
-        assertTrue(candidateMobile.downloadUrl.contains("shisen-release-v1.1.0-beta.30.apk"));
+        assertEquals("1.1.0", candidateMobile.version);
+        assertTrue(candidateMobile.downloadUrl.contains("shisen-release-v1.1.0.apk"));
 
         // Same version -> null
-        AppUpdateManager.UpdateCandidate candidateSame = AppUpdateManager.findNewerRelease(json, "1.1.0-beta.30", true);
-        assertNull(candidateSame);
+        assertNull(AppUpdateManager.findNewerRelease(json, "1.1.0", true));
     }
 
     @Test
     public void testFindNewerReleaseFallbackDeterministicUrl() {
         String jsonWithoutAssets = "[\n" +
                 "  {\n" +
-                "    \"tag_name\": \"v1.1.0-beta.30\",\n" +
+                "    \"tag_name\": \"v1.1.0\",\n" +
                 "    \"assets\": []\n" +
                 "  }\n" +
                 "]";
 
-        AppUpdateManager.UpdateCandidate candidate = AppUpdateManager.findNewerRelease(jsonWithoutAssets, "1.1.0-beta.29", true);
+        AppUpdateManager.UpdateCandidate candidate = AppUpdateManager.findNewerRelease(jsonWithoutAssets, "1.0.9", true);
         assertNotNull(candidate);
-        assertEquals("https://github.com/rc-rhmn/shisen/releases/download/v1.1.0-beta.30/shisen-tv-release-v1.1.0-beta.30.apk", candidate.downloadUrl);
+        assertEquals("https://github.com/rc-rhmn/shisen/releases/download/v1.1.0/shisen-tv-release-v1.1.0.apk", candidate.downloadUrl);
     }
 
     @Test

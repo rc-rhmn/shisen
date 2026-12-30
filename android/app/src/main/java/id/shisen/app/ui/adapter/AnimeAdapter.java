@@ -26,6 +26,7 @@ import id.shisen.app.ui.detail.DetailActivity;
 import id.shisen.app.util.AppSettings;
 import id.shisen.app.util.HapticHelper;
 import id.shisen.app.util.ImageLoader;
+import id.shisen.app.util.MotionHelper;
 
 public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     public static final int VIEW_TYPE_HERO = 0;
@@ -628,14 +629,14 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         boolean sao = id.shisen.app.util.AnimeThemeManager.isMobileSaoEnabled();
         boolean isTv = id.shisen.app.ui.player.PlayerKeys.isTv();
         boolean tensura = !isTv && id.shisen.app.util.AnimeThemeManager.isTensuraTheme(context);
-        boolean liquidGlass = !isTv && id.shisen.app.util.AnimeThemeManager.isLiquidGlassTheme(context);
+        boolean isLiquidGlassTheme = id.shisen.app.util.AnimeThemeManager.isLiquidGlassTheme(context);
+        boolean liquidGlass = !isTv && isLiquidGlassTheme;
         boolean classic = !isTv && id.shisen.app.util.AnimeThemeManager.isClassicTheme(context);
         boolean aero = !isTv && id.shisen.app.util.AnimeThemeManager.isAeroTheme(context);
-        boolean catppuccin = !isTv && id.shisen.app.util.AnimeThemeManager.isCatppuccinTheme(context);
         boolean yorha = !isTv && id.shisen.app.util.AnimeThemeManager.isYorhaTheme(context);
-        boolean mangaInk = !isTv && id.shisen.app.util.AnimeThemeManager.isMangaInkTheme(context);
+        boolean magi = !isTv && id.shisen.app.util.AnimeThemeManager.isMagiTheme(context);
         boolean sakura = !isTv && id.shisen.app.util.AnimeThemeManager.isSakuraTheme(context);
-        boolean modernSkin = aero || catppuccin || yorha || mangaInk || sakura;
+        boolean modernSkin = aero || yorha || magi || sakura;
         float d = context.getResources().getDisplayMetrics().density;
         if (holder.cardHero instanceof com.google.android.material.card.MaterialCardView) {
             id.shisen.app.util.AnimeThemeManager.applyThemedCardFrame(
@@ -651,7 +652,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         if (holder.viewHeroScrimHorizontal != null) {
             if (tensura || liquidGlass || aero || isTv) {
                 holder.viewHeroScrimHorizontal.setBackground(
-                        id.shisen.app.util.AnimeThemeManager.createTensuraHeroHorizontalScrimDrawable());
+                        id.shisen.app.util.AnimeThemeManager.createHeroHorizontalScrimDrawable(context));
                 holder.viewHeroScrimHorizontal.setVisibility(View.VISIBLE);
             } else {
                 holder.viewHeroScrimHorizontal.setVisibility(View.GONE);
@@ -662,8 +663,8 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             if (sao) {
                 holder.viewHeroScrim.setBackground(id.shisen.app.util.AnimeThemeManager.createSaoPosterScrimDrawable());
             } else if (tensura || liquidGlass || aero || isTv) {
-                holder.viewHeroScrim.setBackground(id.shisen.app.util.AnimeThemeManager.createFrostedHeroBottomScrimDrawable());
-            } else if (catppuccin || yorha || mangaInk || sakura) {
+                holder.viewHeroScrim.setBackground(id.shisen.app.util.AnimeThemeManager.createHeroBottomScrimDrawable(context));
+            } else if (yorha || magi || sakura) {
                 holder.viewHeroScrim.setBackground(new android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                         new int[]{0x00000000,
@@ -707,7 +708,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         if (holder.btnHeroInfo instanceof com.google.android.material.button.MaterialButton) {
             com.google.android.material.button.MaterialButton infoBtn =
                     (com.google.android.material.button.MaterialButton) holder.btnHeroInfo;
-            int infoFg = (sao || tensura || liquidGlass)
+            int infoFg = (tensura || isLiquidGlassTheme)
                     ? 0xFFE8F4FF
                     : androidx.core.content.ContextCompat.getColor(context, R.color.text_frost_bright);
             infoBtn.setIconResource(R.drawable.ic_info);
@@ -742,7 +743,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         }
 
         holder.tvHeroFormat.setText(anime.format != null ? anime.format : "TV");
-        if (sao || tensura || liquidGlass || classic || modernSkin) {
+        if (sao || tensura || isLiquidGlassTheme || classic || modernSkin) {
             id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
                     holder.tvHeroFormat, id.shisen.app.util.AnimeThemeManager.createBadgeFrostDrawable(context));
         }
@@ -750,7 +751,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         if (anime.score > 0) {
             holder.tvHeroScore.setVisibility(View.VISIBLE);
             holder.tvHeroScore.setText(String.format(Locale.US, "%.1f", anime.score));
-            if (sao || tensura || liquidGlass || classic || modernSkin) {
+            if (sao || tensura || isLiquidGlassTheme || classic || modernSkin) {
                 id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
                         holder.tvHeroScore, id.shisen.app.util.AnimeThemeManager.createBadgeFrostDrawable(context));
             }
@@ -791,7 +792,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             HapticHelper.performClick(v);
             Intent intent = new Intent(context, DetailActivity.class);
             intent.putExtra("anime", anime);
-            context.startActivity(intent);
+            MotionHelper.openDetail(context, intent, holder.ivHeroBackdrop);
         };
 
         View.OnClickListener playHeroAction = v -> {
@@ -799,7 +800,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             Intent intent = new Intent(context, DetailActivity.class);
             intent.putExtra("anime", anime);
             intent.putExtra("autoPlay", true);
-            context.startActivity(intent);
+            MotionHelper.openDetail(context, intent, holder.ivHeroBackdrop);
         };
 
         holder.itemView.setOnClickListener(openDetailAction);
@@ -829,8 +830,6 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         boolean sao = id.shisen.app.util.AnimeThemeManager.isMobileSaoEnabled();
         boolean tensura = !id.shisen.app.ui.player.PlayerKeys.isTv()
                 && id.shisen.app.util.AnimeThemeManager.isTensuraTheme(context);
-        boolean liquidGlass = !id.shisen.app.ui.player.PlayerKeys.isTv()
-                && id.shisen.app.util.AnimeThemeManager.isLiquidGlassTheme(context);
         if (themeChanged) {
             if (holder.cardAnime instanceof com.google.android.material.card.MaterialCardView) {
                 id.shisen.app.util.AnimeThemeManager.applyThemedCardFrame(
@@ -930,7 +929,9 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         bindEditorialExtras(holder, anime);
 
         // Muat thumbnail 320x480 untuk efisiensi memori & kelancaran scroll
-        ImageLoader.loadThumb(anime.poster, holder.ivPoster);
+        String coverUrl = (anime.poster != null && !anime.poster.isEmpty() && !"null".equalsIgnoreCase(anime.poster))
+                ? anime.poster : anime.banner;
+        ImageLoader.loadThumb(coverUrl, holder.ivPoster);
     }
 
     public static class HeroViewHolder extends RecyclerView.ViewHolder {
@@ -963,10 +964,12 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             if (btnHeroPlay != null) {
                 btnHeroPlay.setFocusable(true);
                 id.shisen.app.util.TvFocusHelper.attachFocusScale(btnHeroPlay, 1.05f);
+                MotionHelper.attachLiquidGlassTouch(btnHeroPlay);
             }
             if (btnHeroInfo != null) {
                 btnHeroInfo.setFocusable(true);
                 id.shisen.app.util.TvFocusHelper.attachFocusScale(btnHeroInfo, 1.05f);
+                MotionHelper.attachLiquidGlassTouch(btnHeroInfo);
             }
         }
     }
@@ -1122,12 +1125,13 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
                 HapticHelper.performClick(v);
                 Intent intent = new Intent(v.getContext(), DetailActivity.class);
                 intent.putExtra("anime", boundAnime);
-                v.getContext().startActivity(intent);
+                MotionHelper.openDetail(v.getContext(), intent, ivPoster);
             };
             itemView.setOnClickListener(openDetail);
             if (cardAnime != null) {
                 cardAnime.setOnClickListener(openDetail);
             }
+            MotionHelper.attachPressScale(cardAnime != null ? cardAnime : itemView);
 
             if (cardAnime instanceof com.google.android.material.card.MaterialCardView) {
                 id.shisen.app.util.TvFocusHelper.attachCardFocus((com.google.android.material.card.MaterialCardView) cardAnime, 1.05f);

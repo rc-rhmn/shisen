@@ -28,6 +28,41 @@ public final class TvFocusHelper {
         final int focusStrokePx = Math.max(4, (int) (2.5f * view.getResources().getDisplayMetrics().density));
 
         view.setOnFocusChangeListener((v, hasFocus) -> {
+            if (MotionHelper.isLiquidGlassMotionActive(v.getContext())) {
+                v.animate().cancel();
+                if (hasFocus) {
+                    v.animate()
+                            .scaleX(focusedScale)
+                            .scaleY(focusedScale)
+                            .translationZ(16f)
+                            .setDuration(380L)
+                            .setInterpolator(MotionHelper.LIQUID_SPRING)
+                            .withLayer()
+                            .start();
+                    MotionHelper.playGlassSheen(v, true);
+                } else {
+                    v.animate()
+                            .scaleX(1.0f)
+                            .scaleY(1.0f)
+                            .translationZ(0f)
+                            .setDuration(280L)
+                            .setInterpolator(MotionHelper.LIQUID_SETTLE)
+                            .withLayer()
+                            .start();
+                }
+                if (v instanceof MaterialButton) {
+                    MaterialButton mb = (MaterialButton) v;
+                    if (hasFocus) {
+                        mb.setStrokeColor(ColorStateList.valueOf(0xE6FFFFFF));
+                        mb.setStrokeWidth(focusStrokePx);
+                    } else {
+                        mb.setStrokeColor(origStrokeColor);
+                        mb.setStrokeWidth(origStrokeWidth);
+                    }
+                }
+                return;
+            }
+
             float targetScale = hasFocus ? focusedScale : 1.0f;
             float targetZ = hasFocus ? 14f : 0f;
 
@@ -60,11 +95,38 @@ public final class TvFocusHelper {
      */
     public static void attachCardFocus(MaterialCardView card, float focusedScale) {
         if (card == null) return;
-        final int defaultStrokePx = Math.max(1, (int) (1.0f * card.getResources().getDisplayMetrics().density));
         final int focusStrokePx = Math.max(5, (int) (3.0f * card.getResources().getDisplayMetrics().density));
-        final ColorStateList defaultBgColor = card.getCardBackgroundColor();
 
         card.setOnFocusChangeListener((v, hasFocus) -> {
+            if (MotionHelper.isLiquidGlassMotionActive(card.getContext())) {
+                card.animate().cancel();
+                if (hasFocus) {
+                    card.animate()
+                            .scaleX(focusedScale)
+                            .scaleY(focusedScale)
+                            .translationZ(20f)
+                            .setDuration(380L)
+                            .setInterpolator(MotionHelper.LIQUID_SPRING)
+                            .withLayer()
+                            .start();
+                    card.setStrokeColor(0xD9FFFFFF);
+                    card.setStrokeWidth(focusStrokePx);
+                    card.setCardBackgroundColor(0x8F182D4D);
+                    MotionHelper.playGlassSheen(card, false);
+                } else {
+                    card.animate()
+                            .scaleX(1.0f)
+                            .scaleY(1.0f)
+                            .translationZ(0f)
+                            .setDuration(280L)
+                            .setInterpolator(MotionHelper.LIQUID_SETTLE)
+                            .withLayer()
+                            .start();
+                    AnimeThemeManager.applyThemedCardFrame(card, card.getContext(), false);
+                }
+                return;
+            }
+
             float targetScale = hasFocus ? focusedScale : 1.0f;
             float targetZ = hasFocus ? 18f : 0f;
 
@@ -76,17 +138,19 @@ public final class TvFocusHelper {
                     .setInterpolator(INTERPOLATOR)
                     .start();
 
-            int defaultStrokeColor = AnimeThemeManager.getBorderColor(card.getContext());
-            int focusedStrokeColor = AnimeThemeManager.getPrimaryAccentColor(card.getContext());
-            int surfaceColor = AnimeThemeManager.getSurfaceColor(card.getContext());
-            ColorStateList focusedBgColor = ColorStateList.valueOf(
-                    AnimeThemeManager.withAlpha(focusedStrokeColor, 0x26) == 0 ? surfaceColor :
-                            blendOverlay(surfaceColor, focusedStrokeColor)
-            );
-
-            card.setStrokeColor(hasFocus ? focusedStrokeColor : defaultStrokeColor);
-            card.setStrokeWidth(hasFocus ? focusStrokePx : defaultStrokePx);
-            card.setCardBackgroundColor(hasFocus ? focusedBgColor : (defaultBgColor != null ? ColorStateList.valueOf(surfaceColor) : defaultBgColor));
+            if (hasFocus) {
+                int focusedStrokeColor = AnimeThemeManager.getPrimaryAccentColor(card.getContext());
+                int surfaceColor = AnimeThemeManager.getSurfaceColor(card.getContext());
+                ColorStateList focusedBgColor = ColorStateList.valueOf(
+                        AnimeThemeManager.withAlpha(focusedStrokeColor, 0x26) == 0 ? surfaceColor :
+                                blendOverlay(surfaceColor, focusedStrokeColor)
+                );
+                card.setStrokeColor(focusedStrokeColor);
+                card.setStrokeWidth(focusStrokePx);
+                card.setCardBackgroundColor(focusedBgColor);
+            } else {
+                AnimeThemeManager.applyThemedCardFrame(card, card.getContext(), false);
+            }
         });
     }
 

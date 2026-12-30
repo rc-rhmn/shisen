@@ -13,6 +13,7 @@ import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -53,8 +54,7 @@ public class DeepTranslateClient {
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
 
     private static final Pattern SRT_BLOCK_PATTERN = Pattern.compile(
-            "(\\d+)\\s*\\r?\\n(\\d{2}:\\d{2}:\\d{2}[,\\.]\\d{3})\\s*-->\\s*(\\d{2}:\\d{2}:\\d{2}[,\\.]\\d{3})\\s*\\r?\\n([\\s\\S]*?)(?=(?:\\r?\\n\\s*\\d+\\s*\\r?\\n\\d{2}:\\d{2}:\\d{2}|$))",
-            Pattern.MULTILINE
+            "(\\d+)\\s*\\r?\\n(\\d{2}:\\d{2}:\\d{2}[,\\.]\\d{3})\\s*-->\\s*(\\d{2}:\\d{2}:\\d{2}[,\\.]\\d{3})\\s*\\r?\\n([\\s\\S]*?)(?=(?:\\r?\\n\\s*\\d+\\s*\\r?\\n\\d{2}:\\d{2}:\\d{2}|\\z))"
     );
 
     public interface Callback {
@@ -70,7 +70,7 @@ public class DeepTranslateClient {
     public static void translateAsync(Context context, String sourceUrl, List<SubtitleCue> cues, boolean forceRefresh,
                                       java.util.function.BooleanSupplier isCancelled, Callback callback) {
         if (cues == null || cues.isEmpty()) {
-            if (callback != null) callback.onError("Daftar subtitle kosong");
+            postError(callback, "Daftar subtitle kosong");
             return;
         }
 
@@ -82,12 +82,13 @@ public class DeepTranslateClient {
 
             if (!forceRefresh && cacheFile != null && cacheFile.exists() && cacheFile.length() > 0) {
                 List<SubtitleCue> cached = loadFromDiskCache(cacheFile);
-                if (cached != null && !cached.isEmpty() && !AiSubtitleService.containsDominantArabicScript(cached)
+                if (isValidCacheCueRatio(cues, cached)
+                        && !AiSubtitleService.containsDominantArabicScript(cached)
                         && !AiSubtitleService.hasExcessiveUntranslatedEnglish(cues, cached)) {
                     List<SubtitleCue> sanitized = finalizeCues(cached);
                     postSuccess(callback, sanitized);
                     return;
-                } else if (cached != null && !cached.isEmpty()) {
+                } else {
                     cacheFile.delete();
                 }
             }
@@ -97,9 +98,12 @@ public class DeepTranslateClient {
                 List<SubtitleCue> translated = translateBatchesSync(cues, isCancelled, callback);
                 if (isCancelled != null && isCancelled.getAsBoolean()) return;
                 if (translated != null && !translated.isEmpty()) {
+                    if (AiSubtitleService.containsDominantArabicScript(translated)
+                            || AiSubtitleService.hasExcessiveUntranslatedEnglish(cues, translated)) {
+                        throw new IOException("Hasil terjemahan DeepTranslate gagal validasi bahasa");
+                    }
                     List<SubtitleCue> finalized = finalizeCues(translated);
-                    if (cacheFile != null && !AiSubtitleService.containsDominantArabicScript(finalized)
-                            && !AiSubtitleService.hasExcessiveUntranslatedEnglish(cues, finalized)) {
+                    if (cacheFile != null) {
                         saveToDiskCache(cacheFile, finalized);
                     }
                     postSuccess(callback, finalized);
@@ -112,7 +116,7 @@ public class DeepTranslateClient {
             }
 
             if (isCancelled == null || !isCancelled.getAsBoolean()) {
-                if (callback != null) callback.onError(errMsg);
+                postError(callback, errMsg);
             }
         });
     }
@@ -253,13 +257,26 @@ public class DeepTranslateClient {
         long m = (ms % 3600000) / 60000;
         long s = (ms % 60000) / 1000;
         long msec = ms % 1000;
-        return String.format("%02d:%02d:%02d,%03d", h, m, s, msec);
+        return String.format(Locale.US, "%02d:%02d:%02d,%03d", h, m, s, msec);
     }
 
     private static void postSuccess(Callback callback, List<SubtitleCue> cues) {
         if (callback != null) {
             callback.onSuccess(cues);
         }
+    }
+
+    private static void postError(Callback callback, String error) {
+        if (callback != null) {
+            callback.onError(error);
+        }
+    }
+
+    static boolean isValidCacheCueRatio(List<SubtitleCue> source, List<SubtitleCue> cached) {
+        if (source == null || source.isEmpty() || cached == null || cached.isEmpty()) {
+            return false;
+        }
+        return cached.size() <= source.size() && (cached.size() * 100L) >= (source.size() * 80L);
     }
 
     private static String generateCacheKey(String sourceUrl, List<SubtitleCue> cues) {
@@ -285,16 +302,27 @@ public class DeepTranslateClient {
         return new File(dir, key + ".cache");
     }
 
-    private static void saveToDiskCache(File file, List<SubtitleCue> cues) {
-        try (FileOutputStream fos = new FileOutputStream(file)) {
+    static void saveToDiskCache(File file, List<SubtitleCue> cues) {
+        File tmp = new File(file.getParentFile(), file.getName() + ".tmp");
+        try (FileOutputStream fos = new FileOutputStream(tmp)) {
             for (SubtitleCue c : cues) {
                 String line = c.startMs + "|" + c.endMs + "|" + c.text.replace("\n", "\\n") + "\n";
                 fos.write(line.getBytes(StandardCharsets.UTF_8));
             }
-        } catch (Exception ignored) {}
+            fos.getFD().sync();
+        } catch (Exception e) {
+            tmp.delete();
+            return;
+        }
+        if (!tmp.renameTo(file)) {
+            file.delete();
+            if (!tmp.renameTo(file)) {
+                tmp.delete();
+            }
+        }
     }
 
-    private static List<SubtitleCue> loadFromDiskCache(File file) {
+    static List<SubtitleCue> loadFromDiskCache(File file) {
         try (FileInputStream fis = new FileInputStream(file);
              java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream((int) Math.min(file.length(), 65536))) {
             byte[] buf = new byte[8192];

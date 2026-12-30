@@ -16,7 +16,7 @@ public class SubtitleParser {
     );
 
     private static final Pattern ASS_TAG_RE = Pattern.compile("\\{[^}]*\\}");
-    private static final Pattern HTML_TAG_RE = Pattern.compile("<[^>]*>");
+    private static final Pattern HTML_TAG_RE = Pattern.compile("</?(?:i|b|u|s|font|br|span|p|ruby|rt|rp)\\b[^>]*>", Pattern.CASE_INSENSITIVE);
 
     public static List<SubtitleCue> parse(String rawContent) {
         if (rawContent == null || rawContent.trim().isEmpty()) {
@@ -26,11 +26,11 @@ public class SubtitleParser {
         String content = rawContent.replace("\uFEFF", "").replace("\r\n", "\n").replace("\r", "\n");
         String[] lines = content.split("\n");
 
-        // Deteksi format ASS / SSA
+        // Deteksi format ASS / SSA (scan seluruh baris agar file dengan [Fonts] besar tetap terdeteksi)
         boolean isAss = false;
-        int checkLimit = Math.min(lines.length, 250);
-        for (int i = 0; i < checkLimit; i++) {
-            if (lines[i].trim().toLowerCase().startsWith("dialogue:")) {
+        for (String line : lines) {
+            String trimmed = line.trim().toLowerCase();
+            if (trimmed.startsWith("dialogue:") || "[script info]".equals(trimmed) || "[v4+ styles]".equals(trimmed)) {
                 isAss = true;
                 break;
             }

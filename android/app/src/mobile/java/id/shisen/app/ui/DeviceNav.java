@@ -34,6 +34,7 @@ public final class DeviceNav {
     private boolean isFoldedMenuOpen = false;
 
     private LinearLayout layoutBottomNav;
+    private int lastActiveBottomDockIndex = -1;
     private LinearLayout layoutBottomNavRow;
     private View viewBottomNavDivider;
     private View navBottomMusim, navBottomJadwal, navBottomKatalog, navBottomFavorit, navBottomMore;
@@ -51,6 +52,9 @@ public final class DeviceNav {
     private int lastSidebarViewportHeight = -1;
     private int lastFeedPageIndex = 0;
     private LinearLayout layoutPagination;
+    private View layoutModeSwitcher, btnModeAnime, btnModeTokusatsu, btnModeSwitcher;
+    private TextView tvModeBadge;
+    private Boolean lastModeToku = null;
 
     public DeviceNav(MainActivity host) {
         this.host = host;
@@ -76,14 +80,28 @@ public final class DeviceNav {
             if (tvKanji != null) tvKanji.setVisibility(View.GONE);
         }
         if (scrollSidebarMenu != null) {
-            scrollSidebarMenu.setPageCount(7);
+            scrollSidebarMenu.setPageCount(host != null && host.isTokusatsuMode() ? 3 : 7);
             scrollSidebarMenu.setOnPageSnapListener(pageIndex -> {
+                if (host == null) return;
+                if (host.isTokusatsuMode()) {
+                    MainActivity.TokuTab[] tokuTabs = {
+                            MainActivity.TokuTab.RIWAYAT, MainActivity.TokuTab.FAVORIT, MainActivity.TokuTab.KATALOG
+                    };
+                    if (pageIndex >= 0 && pageIndex < tokuTabs.length) {
+                        MainActivity.TokuTab target = tokuTabs[pageIndex];
+                        if (target != host.getCurrentTokuTab()) {
+                            HapticHelper.performTick();
+                            host.selectTokuTab(target);
+                        }
+                    }
+                    return;
+                }
                 MainActivity.MainTab[] tabs = {
                         MainActivity.MainTab.MUSIM, MainActivity.MainTab.AIRING, MainActivity.MainTab.JADWAL,
                         MainActivity.MainTab.RIWAYAT, MainActivity.MainTab.FAVORIT, MainActivity.MainTab.KATALOG,
                         MainActivity.MainTab.GENRE
                 };
-                if (host != null && pageIndex >= 0 && pageIndex < tabs.length) {
+                if (pageIndex >= 0 && pageIndex < tabs.length) {
                     MainActivity.MainTab targetTab = tabs[pageIndex];
                     if (targetTab != host.getCurrentTab()) {
                         HapticHelper.performTick();
@@ -125,7 +143,33 @@ public final class DeviceNav {
         tvBottomFavorit = root.findViewById(R.id.tv_bottom_favorit);
         tvBottomMore = root.findViewById(R.id.tv_bottom_more);
         layoutPagination = root.findViewById(R.id.layout_pagination);
+        layoutModeSwitcher = root.findViewById(R.id.layout_mode_switcher);
+        btnModeAnime = root.findViewById(R.id.btn_mode_anime);
+        btnModeTokusatsu = root.findViewById(R.id.btn_mode_tokusatsu);
+        btnModeSwitcher = root.findViewById(R.id.btn_mode_switcher);
+        tvModeBadge = root.findViewById(R.id.tv_mode_badge);
         isFoldedMenuOpen = false;
+
+        if (btnModeAnime != null) {
+            btnModeAnime.setOnClickListener(v -> {
+                HapticHelper.performClick(v);
+                if (host != null) host.setTokusatsuMode(false);
+                setFoldedMenuOpen(false);
+            });
+        }
+        if (btnModeTokusatsu != null) {
+            btnModeTokusatsu.setOnClickListener(v -> {
+                HapticHelper.performClick(v);
+                if (host != null) host.setTokusatsuMode(true);
+                setFoldedMenuOpen(false);
+            });
+        }
+        if (btnModeSwitcher != null) {
+            btnModeSwitcher.setOnClickListener(v -> {
+                HapticHelper.performClick(v);
+                if (host != null) host.toggleTokusatsuMode();
+            });
+        }
 
         if (fabMenuTrigger != null) {
             fabMenuTrigger.setOnClickListener(v -> {
@@ -172,6 +216,14 @@ public final class DeviceNav {
             });
         }
 
+        for (View touchTarget : new View[]{
+                fabMenuTrigger,
+                navBottomMusim, navBottomJadwal, navBottomKatalog, navBottomFavorit, navBottomMore,
+                btnModeAnime, btnModeTokusatsu, btnModeSwitcher
+        }) {
+            id.shisen.app.util.MotionHelper.attachLiquidGlassTouch(touchTarget);
+        }
+
         applyTheme();
     }
 
@@ -190,19 +242,20 @@ public final class DeviceNav {
     private void syncFoldedMenuItemsVisibility() {
         if (host == null || layoutSideRail != null) return;
         boolean useBottomDock = isUsingBottomDock();
-        View[] menuViews = {
-                host.menuItemMusim, host.menuItemAiring, host.menuItemJadwal, host.menuItemRiwayat,
-                host.menuItemFavorit, host.menuItemKatalog, host.menuItemGenre, host.menuItemSettings
-        };
-        MainActivity.MainTab[] tabs = {
-                MainActivity.MainTab.MUSIM, MainActivity.MainTab.AIRING,
-                MainActivity.MainTab.JADWAL, MainActivity.MainTab.RIWAYAT,
-                MainActivity.MainTab.FAVORIT, MainActivity.MainTab.KATALOG,
-                MainActivity.MainTab.GENRE, MainActivity.MainTab.PENGATURAN
-        };
+        boolean isToku = host.isTokusatsuMode();
+        View[] menuViews = DeviceNavHelper.getMenuItems(host);
+        MainActivity.MainTab[] tabs = DeviceNavHelper.ALL_MENU_TABS;
         for (int i = 0; i < menuViews.length; i++) {
             if (menuViews[i] != null) {
-                boolean visible = isTabShownInFoldedMenu(useBottomDock, tabs[i]);
+                boolean visible;
+                if (isToku) {
+                    visible = tabs[i] == MainActivity.MainTab.KATALOG
+                            || tabs[i] == MainActivity.MainTab.RIWAYAT
+                            || tabs[i] == MainActivity.MainTab.FAVORIT
+                            || tabs[i] == MainActivity.MainTab.PENGATURAN;
+                } else {
+                    visible = isTabShownInFoldedMenu(useBottomDock, tabs[i]);
+                }
                 menuViews[i].setVisibility(visible ? View.VISIBLE : View.GONE);
             }
         }
@@ -210,6 +263,7 @@ public final class DeviceNav {
 
     public void updateNavigationChrome() {
         if (host == null) return;
+        boolean isToku = host.isTokusatsuMode();
         boolean useBottomDock = isUsingBottomDock();
         if (layoutBottomNav != null) {
             layoutBottomNav.setVisibility(useBottomDock ? View.VISIBLE : View.GONE);
@@ -217,8 +271,17 @@ public final class DeviceNav {
         if (fabMenuTrigger != null) {
             fabMenuTrigger.setVisibility((!useBottomDock && layoutSideRail == null) ? View.VISIBLE : View.GONE);
         }
+        if (layoutSideRail != null) {
+            DeviceNavHelper.setAnimeOnlyMenuVisibility(host, isToku);
+            if (scrollSidebarMenu != null) {
+                scrollSidebarMenu.setPageCount(isToku ? 3 : 7);
+            }
+        }
         syncFoldedMenuItemsVisibility();
+        updateModeSwitcherUI();
         if (useBottomDock) {
+            if (navBottomMusim != null) navBottomMusim.setVisibility(isToku ? View.GONE : View.VISIBLE);
+            if (navBottomJadwal != null) navBottomJadwal.setVisibility(isToku ? View.GONE : View.VISIBLE);
             if (layoutPagination != null) {
                 layoutPagination.setVisibility(View.GONE);
             }
@@ -227,6 +290,61 @@ public final class DeviceNav {
         }
         if (lastDensity > 0f) {
             applyInsets(lastTopInset, lastBottomInset, lastLeftInset, lastRightInset, lastDensity);
+        }
+    }
+
+    private void updateModeSwitcherUI() {
+        if (host == null) return;
+        boolean isToku = host.isTokusatsuMode();
+        int accent = id.shisen.app.util.AnimeThemeManager.getPrimaryAccentColor(host);
+        boolean isAero = id.shisen.app.util.AnimeThemeManager.isAeroTheme(host);
+        boolean isLiquidGlass = id.shisen.app.util.AnimeThemeManager.isLiquidGlassTheme(host);
+        int activeText = (isAero || isLiquidGlass) ? 0xFFF0FAFF : accent;
+        int inactiveText = (isAero || isLiquidGlass)
+                ? 0xFFCFE6F7
+                : id.shisen.app.util.AnimeThemeManager.blendArgb(
+                        ContextCompat.getColor(host, R.color.text_frost_subtle), accent, 0.15f);
+        if (layoutModeSwitcher != null) {
+            if (layoutModeSwitcher instanceof ViewGroup) {
+                ((ViewGroup) layoutModeSwitcher).setClipChildren(false);
+                ((ViewGroup) layoutModeSwitcher).setClipToPadding(false);
+            }
+            id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
+                    layoutModeSwitcher,
+                    id.shisen.app.util.AnimeThemeManager.createModeSwitcherTrackDrawable(host));
+        }
+        boolean modeFlipped = (lastModeToku != null && lastModeToku != isToku);
+        lastModeToku = isToku;
+        if (btnModeAnime instanceof TextView && btnModeTokusatsu instanceof TextView) {
+            TextView tvAnime = (TextView) btnModeAnime;
+            TextView tvToku = (TextView) btnModeTokusatsu;
+            if (isToku) {
+                tvAnime.setBackground(null);
+                id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
+                        tvToku, id.shisen.app.util.AnimeThemeManager.createMenuPillDrawable(host, true));
+            } else {
+                id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
+                        tvAnime, id.shisen.app.util.AnimeThemeManager.createMenuPillDrawable(host, true));
+                tvToku.setBackground(null);
+            }
+            tvAnime.setTextColor(isToku ? inactiveText : activeText);
+            tvToku.setTextColor(isToku ? activeText : inactiveText);
+            if (modeFlipped && id.shisen.app.util.MotionHelper.isLiquidGlassMotionActive(host)) {
+                id.shisen.app.util.MotionHelper.animateLiquidDropletMorph(isToku ? tvToku : tvAnime, isToku ? 1 : -1);
+            }
+        }
+        if (tvModeBadge != null) {
+            tvModeBadge.setText(isToku ? "TK" : "AN");
+            tvModeBadge.setTextColor(activeText);
+        }
+        if (btnModeSwitcher != null) {
+            id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
+                    btnModeSwitcher,
+                    id.shisen.app.util.AnimeThemeManager.createMenuPillDrawable(host, isToku));
+            if (modeFlipped && !(btnModeAnime instanceof TextView)
+                    && id.shisen.app.util.MotionHelper.isLiquidGlassMotionActive(host)) {
+                id.shisen.app.util.MotionHelper.animateLiquidDropletMorph(btnModeSwitcher, isToku ? 1 : -1);
+            }
         }
     }
 
@@ -276,7 +394,6 @@ public final class DeviceNav {
         if (fabMenuTrigger != null) {
             ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) fabMenuTrigger.getLayoutParams();
             if (lp != null) {
-                lp.bottomMargin = baseBottomMargin;
                 lp.setMarginEnd(baseEndMargin);
                 fabMenuTrigger.setLayoutParams(lp);
             }
@@ -284,21 +401,19 @@ public final class DeviceNav {
         if (layoutPagination != null) {
             ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) layoutPagination.getLayoutParams();
             if (lp != null) {
+                int hMargin = Math.round(16f * density);
                 lp.bottomMargin = baseBottomMargin;
+                lp.setMarginStart(hMargin + leftInset);
+                lp.setMarginEnd(hMargin + rightInset);
                 layoutPagination.setLayoutParams(lp);
             }
         }
-
-        int menuBottomMargin = useBottomDock
-                ? ((int) ((isCompactDock ? 78 : 70) * density) + bottomInset)
-                : (baseBottomMargin + (int) (48 * density) + (int) (10 * density));
 
         boolean isLand = host != null && host.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
 
         if (scrollFoldedMenu != null) {
             ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) scrollFoldedMenu.getLayoutParams();
             if (lp != null) {
-                lp.bottomMargin = menuBottomMargin;
                 lp.setMarginEnd(baseEndMargin);
                 if (isLand) {
                     lp.height = (int) (210 * density);
@@ -310,9 +425,42 @@ public final class DeviceNav {
         } else if (layoutFoldedMenu != null) {
             ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) layoutFoldedMenu.getLayoutParams();
             if (lp != null) {
-                lp.bottomMargin = menuBottomMargin;
                 lp.setMarginEnd(baseEndMargin);
                 layoutFoldedMenu.setLayoutParams(lp);
+            }
+        }
+        syncFabPaginationOffset();
+    }
+
+    /** Naikkan FAB dan menu lipat di atas pagination bar agar tidak bertumpukan. */
+    public void syncFabPaginationOffset() {
+        if (layoutSideRail != null || host == null) return;
+        float density = lastDensity > 0f ? lastDensity : host.getResources().getDisplayMetrics().density;
+        boolean useBottomDock = isUsingBottomDock();
+        boolean isCompactDock = useBottomDock
+                && id.shisen.app.util.AppSettings.LAYOUT_COMPACT.equals(id.shisen.app.util.AppSettings.getUiLayoutMode(host));
+        int baseBottomMargin = (int) (18 * density) + lastBottomInset;
+        boolean pagVisible = !useBottomDock && layoutPagination != null
+                && layoutPagination.getVisibility() == View.VISIBLE;
+        int fabBottomMargin = baseBottomMargin + (pagVisible ? Math.round(60f * density) : 0);
+
+        if (fabMenuTrigger != null) {
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) fabMenuTrigger.getLayoutParams();
+            if (lp != null && lp.bottomMargin != fabBottomMargin) {
+                lp.bottomMargin = fabBottomMargin;
+                fabMenuTrigger.setLayoutParams(lp);
+            }
+        }
+
+        int menuBottomMargin = useBottomDock
+                ? ((int) ((isCompactDock ? 78 : 70) * density) + lastBottomInset)
+                : (fabBottomMargin + (int) (48 * density) + (int) (10 * density));
+        View menuTarget = scrollFoldedMenu != null ? scrollFoldedMenu : layoutFoldedMenu;
+        if (menuTarget != null) {
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) menuTarget.getLayoutParams();
+            if (lp != null && lp.bottomMargin != menuBottomMargin) {
+                lp.bottomMargin = menuBottomMargin;
+                menuTarget.setLayoutParams(lp);
             }
         }
     }
@@ -346,8 +494,13 @@ public final class DeviceNav {
         boolean isShelf = id.shisen.app.util.AppSettings.LAYOUT_SHELF.equals(layoutMode);
         float d = host.getResources().getDisplayMetrics().density;
 
+        boolean isLiquidGlass = id.shisen.app.util.AnimeThemeManager.isLiquidGlassTheme(host);
         layoutBottomNav.setClipChildren(false);
         layoutBottomNav.setClipToPadding(false);
+        if (layoutBottomNavRow != null) {
+            layoutBottomNavRow.setClipChildren(false);
+            layoutBottomNavRow.setClipToPadding(false);
+        }
         android.graphics.drawable.Drawable dockBg =
                 id.shisen.app.util.AnimeThemeManager.createBottomDockDrawable(host, layoutMode);
         if (isCompact && layoutBottomNavRow != null) {
@@ -357,11 +510,11 @@ public final class DeviceNav {
             layoutBottomNav.setBackground(null);
             id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(layoutBottomNavRow, dockBg);
             layoutBottomNavRow.setPadding(Math.round(8f * d), Math.round(4f * d), Math.round(8f * d), Math.round(4f * d));
-            layoutBottomNavRow.setElevation(10f * d);
+            layoutBottomNavRow.setElevation(isLiquidGlass ? 0f : 10f * d);
         } else {
             layoutBottomNav.setClickable(true);
             layoutBottomNav.setFocusable(true);
-            layoutBottomNav.setElevation(8f * d);
+            layoutBottomNav.setElevation(isLiquidGlass ? 0f : 8f * d);
             id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(layoutBottomNav, dockBg);
             if (layoutBottomNavRow != null) {
                 layoutBottomNavRow.setBackground(null);
@@ -371,11 +524,12 @@ public final class DeviceNav {
         }
         if (layoutBottomNavRow != null) {
             ViewGroup.LayoutParams rowLp = layoutBottomNavRow.getLayoutParams();
-            int targetH = Math.round((isCompact ? 56f : (isShelf ? 60f : 58f)) * d);
-            if (rowLp != null && rowLp.height != targetH) {
-                rowLp.height = targetH;
+            int targetH = Math.round((isCompact ? 56f : (isShelf ? 62f : 60f)) * d);
+            if (rowLp != null && rowLp.height != ViewGroup.LayoutParams.WRAP_CONTENT) {
+                rowLp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
                 layoutBottomNavRow.setLayoutParams(rowLp);
             }
+            layoutBottomNavRow.setMinimumHeight(targetH);
         }
         if (viewBottomNavDivider != null) {
             viewBottomNavDivider.setVisibility(isCompact ? View.GONE : View.VISIBLE);
@@ -400,22 +554,53 @@ public final class DeviceNav {
         int inactiveColor = (isAero || isLiquidGlass)
                 ? 0xFFCFE6F7
                 : ContextCompat.getColor(host, R.color.text_frost_subtle);
-        boolean moreTabActive = isFoldedMenuOpen
-                || currentTab == MainActivity.MainTab.AIRING
-                || currentTab == MainActivity.MainTab.RIWAYAT
-                || currentTab == MainActivity.MainTab.GENRE
-                || currentTab == MainActivity.MainTab.PENGATURAN;
+        boolean isToku = host.isTokusatsuMode();
+        MainActivity.TokuTab tokuTab = host.getCurrentTokuTab();
+        boolean moreTabActive = isFoldedMenuOpen || (isToku
+                ? (tokuTab == MainActivity.TokuTab.RIWAYAT || tokuTab == MainActivity.TokuTab.PENGATURAN)
+                : (currentTab == MainActivity.MainTab.AIRING
+                    || currentTab == MainActivity.MainTab.RIWAYAT
+                    || currentTab == MainActivity.MainTab.GENRE
+                    || currentTab == MainActivity.MainTab.PENGATURAN));
 
         View[] containers = {navBottomMusim, navBottomJadwal, navBottomKatalog, navBottomFavorit, navBottomMore};
         ImageView[] icons = {ivBottomMusim, ivBottomJadwal, ivBottomKatalog, ivBottomFavorit, ivBottomMore};
         TextView[] labels = {tvBottomMusim, tvBottomJadwal, tvBottomKatalog, tvBottomFavorit, tvBottomMore};
-        boolean[] active = {
+        boolean[] active = isToku ? new boolean[]{
+                false,
+                false,
+                tokuTab == MainActivity.TokuTab.KATALOG && !isFoldedMenuOpen,
+                tokuTab == MainActivity.TokuTab.FAVORIT && !isFoldedMenuOpen,
+                moreTabActive
+        } : new boolean[]{
                 currentTab == MainActivity.MainTab.MUSIM && !isFoldedMenuOpen,
                 currentTab == MainActivity.MainTab.JADWAL && !isFoldedMenuOpen,
                 currentTab == MainActivity.MainTab.KATALOG && !isFoldedMenuOpen,
                 currentTab == MainActivity.MainTab.FAVORIT && !isFoldedMenuOpen,
                 moreTabActive
         };
+
+        int activeIndex = -1;
+        for (int i = 0; i < active.length; i++) {
+            if (active[i]) {
+                activeIndex = i;
+                break;
+            }
+        }
+        boolean tabSwitched = lastActiveBottomDockIndex != -1 && activeIndex != lastActiveBottomDockIndex;
+        boolean reducedMotion = id.shisen.app.util.MotionHelper.isReducedMotion(host);
+        boolean lgMotion = !reducedMotion && id.shisen.app.util.MotionHelper.isLiquidGlassMotionActive(host);
+        if (tabSwitched && !reducedMotion) {
+            android.transition.TransitionSet dockTransition = new android.transition.TransitionSet();
+            dockTransition.setOrdering(android.transition.TransitionSet.ORDERING_TOGETHER);
+            dockTransition.addTransition(new android.transition.ChangeBounds());
+            dockTransition.addTransition(new android.transition.Fade());
+            dockTransition.setDuration(lgMotion ? 420L : 260L);
+            dockTransition.setInterpolator(lgMotion
+                    ? id.shisen.app.util.MotionHelper.LIQUID_SETTLE
+                    : id.shisen.app.util.MotionHelper.FLUID_OUT);
+            android.transition.TransitionManager.beginDelayedTransition(layoutBottomNav, dockTransition);
+        }
 
         for (int i = 0; i < containers.length; i++) {
             boolean isActive = active[i];
@@ -429,7 +614,7 @@ public final class DeviceNav {
             }
             if (icons[i] != null) {
                 int iconTint = isActive
-                        ? ((isShelf && (isAero || isLiquidGlass)) ? 0xFFF0FAFF : accent)
+                        ? ((isLiquidGlass || (isShelf && isAero)) ? 0xFFF0FAFF : accent)
                         : inactiveColor;
                 icons[i].setImageTintList(android.content.res.ColorStateList.valueOf(iconTint));
                 ViewGroup.LayoutParams iconLp = icons[i].getLayoutParams();
@@ -456,12 +641,44 @@ public final class DeviceNav {
                 }
             }
             if (labels[i] != null) {
-                labels[i].setTextColor(isActive ? accent : inactiveColor);
+                labels[i].setTextColor(isActive ? (isLiquidGlass ? 0xFFF0FAFF : accent) : inactiveColor);
                 labels[i].setTypeface(null, isActive ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
                 labels[i].setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, isCompact ? 9.5f : 10f);
                 labels[i].setLetterSpacing(isEditorial ? 0.06f : (isShelf ? 0.02f : 0f));
             }
         }
+        if (tabSwitched && !reducedMotion && activeIndex >= 0 && icons[activeIndex] != null) {
+            ImageView activeIcon = icons[activeIndex];
+            if (lgMotion) {
+                View pill = isShelf ? activeIcon : containers[activeIndex];
+                int direction = Integer.compare(activeIndex, lastActiveBottomDockIndex);
+                id.shisen.app.util.MotionHelper.animateLiquidDropletMorph(pill, direction);
+                if (!isShelf) {
+                    activeIcon.animate().cancel();
+                    activeIcon.setScaleX(0.84f);
+                    activeIcon.setScaleY(0.84f);
+                    activeIcon.animate()
+                            .scaleX(1f)
+                            .scaleY(1f)
+                            .setDuration(480L)
+                            .setInterpolator(id.shisen.app.util.MotionHelper.LIQUID_DROPLET)
+                            .withLayer()
+                            .start();
+                }
+            } else {
+                activeIcon.animate().cancel();
+                activeIcon.setScaleX(0.90f);
+                activeIcon.setScaleY(0.90f);
+                activeIcon.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(230L)
+                        .setInterpolator(id.shisen.app.util.MotionHelper.SPRING_RELEASE)
+                        .withLayer()
+                        .start();
+            }
+        }
+        lastActiveBottomDockIndex = activeIndex;
     }
 
     public void applyTheme() {
@@ -471,18 +688,12 @@ public final class DeviceNav {
         boolean isAero = id.shisen.app.util.AnimeThemeManager.isAeroTheme(host);
         float d = host.getResources().getDisplayMetrics().density;
 
+        DeviceNavHelper.applySideRailTheme(host, layoutSideRail, railDividerSettings);
         if (layoutSideRail != null) {
-            id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
-                    layoutSideRail,
-                    id.shisen.app.util.AnimeThemeManager.createSaoSideRailDrawable(host));
             View tvLogo = host.findViewById(R.id.tv_app_logo);
             View tvKanji = host.findViewById(R.id.tv_app_logo_kanji);
             if (tvLogo != null) tvLogo.setVisibility(View.GONE);
             if (tvKanji != null) tvKanji.setVisibility(View.GONE);
-        }
-        if (railDividerSettings != null) {
-            railDividerSettings.setBackgroundColor(
-                    id.shisen.app.util.AnimeThemeManager.getBottomDockDividerColor(host));
         }
         if (layoutFoldedMenu != null) {
             android.graphics.drawable.Drawable panelBg =
@@ -530,62 +741,55 @@ public final class DeviceNav {
     }
 
     private void tintMenuIcon(View item, int accentColor, boolean isActive) {
-        if (!(item instanceof ViewGroup) || host == null) return;
-        ViewGroup vg = (ViewGroup) item;
+        if (host == null) return;
         boolean sao = id.shisen.app.util.AnimeThemeManager.isMobileSaoEnabled();
         boolean liquidGlass = id.shisen.app.util.AnimeThemeManager.isLiquidGlassTheme(host);
         boolean aero = id.shisen.app.util.AnimeThemeManager.isAeroTheme(host);
-        boolean modernBox = id.shisen.app.util.AnimeThemeManager.isCatppuccinTheme(host)
-                || id.shisen.app.util.AnimeThemeManager.isYorhaTheme(host)
-                || id.shisen.app.util.AnimeThemeManager.isMangaInkTheme(host);
+        boolean modernBox = id.shisen.app.util.AnimeThemeManager.isYorhaTheme(host)
+                || id.shisen.app.util.AnimeThemeManager.isMagiTheme(host)
+                || id.shisen.app.util.AnimeThemeManager.isSakuraTheme(host);
         int iconTint = (liquidGlass || aero)
                 ? (isActive ? accentColor : 0xFFEAF6FF)
-                : ((sao && !isActive) ? 0xFFCBD5E1 : accentColor);
-        for (int i = 0; i < vg.getChildCount(); i++) {
-            View child = vg.getChildAt(i);
-            if (child instanceof ImageView) {
-                ImageView iv = (ImageView) child;
-                iv.setImageTintList(android.content.res.ColorStateList.valueOf(iconTint));
-                float d = host.getResources().getDisplayMetrics().density;
-                if (sao || liquidGlass || aero || modernBox) {
-                    int badgeSize = Math.round(24f * d);
-                    ViewGroup.LayoutParams lp = iv.getLayoutParams();
-                    if (lp != null && lp.width != badgeSize) {
-                        lp.width = badgeSize;
-                        lp.height = badgeSize;
-                        iv.setLayoutParams(lp);
-                    }
-                    int pad = Math.round(4f * d);
-                    iv.setPadding(pad, pad, pad, pad);
-                    if (liquidGlass || aero) {
-                        int fill = isActive ? (aero ? 0x6622D3EE : 0x4D67E8F9) : (aero ? 0x33E0F7FF : 0x26FFFFFF);
-                        int stroke = isActive ? 0xD9FFFFFF : (aero ? 0x80E0F7FF : 0x4DFFFFFF);
-                        iv.setBackground(id.shisen.app.util.AnimeThemeManager.createPillDrawable(
-                                host, fill, stroke, 1f, 12f));
-                    } else if (modernBox) {
-                        int fill = isActive
-                                ? id.shisen.app.util.AnimeThemeManager.withAlpha(accentColor, 0x26)
-                                : id.shisen.app.util.AnimeThemeManager.getSurfaceColor(host);
-                        int stroke = isActive ? accentColor : id.shisen.app.util.AnimeThemeManager.getBottomDockDividerColor(host);
-                        iv.setBackground(id.shisen.app.util.AnimeThemeManager.createPillDrawable(
-                                host, fill, stroke, 1f,
-                                id.shisen.app.util.AnimeThemeManager.getThemeCornerRadiusDp(host, 6f)));
-                    } else {
-                        int fill = isActive
-                                ? id.shisen.app.util.AnimeThemeManager.withAlpha(accentColor, 0x24)
-                                : id.shisen.app.util.AnimeThemeManager.getSaoElevatedColor();
-                        int stroke = isActive
-                                ? accentColor
-                                : id.shisen.app.util.AnimeThemeManager.getSaoHairlineColor();
-                        iv.setBackground(id.shisen.app.util.AnimeThemeManager.createSaoSquareBadgeDrawable(
-                                host, fill, stroke, 1f));
-                    }
-                } else {
-                    iv.setPadding(0, 0, 0, 0);
-                    iv.setBackground(null);
-                }
-                break;
+                : ((sao && !isActive) ? 0xFFD4D4D8 : accentColor);
+        ImageView iv = DeviceNavHelper.tintFirstIcon(item, iconTint);
+        if (iv == null) return;
+        float d = host.getResources().getDisplayMetrics().density;
+        if (sao || liquidGlass || aero || modernBox) {
+            int badgeSize = Math.round(24f * d);
+            ViewGroup.LayoutParams lp = iv.getLayoutParams();
+            if (lp != null && lp.width != badgeSize) {
+                lp.width = badgeSize;
+                lp.height = badgeSize;
+                iv.setLayoutParams(lp);
             }
+            int pad = Math.round(4f * d);
+            iv.setPadding(pad, pad, pad, pad);
+            if (liquidGlass || aero) {
+                int fill = isActive ? (aero ? 0x6622D3EE : 0x4D67E8F9) : (aero ? 0x33E0F7FF : 0x26FFFFFF);
+                int stroke = isActive ? 0xD9FFFFFF : (aero ? 0x80E0F7FF : 0x4DFFFFFF);
+                iv.setBackground(id.shisen.app.util.AnimeThemeManager.createPillDrawable(
+                        host, fill, stroke, 1f, 12f));
+            } else if (modernBox) {
+                int fill = isActive
+                        ? id.shisen.app.util.AnimeThemeManager.withAlpha(accentColor, 0x26)
+                        : id.shisen.app.util.AnimeThemeManager.getSurfaceColor(host);
+                int stroke = isActive ? accentColor : id.shisen.app.util.AnimeThemeManager.getBottomDockDividerColor(host);
+                iv.setBackground(id.shisen.app.util.AnimeThemeManager.createPillDrawable(
+                        host, fill, stroke, 1f,
+                        id.shisen.app.util.AnimeThemeManager.getThemeCornerRadiusDp(host, 6f)));
+            } else {
+                int fill = isActive
+                        ? id.shisen.app.util.AnimeThemeManager.withAlpha(accentColor, 0x24)
+                        : id.shisen.app.util.AnimeThemeManager.getSaoElevatedColor();
+                int stroke = isActive
+                        ? accentColor
+                        : id.shisen.app.util.AnimeThemeManager.getSaoHairlineColor();
+                iv.setBackground(id.shisen.app.util.AnimeThemeManager.createSaoSquareBadgeDrawable(
+                        host, fill, stroke, 1f));
+            }
+        } else {
+            iv.setPadding(0, 0, 0, 0);
+            iv.setBackground(null);
         }
     }
 
@@ -595,24 +799,13 @@ public final class DeviceNav {
 
     private void updateFoldedMenuHighlight(MainActivity.MainTab currentTab, boolean forceAlign) {
         if (host == null) return;
-        View[] items = {
-                host.menuItemMusim, host.menuItemAiring, host.menuItemJadwal,
-                host.menuItemRiwayat, host.menuItemFavorit, host.menuItemKatalog, host.menuItemGenre,
-                host.menuItemSettings
-        };
-        TextView[] titles = {
-                host.tvMenuMusim, host.tvMenuAiring, host.tvMenuJadwal,
-                host.tvMenuRiwayat, host.tvMenuFavorit, host.tvMenuKatalog, host.tvMenuGenre,
-                host.tvMenuSettings
-        };
-        MainActivity.MainTab[] tabEnums = {
-                MainActivity.MainTab.MUSIM, MainActivity.MainTab.AIRING, MainActivity.MainTab.JADWAL,
-                MainActivity.MainTab.RIWAYAT, MainActivity.MainTab.FAVORIT, MainActivity.MainTab.KATALOG, MainActivity.MainTab.GENRE,
-                MainActivity.MainTab.PENGATURAN
-        };
+        View[] items = DeviceNavHelper.getMenuItems(host);
+        TextView[] titles = DeviceNavHelper.getMenuTitles(host);
+        MainActivity.MainTab[] tabEnums = DeviceNavHelper.ALL_MENU_TABS;
 
         int activeColor = id.shisen.app.util.AnimeThemeManager.getPrimaryAccentColor(host);
-        int activeTextColor = id.shisen.app.util.AnimeThemeManager.isAeroTheme(host) ? 0xFFF0FAFF : activeColor;
+        int activeTextColor = (id.shisen.app.util.AnimeThemeManager.isAeroTheme(host)
+                || id.shisen.app.util.AnimeThemeManager.isLiquidGlassTheme(host)) ? 0xFFF0FAFF : activeColor;
         int inactiveColor = ContextCompat.getColor(host, R.color.text_frost_bright);
 
         boolean collapsedSidebar = (layoutSideRail != null && scrollSidebarMenu != null);
@@ -622,14 +815,15 @@ public final class DeviceNav {
         int padH = Math.round(4f * d);
         int padV = Math.round(8f * d);
         int activePageIndex = -1;
+        int visiblePageIdx = 0;
 
         for (int i = 0; i < items.length; i++) {
             if (items[i] == null || titles[i] == null) continue;
-            boolean isActive = (tabEnums[i] == currentTab);
+            boolean isActive = DeviceNavHelper.isMenuTabActive(host, tabEnums[i], currentTab);
 
             if (collapsedSidebar) {
                 boolean isScrollItem = (items[i] != host.menuItemSettings);
-                if (isScrollItem) {
+                if (isScrollItem && items[i].getVisibility() == View.VISIBLE) {
                     // Setiap halaman menu dalam pager vertikal berukuran 1 penuh tinggi viewport ScrollView
                     ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) items[i].getLayoutParams();
                     if (lp != null && (lp.height != pageH || lp.bottomMargin != 0)) {
@@ -644,10 +838,11 @@ public final class DeviceNav {
                     }
                     titles[i].setMaxHeight(Math.max(Math.round(60f * d), pageH - Math.round(24f * d)));
                     if (isActive) {
-                        activePageIndex = i;
-                        lastFeedPageIndex = i;
+                        activePageIndex = visiblePageIdx;
+                        lastFeedPageIndex = visiblePageIdx;
                     }
-                } else {
+                    visiblePageIdx++;
+                } else if (!isScrollItem) {
                     titles[i].setVisibility(View.GONE);
                 }
             }
@@ -701,19 +896,55 @@ public final class DeviceNav {
         HapticHelper.performTick();
         applyLiquidGlassBackdropBlur(open && id.shisen.app.util.AnimeThemeManager.isLiquidGlassTheme(host));
 
+        if (id.shisen.app.util.MotionHelper.isReducedMotion(host)) {
+            if (scrimFoldedMenu != null) {
+                scrimFoldedMenu.animate().cancel();
+                scrimFoldedMenu.setAlpha(open ? 1.0f : 0f);
+                scrimFoldedMenu.setVisibility(open ? View.VISIBLE : View.GONE);
+            }
+            View targetMenu = scrollFoldedMenu != null ? scrollFoldedMenu : layoutFoldedMenu;
+            if (targetMenu != null) {
+                targetMenu.animate().cancel();
+                targetMenu.setAlpha(open ? 1.0f : 0f);
+                targetMenu.setScaleX(1.0f);
+                targetMenu.setScaleY(1.0f);
+                targetMenu.setTranslationY(0f);
+                targetMenu.setVisibility(open ? View.VISIBLE : View.GONE);
+            }
+            if (layoutPagination != null && layoutPagination.getVisibility() == View.VISIBLE) {
+                layoutPagination.animate().cancel();
+                layoutPagination.setAlpha(open ? 0f : 1.0f);
+                layoutPagination.setTranslationY(open ? 24f : 0f);
+            }
+            if (ivFabIcon != null) {
+                ivFabIcon.animate().cancel();
+                ivFabIcon.setRotation(open ? 135f : 0f);
+                ivFabIcon.setScaleX(1.0f);
+                ivFabIcon.setScaleY(1.0f);
+                ivFabIcon.setImageResource(open ? R.drawable.ic_close : R.drawable.ic_menu);
+            }
+            return;
+        }
+
+        boolean lgMotion = id.shisen.app.util.MotionHelper.isLiquidGlassMotionActive(host);
+        float d = host != null ? host.getResources().getDisplayMetrics().density : 2f;
+
         if (scrimFoldedMenu != null) {
+            scrimFoldedMenu.animate().cancel();
             if (open) {
                 scrimFoldedMenu.setVisibility(View.VISIBLE);
                 scrimFoldedMenu.setAlpha(0f);
                 scrimFoldedMenu.animate()
                         .alpha(1.0f)
-                        .setDuration(240)
-                        .setInterpolator(FLUID_ENTER)
+                        .setDuration(lgMotion ? 360L : 240L)
+                        .setInterpolator(lgMotion
+                                ? id.shisen.app.util.MotionHelper.LIQUID_SETTLE
+                                : FLUID_ENTER)
                         .start();
             } else {
                 scrimFoldedMenu.animate()
                         .alpha(0f)
-                        .setDuration(190)
+                        .setDuration(lgMotion ? 260L : 190L)
                         .setInterpolator(FLUID_EXIT)
                         .withEndAction(() -> scrimFoldedMenu.setVisibility(View.GONE))
                         .start();
@@ -723,6 +954,16 @@ public final class DeviceNav {
         View targetMenu = scrollFoldedMenu != null ? scrollFoldedMenu : layoutFoldedMenu;
         if (targetMenu != null) {
             targetMenu.animate().cancel();
+            if (layoutFoldedMenu != null) {
+                for (int i = 0; i < layoutFoldedMenu.getChildCount(); i++) {
+                    View child = layoutFoldedMenu.getChildAt(i);
+                    if (child != null) {
+                        child.animate().cancel();
+                        child.setAlpha(1f);
+                        child.setTranslationY(0f);
+                    }
+                }
+            }
             if (open) {
                 targetMenu.setAlpha(0f);
                 targetMenu.setVisibility(View.VISIBLE);
@@ -730,17 +971,54 @@ public final class DeviceNav {
                     if (!isFoldedMenuOpen) return;
                     targetMenu.setPivotX(targetMenu.getWidth());
                     targetMenu.setPivotY(targetMenu.getHeight());
-                    targetMenu.setScaleX(0.85f);
-                    targetMenu.setScaleY(0.85f);
-                    targetMenu.setTranslationY(40f);
-                    targetMenu.animate()
-                            .alpha(1.0f)
-                            .scaleX(1.0f)
-                            .scaleY(1.0f)
-                            .translationY(0f)
-                            .setDuration(280)
-                            .setInterpolator(FLUID_ENTER)
-                            .start();
+                    if (lgMotion) {
+                        targetMenu.setScaleX(0.80f);
+                        targetMenu.setScaleY(0.74f);
+                        targetMenu.setTranslationY(28f * d);
+                        targetMenu.animate()
+                                .alpha(1.0f)
+                                .scaleX(1.0f)
+                                .scaleY(1.0f)
+                                .translationY(0f)
+                                .setDuration(520L)
+                                .setInterpolator(id.shisen.app.util.MotionHelper.LIQUID_SPRING)
+                                .withLayer()
+                                .start();
+                        View sheenPanel = layoutFoldedMenu != null ? layoutFoldedMenu : targetMenu;
+                        sheenPanel.post(() -> id.shisen.app.util.MotionHelper.playGlassSheen(sheenPanel, false));
+                        if (layoutFoldedMenu != null) {
+                            int staggerIdx = 0;
+                            float childShift = 10f * d;
+                            for (int i = 0; i < layoutFoldedMenu.getChildCount(); i++) {
+                                View child = layoutFoldedMenu.getChildAt(i);
+                                if (child == null || child.getVisibility() != View.VISIBLE) continue;
+                                child.animate().cancel();
+                                child.setAlpha(0f);
+                                child.setTranslationY(childShift);
+                                child.animate()
+                                        .alpha(1f)
+                                        .translationY(0f)
+                                        .setStartDelay(staggerIdx * 32L)
+                                        .setDuration(380L)
+                                        .setInterpolator(id.shisen.app.util.MotionHelper.LIQUID_SPRING)
+                                        .withLayer()
+                                        .start();
+                                staggerIdx++;
+                            }
+                        }
+                    } else {
+                        targetMenu.setScaleX(0.85f);
+                        targetMenu.setScaleY(0.85f);
+                        targetMenu.setTranslationY(40f);
+                        targetMenu.animate()
+                                .alpha(1.0f)
+                                .scaleX(1.0f)
+                                .scaleY(1.0f)
+                                .translationY(0f)
+                                .setDuration(280)
+                                .setInterpolator(FLUID_ENTER)
+                                .start();
+                    }
                 };
                 if (targetMenu.getWidth() > 0 && targetMenu.getHeight() > 0) {
                     startEnterAnim.run();
@@ -756,6 +1034,17 @@ public final class DeviceNav {
                         }
                     });
                 }
+            } else if (lgMotion) {
+                targetMenu.animate()
+                        .alpha(0f)
+                        .scaleX(0.84f)
+                        .scaleY(0.80f)
+                        .translationY(20f * d)
+                        .setDuration(300L)
+                        .setInterpolator(FLUID_EXIT)
+                        .withLayer()
+                        .withEndAction(() -> targetMenu.setVisibility(View.GONE))
+                        .start();
             } else {
                 targetMenu.animate()
                         .alpha(0f)
@@ -790,23 +1079,49 @@ public final class DeviceNav {
 
         // FAB Icon: Rotasi 135° dengan micro-bounce scale yang elastis
         if (ivFabIcon != null) {
+            ivFabIcon.animate().cancel();
             if (open) {
-                ivFabIcon.animate()
-                        .rotation(135f)
-                        .scaleX(1.08f)
-                        .scaleY(1.08f)
-                        .setDuration(280)
-                        .setInterpolator(FLUID_ENTER)
-                        .start();
+                if (lgMotion) {
+                    ivFabIcon.animate()
+                            .rotation(135f)
+                            .scaleX(1.10f)
+                            .scaleY(1.10f)
+                            .setDuration(460L)
+                            .setInterpolator(id.shisen.app.util.MotionHelper.LIQUID_SPRING)
+                            .withLayer()
+                            .start();
+                    if (fabMenuTrigger != null) {
+                        id.shisen.app.util.MotionHelper.playGlassSheen(fabMenuTrigger, false);
+                    }
+                } else {
+                    ivFabIcon.animate()
+                            .rotation(135f)
+                            .scaleX(1.08f)
+                            .scaleY(1.08f)
+                            .setDuration(280)
+                            .setInterpolator(FLUID_ENTER)
+                            .start();
+                }
                 ivFabIcon.setImageResource(R.drawable.ic_close);
             } else {
-                ivFabIcon.animate()
-                        .rotation(0f)
-                        .scaleX(1.0f)
-                        .scaleY(1.0f)
-                        .setDuration(220)
-                        .setInterpolator(FLUID_EXIT)
-                        .start();
+                if (lgMotion) {
+                    ivFabIcon.animate()
+                            .rotation(0f)
+                            .scaleX(1.0f)
+                            .scaleY(1.0f)
+                            .setDuration(380L)
+                            .setInterpolator(id.shisen.app.util.MotionHelper.LIQUID_SPRING)
+                            .withLayer()
+                            .start();
+                } else {
+                    ivFabIcon.animate()
+                            .rotation(0f)
+                            .scaleX(1.0f)
+                            .scaleY(1.0f)
+                            .setDuration(220)
+                            .setInterpolator(FLUID_EXIT)
+                            .start();
+                }
                 ivFabIcon.setImageResource(R.drawable.ic_menu);
             }
         }

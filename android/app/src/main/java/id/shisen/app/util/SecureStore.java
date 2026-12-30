@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
+import android.util.Log;
 
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
@@ -26,6 +27,7 @@ import javax.crypto.spec.GCMParameterSpec;
  */
 public class SecureStore {
 
+    private static final String TAG = "SecureStore";
     private static final String PREFS_NAME = "menatap_secure_store";
     private static final String KEY_ALIAS = "menatap_keystore_alias_v1";
     private static final String ANDROID_KEYSTORE = "AndroidKeyStore";
@@ -45,7 +47,8 @@ public class SecureStore {
 
     private static volatile SecureStore instance;
     private final SharedPreferences prefs;
-    private final Key secretKey;
+    private volatile Key secretKey;
+    private final boolean allowKeyRetry;
     private final SecureRandom secureRandom;
     private final java.util.Map<String, String> memoryCache = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -56,13 +59,32 @@ public class SecureStore {
     }
 
     SecureStore(SharedPreferences prefs) {
-        this(prefs, initOrGetSecretKey());
+        this(prefs, initOrGetSecretKey(), true);
     }
 
     SecureStore(SharedPreferences prefs, Key secretKey) {
+        this(prefs, secretKey, false);
+    }
+
+    private SecureStore(SharedPreferences prefs, Key secretKey, boolean allowKeyRetry) {
         this.prefs = prefs;
         this.secureRandom = new SecureRandom();
         this.secretKey = secretKey;
+        this.allowKeyRetry = allowKeyRetry;
+    }
+
+    private Key getOrRetrySecretKey() {
+        Key k = secretKey;
+        if (k == null && allowKeyRetry) {
+            synchronized (this) {
+                k = secretKey;
+                if (k == null) {
+                    k = initOrGetSecretKey();
+                    secretKey = k;
+                }
+            }
+        }
+        return k;
     }
 
     public static SecureStore getInstance(Context context) {
@@ -127,14 +149,15 @@ public class SecureStore {
      */
     public synchronized String encrypt(String plainText) throws Exception {
         if (plainText == null) return null;
-        if (secretKey == null) {
+        Key key = getOrRetrySecretKey();
+        if (key == null) {
             throw new IllegalStateException("Hardware Keystore is unavailable");
         }
         Cipher cipher = Cipher.getInstance(TRANSFORMATION);
         byte[] iv;
         try {
             // AndroidKeyStore requires cipher.init without IV spec when randomizedEncryption is enabled
-            cipher.init(Cipher.ENCRYPT_MODE, secretKey);
+            cipher.init(Cipher.ENCRYPT_MODE, key);
             iv = cipher.getIV();
             if (iv == null || iv.length == 0) {
                 throw new IllegalStateException("Cipher did not generate IV");
@@ -144,7 +167,7 @@ public class SecureStore {
             iv = new byte[GCM_IV_LENGTH_BYTES];
             secureRandom.nextBytes(iv);
             GCMParameterSpec spec = new GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv);
-            cipher.init(Cipher.ENCRYPT_MODE, secretKey, spec);
+            cipher.init(Cipher.ENCRYPT_MODE, key, spec);
         }
 
         byte[] cipherText = cipher.doFinal(plainText.getBytes(StandardCharsets.UTF_8));
@@ -160,7 +183,8 @@ public class SecureStore {
      */
     public synchronized String decrypt(String base64Combined) throws Exception {
         if (base64Combined == null || base64Combined.trim().isEmpty()) return null;
-        if (secretKey == null) {
+        Key key = getOrRetrySecretKey();
+        if (key == null) {
             throw new IllegalStateException("Hardware Keystore is unavailable");
         }
         byte[] combined = decodeBase64(base64Combined);
@@ -173,7 +197,7 @@ public class SecureStore {
 
         Cipher cipher = Cipher.getInstance(TRANSFORMATION);
         GCMParameterSpec spec = new GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv);
-        cipher.init(Cipher.DECRYPT_MODE, secretKey, spec);
+        cipher.init(Cipher.DECRYPT_MODE, key, spec);
 
         byte[] plainBytes = cipher.doFinal(cipherText);
         return new String(plainBytes, StandardCharsets.UTF_8);
@@ -199,13 +223,13 @@ public class SecureStore {
      * Stores secret securely in encrypted preferences.
      * Returns false if Keystore is unavailable or encryption fails (never stores plaintext or hardcoded key).
      */
-    public boolean putString(String key, String value) {
+    public synchronized boolean putString(String key, String value) {
         if (key == null || prefs == null) return false;
         if (value == null) {
             memoryCache.remove(key);
             return prefs.edit().remove(key).commit();
         }
-        if (secretKey == null) {
+        if (getOrRetrySecretKey() == null) {
             return false;
         }
         try {
@@ -224,7 +248,7 @@ public class SecureStore {
      * Retrieves and decrypts secret from storage. Returns defaultValue if missing or corrupted.
      * Performs one-way migration if legacy "raw:" or "fb:" prefix is detected.
      */
-    public String getString(String key, String defaultValue) {
+    public synchronized String getString(String key, String defaultValue) {
         if (key == null || prefs == null) return defaultValue;
         String cached = memoryCache.get(key);
         if (cached != null) {
@@ -251,7 +275,9 @@ public class SecureStore {
             if (legacyFallbackDecryptor != null) {
                 try {
                     plain = legacyFallbackDecryptor.decryptFallback(payload);
-                } catch (Throwable ignored) {}
+                } catch (Throwable e) {
+                    Log.w(TAG, "Gagal mendekripsi nilai fallback legacy", e);
+                }
             }
             if (plain != null && putString(key, plain)) {
                 return plain;
@@ -274,19 +300,20 @@ public class SecureStore {
         }
     }
 
-    public boolean contains(String key) {
+    public synchronized boolean contains(String key) {
+        if (key == null || prefs == null) return false;
         return prefs.contains(key);
     }
 
-    public boolean remove(String key) {
-        if (key != null) {
-            memoryCache.remove(key);
-        }
+    public synchronized boolean remove(String key) {
+        if (key == null || prefs == null) return false;
+        memoryCache.remove(key);
         return prefs.edit().remove(key).commit();
     }
 
-    public boolean clear() {
+    public synchronized boolean clear() {
         memoryCache.clear();
+        if (prefs == null) return false;
         return prefs.edit().clear().commit();
     }
 }

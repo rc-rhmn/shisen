@@ -4,8 +4,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -53,6 +51,7 @@ public class SettingsViewController {
     private View cardSettingLayout;
     private android.widget.ImageView ivLayoutIcon;
     private TextView tvCurrentLayoutName;
+    private SwitchMaterial switchMotionTransitions;
 
     // Section 2: Bahasa & Subtitle
     private TextView btnLangId;
@@ -121,6 +120,7 @@ public class SettingsViewController {
         cardSettingLayout = root.findViewById(R.id.card_setting_layout);
         ivLayoutIcon = root.findViewById(R.id.iv_layout_icon);
         tvCurrentLayoutName = root.findViewById(R.id.tv_current_layout_name);
+        switchMotionTransitions = root.findViewById(R.id.switch_motion_transitions);
 
         // Language & Subtitle
         btnLangId = root.findViewById(R.id.btn_lang_id);
@@ -171,6 +171,7 @@ public class SettingsViewController {
 
         setupThemeOption();
         setupLayoutOption();
+        setupMotionTransitionsOption();
         setupLanguageChips();
         setupDefaultSubtitleOption();
         setupPlayerGlobalOptions();
@@ -210,46 +211,58 @@ public class SettingsViewController {
         }
     }
 
+    private void setupMotionTransitionsOption() {
+        if (switchMotionTransitions != null) {
+            switchMotionTransitions.setChecked(AppSettings.isMotionTransitionsEnabled(host));
+            switchMotionTransitions.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (isRefreshingUi) return;
+                HapticHelper.performClick(buttonView);
+                AppSettings.setMotionTransitionsEnabled(host, isChecked);
+                host.applyMotionPreference();
+                Toast.makeText(host, host.getString(isChecked
+                        ? R.string.settings_toast_motion_on
+                        : R.string.settings_toast_motion_off), Toast.LENGTH_SHORT).show();
+            });
+        }
+    }
+
     private void showThemePickerDialog() {
         final String[] themeKeys = {
                 AnimeThemeManager.THEME_NEON_BLUE,
-                AnimeThemeManager.THEME_AINCRAD,
                 AnimeThemeManager.THEME_CLASSIC,
+                AnimeThemeManager.THEME_TENSURA,
                 AnimeThemeManager.THEME_OLED_BW,
                 AnimeThemeManager.THEME_LIQUID_GLASS,
                 AnimeThemeManager.THEME_AERO,
-                AnimeThemeManager.THEME_CATPPUCCIN,
                 AnimeThemeManager.THEME_YORHA,
-                AnimeThemeManager.THEME_MANGA_INK,
+                AnimeThemeManager.THEME_MAGI,
                 AnimeThemeManager.THEME_SAKURA
         };
         final int[] themeTitles = {
                 R.string.settings_theme_neon_blue_title,
-                R.string.settings_theme_aincrad_title,
                 R.string.settings_theme_classic_title,
+                R.string.settings_theme_tensura_title,
                 R.string.settings_theme_oled_bw_title,
                 R.string.settings_theme_liquid_glass_title,
                 R.string.settings_theme_aero_title,
-                R.string.settings_theme_catppuccin_title,
                 R.string.settings_theme_yorha_title,
-                R.string.settings_theme_manga_ink_title,
+                R.string.settings_theme_magi_title,
                 R.string.settings_theme_sakura_title
         };
         final int[] themeDescs = {
                 R.string.settings_theme_neon_blue_desc,
-                R.string.settings_theme_aincrad_desc,
                 R.string.settings_theme_classic_desc,
+                R.string.settings_theme_tensura_desc,
                 R.string.settings_theme_oled_bw_desc,
                 R.string.settings_theme_liquid_glass_desc,
                 R.string.settings_theme_aero_desc,
-                R.string.settings_theme_catppuccin_desc,
                 R.string.settings_theme_yorha_desc,
-                R.string.settings_theme_manga_ink_desc,
+                R.string.settings_theme_magi_desc,
                 R.string.settings_theme_sakura_desc
         };
         final int[] themeColors = {
-                0xFF00F0FF, 0xFFF59E0B, 0xFF38BDF8, 0xFFFFFFFF, 0xFF67E8F9,
-                0xFF22D3EE, 0xFFCBA6F7, 0xFFE2D5B5, 0xFFFF4757, 0xFFFF8FAB
+                0xFF00F0FF, 0xFF38BDF8, 0xFF4DC3FF, 0xFFFFFFFF, 0xFF67E8F9,
+                0xFF22D3EE, 0xFFE2D5B5, 0xFFA3E635, 0xFFFF8FAB
         };
 
         showOptionPickerDialog(
@@ -549,6 +562,7 @@ public class SettingsViewController {
         TextView tvTitle = dialogView.findViewById(R.id.tv_option_picker_title);
         if (tvTitle != null) tvTitle.setText(titleRes);
         LinearLayout container = dialogView.findViewById(R.id.layout_option_items_container);
+        View selectedRow = null;
         if (container != null) {
             container.removeAllViews();
             for (int i = 0; i < titles.length; i++) {
@@ -570,6 +584,7 @@ public class SettingsViewController {
                     }
                 }
                 if (PlayerKeys.isTv()) TvFocusHelper.attachFocusScale(row, 1.04f);
+                if (isSelected) selectedRow = row;
                 row.setOnClickListener(v -> {
                     HapticHelper.performSelection(v);
                     dialog.dismiss();
@@ -579,12 +594,20 @@ public class SettingsViewController {
             }
         }
         View btnClose = dialogView.findViewById(R.id.btn_close_option_picker);
-        if (btnClose != null) btnClose.setOnClickListener(v -> {
-            HapticHelper.performClick(v);
-            dialog.dismiss();
-        });
+        if (btnClose != null) {
+            if (PlayerKeys.isTv()) TvFocusHelper.attachFocusScale(btnClose, 1.04f);
+            btnClose.setOnClickListener(v -> {
+                HapticHelper.performClick(v);
+                dialog.dismiss();
+            });
+        }
         SystemUiHelper.setupCustomDialogBounds(dialog, host);
         dialog.show();
+        if (PlayerKeys.isTv()) {
+            View focusTarget = selectedRow != null ? selectedRow
+                    : (container != null && container.getChildCount() > 0 ? container.getChildAt(0) : null);
+            if (focusTarget != null) focusTarget.post(focusTarget::requestFocus);
+        }
     }
 
     private void bindOptionPickerRow(View row, int swatchColor, boolean selected, TextView checkView, View swatchView) {
@@ -594,6 +617,7 @@ public class SettingsViewController {
         float d = host.getResources().getDisplayMetrics().density;
         int padH = Math.round(12f * d);
         int padV = Math.round((AppSettings.LAYOUT_COMPACT.equals(layoutMode) ? 9f : 12f) * d);
+        row.setMinimumHeight(Math.round(48f * d));
         row.setSelected(selected);
         row.setPadding(padH, padV, padH, padV);
         row.setBackground(AnimeThemeManager.createModalItemSurfaceDrawable(host, selected, layoutMode));
@@ -657,12 +681,10 @@ public class SettingsViewController {
                 TextView desc = row.findViewById(R.id.tv_option_desc);
                 TextView check = row.findViewById(R.id.tv_option_check);
 
-                if (swatch != null) swatch.setBackgroundColor(subColors[i]);
+                boolean isSelected = targetKey.equalsIgnoreCase(current);
+                bindOptionPickerRow(row, subColors[i], isSelected, check, swatch);
                 if (title != null) title.setText(subTitles[i]);
                 if (desc != null) desc.setText(subDescs[i]);
-
-                boolean isSelected = targetKey.equalsIgnoreCase(current);
-                if (check != null) check.setVisibility(isSelected ? View.VISIBLE : View.GONE);
 
                 if (PlayerKeys.isTv()) {
                     TvFocusHelper.attachFocusScale(row, 1.04f);
@@ -785,56 +807,13 @@ public class SettingsViewController {
         bindExpandToggle(rowAiToggle, containerSectionAi, tvToggleAiIcon);
         if (etAiKey == null || etAiModel == null || etAiPrompt == null) return;
 
-        String currentKey = AiSubtitleService.getKey(host);
-        if (currentKey != null && !currentKey.isEmpty()) {
-            etAiKey.setText(currentKey);
-            AiSubtitleService.Provider p = AiSubtitleService.Provider.detect(currentKey);
-            if (tvAiStatus != null) {
-                tvAiStatus.setText(host.getString(R.string.settings_ai_badge_active, p.displayName));
-            }
-        }
-
-        String savedModel = AiSubtitleService.getModel(host);
-        AiSubtitleService.Provider activeProv = AiSubtitleService.getActiveProvider(host);
-        etAiModel.setText(AiSubtitleService.getEffectiveModel(activeProv, savedModel));
-        etAiPrompt.setText(AiSubtitleService.getCustomPrompt(host));
-
-        SettingsDialog.populateModelChips(layoutAiChips, host, activeProv, etAiModel);
-
-        etAiKey.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-            @Override
-            public void afterTextChanged(Editable s) {
-                String input = s != null ? s.toString().trim() : "";
-                AiSubtitleService.Provider p = AiSubtitleService.Provider.detect(input);
-                if (tvAiStatus != null) {
-                    if (!input.isEmpty()) {
-                        tvAiStatus.setText(host.getString(R.string.settings_ai_badge_detected, p.displayName));
-                    } else {
-                        tvAiStatus.setText(host.getString(R.string.settings_ai_badge_none));
-                    }
-                }
-                SettingsDialog.populateModelChips(layoutAiChips, host, p, etAiModel);
-                if (etAiModel.getText().toString().trim().isEmpty()) {
-                    etAiModel.setText(AiSubtitleService.getDefaultModel(p));
-                }
-            }
-        });
+        id.shisen.app.ui.AiSubtitleUiHelper.bindAiSettingsForm(
+                host, etAiKey, etAiModel, etAiPrompt, tvAiStatus, layoutAiChips, btnResetPrompt);
 
         if (btnTogglePromptBox != null) {
             btnTogglePromptBox.setOnClickListener(v -> {
                 HapticHelper.performClick(v);
                 togglePromptBox();
-            });
-        }
-
-        if (btnResetPrompt != null) {
-            btnResetPrompt.setOnClickListener(v -> {
-                HapticHelper.performClick(v);
-                etAiPrompt.setText("");
-                AiSubtitleService.clearCustomPrompt(host);
-                Toast.makeText(host, host.getString(R.string.settings_toast_prompt_reset), Toast.LENGTH_SHORT).show();
             });
         }
 
@@ -848,17 +827,8 @@ public class SettingsViewController {
         if (btnAiClear != null) {
             btnAiClear.setOnClickListener(v -> {
                 HapticHelper.performClick(v);
-                AiSubtitleService.clearKey(host);
-                AiSubtitleService.saveModel(host, "");
-                AiSubtitleService.clearCustomPrompt(host);
-
-                etAiKey.setText("");
-                etAiModel.setText(AiSubtitleService.getDefaultModel(AiSubtitleService.Provider.GEMINI));
-                etAiPrompt.setText("");
-                if (tvAiStatus != null) tvAiStatus.setText(host.getString(R.string.settings_ai_badge_none));
-                SettingsDialog.populateModelChips(layoutAiChips, host, AiSubtitleService.Provider.GEMINI, etAiModel);
-
-                Toast.makeText(host, host.getString(R.string.settings_toast_ai_cleared), Toast.LENGTH_SHORT).show();
+                id.shisen.app.ui.AiSubtitleUiHelper.clearAiSettings(
+                        host, etAiKey, etAiModel, etAiPrompt, tvAiStatus, layoutAiChips);
             });
         }
     }
@@ -1027,6 +997,7 @@ public class SettingsViewController {
         View[] focusables = {
                 btnTrakteer,
                 cardSettingTheme,
+                switchMotionTransitions,
                 btnLangId, btnLangEn, btnLangJa, btnLangEs,
                 switchAutoSkip, switchAutoNext,
                 cardSettingDefaultSub,
@@ -1066,7 +1037,8 @@ public class SettingsViewController {
         View[] leftEdgeItems = {
                 btnTrakteer,
                 cardSettingTheme,
-                btnLangId,
+                switchMotionTransitions,
+                btnLangId, btnLangJa,
                 switchAutoSkip, switchAutoNext,
                 cardSettingDefaultSub,
                 cardSettingSubStyle,
@@ -1096,19 +1068,21 @@ public class SettingsViewController {
         // Current Theme Swatch & Label
         String currentTheme = AnimeThemeManager.getTheme(host);
         if (swatchCurrentTheme != null) {
-            swatchCurrentTheme.setBackgroundColor(AnimeThemeManager.getPrimaryAccentColor(host));
+            int swatchAccent = AnimeThemeManager.getPrimaryAccentColor(host);
+            swatchCurrentTheme.setBackground(AnimeThemeManager.createPillDrawable(
+                    host, swatchAccent, AnimeThemeManager.withAlpha(swatchAccent, 0xCC), 1f,
+                    AnimeThemeManager.getThemeCornerRadiusDp(host, 4f)));
         }
         if (tvCurrentThemeName != null) {
             int titleRes = R.string.settings_theme_neon_blue_title;
             switch (currentTheme) {
-                case AnimeThemeManager.THEME_AINCRAD: titleRes = R.string.settings_theme_aincrad_title; break;
                 case AnimeThemeManager.THEME_CLASSIC: titleRes = R.string.settings_theme_classic_title; break;
+                case AnimeThemeManager.THEME_TENSURA: titleRes = R.string.settings_theme_tensura_title; break;
                 case AnimeThemeManager.THEME_OLED_BW: titleRes = R.string.settings_theme_oled_bw_title; break;
                 case AnimeThemeManager.THEME_LIQUID_GLASS: titleRes = R.string.settings_theme_liquid_glass_title; break;
                 case AnimeThemeManager.THEME_AERO: titleRes = R.string.settings_theme_aero_title; break;
-                case AnimeThemeManager.THEME_CATPPUCCIN: titleRes = R.string.settings_theme_catppuccin_title; break;
                 case AnimeThemeManager.THEME_YORHA: titleRes = R.string.settings_theme_yorha_title; break;
-                case AnimeThemeManager.THEME_MANGA_INK: titleRes = R.string.settings_theme_manga_ink_title; break;
+                case AnimeThemeManager.THEME_MAGI: titleRes = R.string.settings_theme_magi_title; break;
                 case AnimeThemeManager.THEME_SAKURA: titleRes = R.string.settings_theme_sakura_title; break;
             }
             tvCurrentThemeName.setText(titleRes);
@@ -1166,6 +1140,9 @@ public class SettingsViewController {
         // Safe mode, Haptic, Auto-Skip & Auto-Next switches
         isRefreshingUi = true;
         try {
+            if (switchMotionTransitions != null) {
+                switchMotionTransitions.setChecked(AppSettings.isMotionTransitionsEnabled(host));
+            }
             if (switchSafeMode != null) switchSafeMode.setChecked(AppSettings.isSafeMode(host));
             if (switchAdultContent != null) {
                 updatingAdultSwitch = true;
@@ -1205,7 +1182,10 @@ public class SettingsViewController {
         lastAppliedThemeVersion = currentVersion;
 
         int accent = AnimeThemeManager.getPrimaryAccentColor(host);
-        int dividerColor = AnimeThemeManager.withAlpha(AnimeThemeManager.getBorderColor(host), 0x70);
+        boolean isLiquidGlass = AnimeThemeManager.isLiquidGlassTheme(host);
+        int dividerColor = isLiquidGlass
+                ? 0x2EFFFFFF
+                : AnimeThemeManager.withAlpha(AnimeThemeManager.getBorderColor(host), 0x70);
         android.content.res.ColorStateList accentTint = android.content.res.ColorStateList.valueOf(accent);
 
         int[] settingsGroupIds = {
@@ -1274,7 +1254,7 @@ public class SettingsViewController {
         android.content.res.ColorStateList trackTint = new android.content.res.ColorStateList(
                 new int[][]{new int[]{android.R.attr.state_checked}, new int[]{-android.R.attr.state_checked}},
                 new int[]{AnimeThemeManager.withAlpha(accent, 0x80), AnimeThemeManager.getBorderColor(host)});
-        SwitchMaterial[] switches = {switchSafeMode, switchAdultContent, switchHaptic, switchAutoSkip, switchAutoNext};
+        SwitchMaterial[] switches = {switchMotionTransitions, switchSafeMode, switchAdultContent, switchHaptic, switchAutoSkip, switchAutoNext};
         for (SwitchMaterial sw : switches) {
             if (sw != null) {
                 sw.setThumbTintList(accentTint);
@@ -1292,55 +1272,19 @@ public class SettingsViewController {
                     btnAiSave, AnimeThemeManager.createFrostedGlassButtonDrawable(host, true, true));
             btnAiSave.setTextColor(AnimeThemeManager.getPrimaryButtonTextColor(host));
         }
-        applyLegacyAccentRecursive(root, accent);
-
-        // Tema OLED: input field, tombol simpan, dan kotak info ikut hitam/putih (bukan navy blue)
-        if (AnimeThemeManager.isOledTheme(host)) {
-            View[] inputs = {etAiKey, etAiModel, etAiPrompt};
-            for (View input : inputs) {
-                if (input != null) {
-                    AnimeThemeManager.applyBackgroundPreservingPadding(
-                            input, AnimeThemeManager.createInputFieldDrawable(host));
-                }
-            }
-            View sysInfo = root.findViewById(R.id.tv_settings_system_info);
-            if (sysInfo != null) {
-                AnimeThemeManager.applyBackgroundPreservingPadding(sysInfo,
-                        AnimeThemeManager.createInputFieldDrawable(host));
-            }
-            if (btnAiSave != null) {
-                AnimeThemeManager.applyBackgroundPreservingPadding(btnAiSave,
-                        AnimeThemeManager.createPillDrawable(host, accent, accent, 0f, 16f));
+        for (EditText et : new EditText[]{etAiKey, etAiModel, etAiPrompt}) {
+            if (et != null) {
+                AnimeThemeManager.applyBackgroundPreservingPadding(
+                        et, isLiquidGlass
+                                ? AnimeThemeManager.createSearchCapsuleDrawable(host)
+                                : ContextCompat.getDrawable(host, R.drawable.bg_input_field));
             }
         }
-    }
-
-    /** Ganti sisa aksen biru hardcoded di layout Settings dengan warna aksen tema aktif. */
-    private void applyLegacyAccentRecursive(View view, int accent) {
-        if (view == null) return;
-        final int legacyBlue = 0xFF38BDF8;
-        if (view instanceof TextView) {
-            TextView tv = (TextView) view;
-            if (tv.getCurrentTextColor() == legacyBlue) tv.setTextColor(accent);
-        }
-        if (view instanceof android.widget.ImageView) {
-            android.widget.ImageView iv = (android.widget.ImageView) view;
-            android.content.res.ColorStateList tint = iv.getImageTintList();
-            if (tint != null && tint.getDefaultColor() == legacyBlue) {
-                iv.setImageTintList(android.content.res.ColorStateList.valueOf(accent));
-            }
-        }
-        android.graphics.drawable.Drawable bg = view.getBackground();
-        if (bg instanceof android.graphics.drawable.ColorDrawable) {
-            if (((android.graphics.drawable.ColorDrawable) bg).getColor() == legacyBlue) {
-                view.setBackgroundColor(accent);
-            }
-        }
-        if (view instanceof android.view.ViewGroup) {
-            android.view.ViewGroup vg = (android.view.ViewGroup) view;
-            for (int i = 0; i < vg.getChildCount(); i++) {
-                applyLegacyAccentRecursive(vg.getChildAt(i), accent);
-            }
+        if (btnAiClear != null) {
+            AnimeThemeManager.applyBackgroundPreservingPadding(
+                    btnAiClear, isLiquidGlass
+                            ? AnimeThemeManager.createFrostedGlassButtonDrawable(host, false, false)
+                            : ContextCompat.getDrawable(host, R.drawable.bg_badge_danger));
         }
     }
 

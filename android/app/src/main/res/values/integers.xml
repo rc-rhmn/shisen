@@ -1,6 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <integer name="anime_grid_columns">2</integer>
-    <integer name="episode_grid_columns">4</integer>
-    <integer name="genre_dialog_columns">2</integer>
 </resources>

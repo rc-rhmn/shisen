@@ -65,4 +65,38 @@ public class KitsunekkoClientTest {
         assertEquals("EP2_FULL", KitsunekkoClient.extractMatchingSubFromZip(zipBytes, 2));
         assertNull(KitsunekkoClient.extractMatchingSubFromZip(zipBytes, 14));
     }
+
+    @Test(expected = java.io.IOException.class)
+    public void extractMatchingSubFromZip_rejectsTooManyEntries() throws Exception {
+        java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream zos = new java.util.zip.ZipOutputStream(baos)) {
+            for (int i = 1; i <= 205; i++) {
+                zos.putNextEntry(new java.util.zip.ZipEntry("Anime - " + i + ".srt"));
+                zos.write("x".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                zos.closeEntry();
+            }
+        }
+        KitsunekkoClient.extractMatchingSubFromZip(baos.toByteArray(), 999);
+    }
+
+    @Test
+    public void extractMatchingSubFromZip_skipsReadingNonMatchingOversizedEntry() throws Exception {
+        java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream zos = new java.util.zip.ZipOutputStream(baos)) {
+            zos.putNextEntry(new java.util.zip.ZipEntry("Anime - 01.srt"));
+            zos.write("EP1".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            zos.closeEntry();
+
+            // Entry ep 03 melebihi 5 MB, namun harus dilewati tanpa dibaca saat mencari ep 02
+            zos.putNextEntry(new java.util.zip.ZipEntry("Anime - 03.srt"));
+            byte[] zeros = new byte[64 * 1024];
+            for (int i = 0; i < 90; i++) zos.write(zeros); // ~5.76 MB
+            zos.closeEntry();
+
+            zos.putNextEntry(new java.util.zip.ZipEntry("Anime - 02.srt"));
+            zos.write("EP2_OK".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            zos.closeEntry();
+        }
+        assertEquals("EP2_OK", KitsunekkoClient.extractMatchingSubFromZip(baos.toByteArray(), 2));
+    }
 }

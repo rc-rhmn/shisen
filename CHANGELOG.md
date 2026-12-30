@@ -18,6 +18,369 @@
 
 Semua perubahan pada Menatap didokumentasikan di berkas ini mengikuti kaidah [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.6.6-beta.1] - 2026-12-30
+
+### Ditingkatkan & Dibersihkan
+- **Pembersihan Dead Code & Resource (Fase 1):**
+  - Menghapus 6 kelas Java mati (`MenatapApplication`, `HistoryHorizontalAdapter`, `Clock`, `RealClock`, `SubtitleService`, `ShisenDatabase`), UI dialog lama di `SettingsDialog`, 17+ method/konstanta 0-caller, 16 drawable, `dialog_settings.xml`, 93 value tak terpakai, serta duplikat `app_icon_512.png`.
+  - Memperbarui `.gitignore` (`.pytest_cache/`, `.freebuff/`) dan `PROJECT_MAP.md` (`id/shisen/app/`).
+- **Hygiene Threading & Error Handling (Fase 2):**
+  - Memigrasikan 17 `new Thread(...)` di lapisan data/subtitle/service ke executor terkelola `HttpClientProvider.execute()`.
+  - Mengganti `catch` kosong di jalur kritis (DB, cache, download, update, DNS/TLS, subtitle, player engine) dengan logging terstruktur serta `safeLog` JVM-safe di `DnsFallbackResolver`.
+- **Deduplikasi UI & Flavor (Fase 3):**
+  - Mengekstrak logika form/chip AI BYOK ke `AiSubtitleUiHelper` dan boilerplate navigasi `mobile`/`tv` ke `DeviceNavHelper`, serta menghapus referer mirror mati di `NetworkConfig`.
+
+## [1.6.5] - 2026-12-30
+
+### Ditambahkan & Ditingkatkan
+- **Tema Baru `Eva-01 Magi HUD` (`magi`) & Pembersihan Tema:**
+  - Menghapus tema `aincrad`, `catppuccin`, dan `manga_ink` (migrasi otomatis ke `neon_blue`).
+  - Menambahkan tema `Eva-01 Magi HUD` dengan kanvas heksagonal prosedural (`MagiHexCanvasDrawable`), bingkai card diagonal asimetris (`CornerFamily.CUT`), dan transisi **MAGI Tactical Snap** di `MotionHelper`.
+- **Episode Thumbnail di Detail Anime (`DetailActivity`, `DetailEpisodeGridController`, `EpisodeAdapter`, `AniListClient`):**
+  - Menambahkan toggle Grid/List pada Detail Anime lengkap dengan thumbnail 16:9 & judul episode dari AniList `streamingEpisodes` dengan fallback otomatis ke AniZip (`api.ani.zip`), serta dukungan D-pad TV.
+- **Tepi Bawah Banner Detail Anime (`DetailActivity`):**
+  - Memperpanjang tepi bawah banner portrait (`260dp–330dp`, `0.36 * heightPixels`) dari tepi atas layar agar memudar lebih mulus.
+- **Rotasi Keystore & Keamanan Build:**
+  - Password keystore di-rotate dan dipindahkan ke `android/keystore.properties` (gitignored, dengan fallback env var).
+
+## [1.6.5-beta.3] - 2026-12-29
+
+### Diperbaiki
+- **Tepi Bawah Banner Cover Detail Anime (`DetailActivity`):**
+  - Mengembalikan posisi atas banner ke tepi atas (`topMargin = 0`) dan memperpanjang tinggi banner portrait (`260dp–330dp`, `0.36 * heightPixels`) agar memudar lebih ke bawah dan tidak terkesan terpotong.
+
+## [1.6.5-beta.2] - 2026-12-29
+
+### Diperbaiki
+- **Posisi Banner Cover Detail Anime (`DetailActivity`):**
+  - Menurunkan posisi `fl_detail_backdrop_container` sebesar `topInset + 12dp` pada mode portrait agar banner tidak tertutup status bar/notch, dengan penyesuaian margin `btnBack` menjadi `12dp`.
+
+## [1.6.5-beta.1] - 2026-12-29
+
+### Ditambahkan & Ditingkatkan
+- **Mode Daftar Episode & Metadata AniList (`DetailActivity`, `DetailEpisodeGridController`, `EpisodeAdapter`, `AniListClient`, `Episode`):**
+  - Menambahkan toggle tampilan Grid/List pada halaman detail episode (Mobile & TV D-pad) lengkap dengan `item_episode_list_row.xml`, judul episode, dan thumbnail streaming dari AniList (`AniListEpisodeMetaTest`).
+  - Memastikan metadata episode turut diterapkan ke `allEpisodeList` serta membersihkan tag thumbnail saat baris tidak memiliki gambar.
+- **Pembaruan Tema & Animasi (`AnimeThemeManager`, `ThemePaletteRegistry`, `SkinDrawableFactory`, `ThemeDialogStyler`, `CardDrawableFactory`, `MotionHelper`):**
+  - Menyempurnakan palet tema, gaya dialog, dan animasi stagger/snap (`anim_card_magi_snap.xml`, `layout_anim_magi_stagger.xml`).
+
+## [1.6.4] - 2026-12-29
+
+### Diperbaiki
+- **Infinite Flicker HUD ExoPlayer di Portrait Pasca Fullscreen (`dimens.xml`, `PlayerActivity.java`, `activity_player.xml`, `PlayerLayoutController.java`):**
+  - Meng-override `exo_styled_progress_margin_bottom` menjadi `0dp` untuk memutus osilasi `isMinimalMode` (`true ↔ false`) pada `PlayerControlViewLayoutManager` Media3 ketika `exo_progress` berada di dalam `exo_bottom_bar`.
+  - Memanggil `updateControllerResponsiveLayout()` secara sinkron sebelum `playerView.showController()` pada transisi keluar fullscreen ke portrait, menonaktifkan `app:animation_enabled` agar tidak terjadi double `translationY`, serta menambah guard orientasi pada `OnLayoutChangeListener`.
+
+## [1.6.3] - 2026-12-28
+
+### Diperbaiki (42 Temuan Audit & Deep Audit)
+- **Stabilitas DB, Cache, SecureStore & Scrapers (`TokuplayClient`, `MenatapDatabase`, `FeedCache`, `HttpClientProvider`, `SecureStore`, `MiruroClient`, `InternetArchiveClient`, `StreamResolver`, `TitleMatcher`):**
+  - Memutus deadlock thread-pool `TokuplayClient` dengan dedicated `PAGE_EXECUTOR` + timeout, mencegah caching indeks parsial 14 hari, dan memindahkan baca stale disk ke executor.
+  - Menutup seluruh SQLite `Cursor` dengan `try-with-resources`, membungkus `saveAniListMapping` & `addBookmark` dalam transaksi atomik, memakai `diskCache.evictAll()` di `FeedCache.clearAllCache()`, serta menambah leading `\b` pada regex pembersih judul dan trailing `\b1st\s*$` di `TitleMatcher`.
+- **Subtitle, AudioSync & Keamanan Dekompresi (`SubtitleManager`, `SmartLexicon`, `GtxTranslator`, `DeepTranslateClient`, `AnimeToshoClient`, `KitsunekkoClient`, `AudioSpeechSyncEngine`):**
+  - Menyelaraskan ukuran cue `preparedSrcCues` untuk Instant AI TLC, memperbaiki fallback `English (Cadangan)` pasca `onPartialSuccess`, membatasi `HTML_TAG_RE` agar tag non-HTML seperti `<System>` aman, menaikkan batas Stage 3 TLC retry + `maskPattern`, dan validasi ukuran cache v6.
+  - Memperbaiki `SRT_BLOCK_PATTERN` multi-line (`\z`) & failover GTX di `DeepTranslateClient`, batas anti-OOM XZ/ZIP di `AnimeToshoClient`/`KitsunekkoClient`, serta sinkronisasi shutdown/filter & `effectiveSampleRate` di `AudioSpeechSyncEngine`.
+- **Player, PiP Android 12–15, Home, Detail & TV (`PlayerActivity`, `PlayerEngineController`, `PlayerLayoutController`, `PlayerPipHelper`, `PlayerKeys`, `MainActivity`, `HomeFeedRenderHelper`, `HomeSearchController`, `DetailEpisodeGridController`, `DetailEpisodeLoader`, `EpisodeDownloadManager`, `SettingsViewController`):**
+  - Mengaktifkan Auto-Enter PiP Android 12–15 (`updatePipParams()`), pembersihan `isActivityRunning`/receiver/loop di `onStop()`, change-guard penuh di `applySubtitleStyle()` + cabang khusus PiP, serta pemisahan `KEYCODE_MEDIA_PLAY`/`PAUSE`, fokus D-pad TV, dan sinkronisasi `progressPollRunnable` saat migrasi storage.
+
+## [1.6.2] - 2026-12-28
+
+### Ditingkatkan
+- **Pipeline Terjemahan Smart Lexicon 3-Tahap (`SmartLexicon.java`, `GtxTranslator.java`, `SubtitleManager.java`):**
+  - **Tahap 1 (Pre-Sanitasi & Normalisasi Ketat):** Menambahkan `prepareCuesForTranslation()` untuk membersihkan iklan/watermark, tag ASS/HTML, tanda kutip/spasi, dan kalimat `ALL-CAPS` sebelum dikirim ke Google Translate.
+  - **Tahap 2 (Translate + Glossary Masking):** Mengekstrak `episodeGlossary` pada `runGtxFallback()` agar istilah anime terproteksi saat batch GTX dan menyimpan cache ke `_gtx_id_v6`.
+  - **Tahap 3 (TLC Targeted Retry & Refinement):** Menambahkan `findTlcRetryIndices()` dan `refineTranslationTlc()` untuk me-retry cue yang masih bocor English/placeholder rusak serta menyelaraskan dialog Indonesia.
+
+## [1.6.1] - 2026-12-28
+
+### Diperbaiki
+- **Posisi Subtitle Player (`PlayerEngineController.java`, `PlayerLayoutController.java`):**
+  - Memanggil `applySubtitleStyle()` pada setiap perubahan visibilitas controller di semua perangkat (bukan hanya TV) agar subtitle otomatis turun kembali setelah controller menghilang.
+  - Menyesuaikan margin bawah posisi `"low"` (Mobile Portrait `8dp`, Mobile Landscape `14dp`, TV `24dp`) serta mencegah tabrakan dengan `exo_bottom_bar` saat controller portrait tampil.
+- **Resolusi Stream Judul `1st` (`TitleMatcher.java`, `StreamResolver.java`):**
+  - Membersihkan token `\b1st\b` berdiri sendiri pada `TitleMatcher.cleanSearchQuery()` dan `StreamResolver.tryOtakudesu()` agar judul seperti *Duel Masters 1st* cocok dengan katalog provider.
+
+## [1.6.0] - 2026-12-28
+
+### Rilis Stabil (Graduasi `1.6.0-beta.1` – `1.6.0-beta.3`)
+- **Modularisasi Arsitektur 4 Gelombang:** Merampingkan 5 *god class* utama (`PlayerActivity` 5.873 → 1.354 baris, `MainActivity` 3.896 → 1.179 baris, `AnimeThemeManager` 3.336 → 488 baris, `AiSubtitleService` 2.255 → 1.245 baris, `DetailActivity` 2.008 → 1.098 baris, serta `AniListClient`, `EpisodeDownloadManager`, `SubtitleManager`) tanpa mengubah kontrak publik.
+- **Perbaikan Transisi Player Fullscreen → Portrait:** Memperbaiki urutan `systemBars()` vs `requestApplyInsets()`, menghapus relayout ganda `SurfaceView`, dan menambah guard kesamaan nilai pada `PlayerLayoutController`.
+- **Hardening 20 Temuan Audit (High → Low):** Perbaikan manajemen state `saved_page` & `layoutContextualBar`, pembersihan listener `SubtitleManager`, pencegahan race cancel download, penutupan resource migrasi storage, validasi canonical path subtitle, dan guard lifecycle `isDestroyed()`.
+
+## [1.6.0-beta.3] - 2026-12-28
+
+### Diubah (Modularisasi Gelombang 4)
+- **Perampingan Lanjutan `PlayerActivity` & `MainActivity`:**
+  - `PlayerActivity.java`: Mengekstrak `PlayerStreamSourceController` dan `PlayerHistorySyncHelper` (2.380 → 1.354 baris).
+  - `MainActivity.java`: Mengekstrak `HomeTabModeController` dan `HomeFeedRenderHelper` (1.877 → 1.179 baris).
+
+### Diperbaiki (20 Temuan Audit High → Low)
+- **Home & Detail:** Menjaga `saved_page` saat recreate, menyembunyikan `layoutContextualBar` di tab non-katalog/Musim, menampilkan paginasi Tokusatsu dari tab Jadwal, urutan `rebindOrientationLayout()`, `setEpisodesLoadingVisible` dinamis & `mergeCompletedLocalDownloads()` di `DetailEpisodeLoader`, serta memindahkan query DB sinkron ke background thread.
+- **Player & Subtitle:** Memanggil `subtitleManager.setListener(null)` di `cleanup()` + guard lifecycle, null-check `source`/`source.url` di `PlayerStreamSourceController`, guard `isFinishing() || isDestroyed()` di `PlayerSubSourceDialogs`, `trackDialog` + flag clear AI subtitle, serta `playerView.setPlayer(null)` di `releaseOnDestroy()`.
+- **Download & Update:** Mencegah race cancel vs `StreamResolver` di `EpisodeDownloadManager`, menutup `ExecutorService` & `StandaloneDatabaseProvider` saat migrasi storage, `preparedHelper.release()` di `finally` (`HlsSegmentDownloader`), guard DB sebelum tulis `.vtt`, sanitasi + validasi canonical path subtitle (`MenatapDatabase`, `DownloadStorageHelper`), dan `isActivityAlive` di `AppUpdateManager`.
+
+## [1.6.0-beta.2] - 2026-12-28
+
+### Diperbaiki
+- **Transisi Fullscreen ke Portrait Player (`PlayerActivity.java`, `PlayerLayoutController.java`):**
+  - Memanggil `controller.show(WindowInsetsCompat.Type.systemBars())` sebelum `ViewCompat.requestApplyInsets(...)` saat kembali ke mode portrait agar insets status bar diterapkan dengan benar.
+  - Menghapus `playerView.post(playerView::requestLayout)` di `applyEffectiveResizeMode()` dan menambah guard kesamaan nilai sebelum `setPadding`, `setMinHeight`, dan `setTextSize` untuk mencegah flicker/relayout berulang.
+  - Mereset `landscapeInsetLeft/Right/Bottom` ke `0` di cabang portrait `setupWindowInsets()` serta memanggil `applyExoBottomBarInsets(false)` dan `applySubtitleStyle()` saat `portraitTopInset` berubah.
+
+## [1.6.0-beta.1] - 2026-12-28
+
+### Diubah (Modularisasi Arsitektur)
+- **Modularisasi 5 God Class Utama:**
+  - `PlayerActivity.java`: Memecah tanggung jawab ke `PlayerLayoutController`, `PlayerGestureController`, `PlayerPipHelper`, dan `PlayerDialogsHelper`.
+  - `MainActivity.java`: Mengekstrak logika feed katalog dan dialog filter ke `HomeFeedCoordinator` dan `CatalogFilterDialogs`.
+  - `DetailActivity.java`: Mengekstrak orkestrasi pemuatan daftar episode ke `DetailEpisodeLoader`.
+  - `AnimeThemeManager.java`: Memisahkan palet warna, drawable adaptif, dan styling dialog tema ke `ThemePaletteRegistry`, `ThemeDrawableFactory`, dan `ThemeDialogStyler`.
+  - `AiSubtitleService.java`: Memisahkan konfigurasi provider dan cache terjemahan ke `AiProviderConfig` dan `AiSubtitleCache`.
+
+## [1.5.20] - 2026-12-28
+
+### Diperbaiki & Diperbarui
+- **ExoPlayer Portrait Layout & Anti-Flicker (`PlayerActivity.java`):**
+  - Menghindari pemanggilan ulang `setResizeMode` dan `requestLayout` saat mode tidak berubah untuk mencegah flicker, menyesuaikan offset `translationY` kontrol tengah portrait (`-14dp`), serta mengatur `controllerShowTimeoutMs` (`3500ms` saat memutar, `0` saat jeda).
+- **Perbaikan UI, Navigasi, Tema & Orientasi (`DetailActivity.java`, `MainActivity.java`, `SettingsDialog.java`, `AnimeThemeManager.java`, `AnimeThemeManagerTest.java`):**
+  - Mempertahankan status loading/rentang episode dan sinopsis saat rebind orientasi di `DetailActivity`, merapikan kondisi paginasi tab personal/Tokusatsu di `MainActivity`, menyempurnakan `SettingsDialog`, serta menjaga radius kapsul/frosted di Android TV dan guard `isDestroyed()` pada dialog tema.
+- **Keandalan Resolver Stream & Subtitle (`StreamResolver.java`, `SubtitleManager.java`):**
+  - Membersihkan cache Miruro saat terjadi error, menambah fallback judul bersih Otakudesu, dan menjaga guard `loadId != currentLoadId.get()` pada callback error `SubtitleManager`.
+
+## [1.5.19] - 2026-12-28
+
+### Diperbaiki & Diperbarui
+- **Filter Tanggal Katalog AniList, Hardening Layanan & Subtitle (`AniListClient.java`, `AniChanClient.java`, `AniSkipClient.java`, `HiAnimeClient.java`, `StreamResolver.java`, `ZokoAnimeParser.java`, `SubtitleManager.java`, `GtxTranslator.java`):**
+  - Memperbaiki batas inklusif `startDate_greater`/`startDate_lesser` pada `buildCatalogFilters`, menjaga `AtomicInteger currentLoadId` dan pengecekan gap terjemahan di `SubtitleManager`, serta pemakaian `activeEndpoints()` pada deteksi bahasa `GtxTranslator`.
+- **Pembaruan UI, Pemutar, In-App Update & Ikon Adaptif (`MainActivity.java`, `PlayerActivity.java`, `SystemUiHelper.java`, `AppUpdateManager.java`, `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`):**
+  - Penyempurnaan kontrol pemutar dan tata letak system UI, pembaruan manajemen rilis `AppUpdateManager`, serta migrasi ikon peluncur adaptif ke vektor.
+- **Sinkronisasi Unit Test (`AniListSafeModeTest.java`, `GtxTranslatorTest.java`, `AppUpdateManagerTest.java`):**
+  - Menyelaraskan ekspektasi filter tanggal katalog dan pengujian retry sub-chunk `GtxTranslator` serta memastikan seluruh unit test Mobile dan TV lulus.
+
+## [1.5.18] - 2026-12-27
+
+### Diperbaiki
+- **Resolusi Season/Sumber Tenjiku-hen Ep 11 & Akurasi Subtitle Engine (`SubtitleManager.java`, `OpenSubtitlesClient.java`, `AnimeToshoClient.java`, `SubtitleMergeEngine.java`, `GtxTranslator.java`, `SmartLexicon.java`, `SubtitleParser.java`, `TitleMatcher.java`):**
+  - Memperbaiki resolusi kecocokan season/arc serta fallback sumber subtitle eksternal untuk episode lanjutan (seperti *Tokyo Revengers: Tenjiku-hen* Ep 11) dan meningkatkan akurasi pencocokan, penggabungan (*smart merge*), serta terjemahan/sanitasi cue pada mesin subtitle Shisen.
+
+## [1.5.17] - 2026-12-27
+
+### Diperbaiki
+- **HUD ExoPlayer Portrait Mode (`PlayerActivity.java`):**
+  - Mengganti `bottomMargin` `56dp` pada `exo_center_controls` menjadi `translationY = -28dp` pada portrait non-TV agar tidak memicu `useMinimalMode()` Media3 yang menyembunyikan HUD di layar 16:9 portrait.
+- **Subtitle Arc Sequel / Tokyo Revengers Tenjiku-hen Ep 8 (`SubtitleManager.java`, `AnimeToshoClient.java`, `OpenSubtitlesClient.java`, `SubtitleParser.java`):**
+  - Mengaktifkan fallback `loadExternalSoftSubToIndonesian` & `resolveOnlineSourceThenGtx` saat track/enCues kosong untuk semua seri, mengizinkan kecocokan rilis `S02+`/`S03+` dengan arc spesifik (serta tag `multi-subs`), menambah fallback pencarian IMDb Cinemeta base title sebelum `:` / ` - `, dan memindai seluruh baris untuk deteksi format ASS/SSA.
+
+## [1.5.16] - 2026-12-27
+
+### Diperbarui
+- **Ikon Vektor Perempuan Header & Perampingan Header Compact (`ic_shisen_emblem.xml`, `MainActivity.java`, `activity_main.xml`, `mobile/res/layout-land/activity_main.xml`, `tv/res/layout/activity_main.xml`):**
+  - Memperbarui emblem vektor header `ic_shisen_emblem` dengan desain karakter perempuan adaptif tema serta merampingkan tata letak header compact di Mobile (portrait/lanskap) dan Android TV.
+
+## [1.5.15] - 2026-12-27
+
+### Diperbarui
+- **Ikon Vektor Header Adaptif Tema (`ic_shisen_emblem.xml`, `MainActivity.java`, `activity_main.xml`, `mobile/res/layout-land/activity_main.xml`, `tv/res/layout/activity_main.xml`):**
+  - Mengganti ikon raster header (`ic_shisen_character.png`) dengan ikon vektor `ic_shisen_emblem` yang adaptif mengikuti tema aplikasi di Mobile dan Android TV.
+- **Rombak Total Tata Letak Editorial Detail Anime (`DetailActivity.java`, `layout/activity_detail.xml`, `layout-land/activity_detail.xml`, `tv/res/layout/activity_detail.xml`, `values-land/dimens.xml`, `values/ids.xml`):**
+  - Merombak total tata letak halaman Detail Anime bergaya editorial yang lebih bersih, terstruktur, dan responsif untuk layar Mobile (portrait/lanskap) maupun Android TV.
+
+## [1.5.14] - 2026-12-27
+
+### Diperbarui & Diperbaiki
+- **Ikon Maskot Header Tanpa Latar (`ic_shisen_character.png`, `MainActivity.java`, `activity_main.xml`, `mobile/res/layout-land/activity_main.xml`):**
+  - Mengganti ikon maskot header menjadi aset transparan tanpa latar belakang agar menyatu bersih dengan tema layar utama Mobile dan TV.
+- **Pencarian Progresif Berbasis Peringkat Relevansi (`Anime.java`, `AniListClient.java`, `HiAnimeClient.java`, `MiruroClient.java`, `OtakudesuScraper.java`, `MainActivity.java`):**
+  - Mengoptimalkan alur pencarian progresif multi-sumber dengan pemeringkatan relevansi yang lebih akurat terhadap kata kunci pengguna.
+- **Tata Ulang Halaman Detail Minimalis & Proporsional (`DetailActivity.java`, `layout/activity_detail.xml`, `layout-land/activity_detail.xml`, `tv/res/layout/activity_detail.xml`, `values-land/dimens.xml`, `tv/res/values/dimens.xml`):**
+  - Menyederhanakan dan menata ulang hierarki visual halaman Detail Mobile (portrait/lanskap) dan Android TV agar lebih ringkas, proporsional, dan nyaman dibaca.
+
+## [1.5.13] - 2026-12-27
+
+### Diperbaiki
+- **HUD Portrait ExoPlayer & Penempatan Tombol Skip OP/ED (`PlayerActivity.java`, `activity_player.xml`, `custom_exo_control_view.xml`):**
+  - Menyesuaikan margin bawah kontrol tengah (`56dp` pada portrait non-TV), tinggi & padding *bottom bar* ringkas (`exo_bottom_controls_row` / `exo_progress`), serta memicu ulang `requestApplyInsets` dan `showController()` saat kembali ke mode portrait agar HUD tidak terpotong atau tertahan.
+  - Menaikkan posisi & elevasi (`26dp`) tombol **Skip OP/ED** (`btn_skip_op_ed`, `minHeight="44dp"`) di atas *bottom bar* ExoPlayer agar tidak bertumpuk dengan kontrol pemutar di mode portrait maupun lanskap.
+
+## [1.5.12] - 2026-12-26
+
+### Diperbaiki
+- **Poles Pill Detail (`DetailActivity.java`, `layout/activity_detail.xml`, `layout-land/activity_detail.xml`, `tv/res/layout/activity_detail.xml`):**
+  - Menyempurnakan padding dan jarak antar-pill pada halaman Detail agar lebih rapi dan proporsional.
+- **Fallback Thumbnail & Judul Romaji (`AniListClient.java`, `MenatapDatabase.java`, `ImageLoader.java`, `AnimeAdapter.java`, `PosterHorizontalAdapter.java`, `MainActivity.java`):**
+  - Memperbaiki fallback pemuatan thumbnail serta konsistensi tampilan judul Romaji pada katalog, kartu, dan riwayat lokal.
+- **Subtitle TV Tanpa HUD (`PlayerActivity.java`):**
+  - Memastikan subtitle pada pemutar Android TV tetap terlihat jelas meskipun HUD kontrol pemutaran disembunyikan.
+
+## [1.5.11] - 2026-12-26
+
+### Diperbaiki
+- **Jarak Pill Detail & Floating Pagination Bar (`DetailActivity.java`, `MainActivity.java`, `mobile/DeviceNav.java`, `tv/DeviceNav.java`, `layout/activity_detail.xml`, `layout-land/activity_detail.xml`, `tv/res/layout/activity_detail.xml`, `layout/activity_main.xml`):**
+  - Merapikan jarak antar-pill tag dan meta pada halaman Detail agar tidak saling bertumpuk/berdempetan saat membungkus baris.
+  - Memusatkan *floating pagination bar* di layar utama serta memastikan bar dan tombol navigasinya tidak terpotong di tepi layar maupun bertabrakan dengan elemen di sekitarnya.
+
+## [1.5.10] - 2026-12-26
+
+### Diperbaiki
+- **Perbaikan Tombol Terpotong & Pill Tag Menumpuk di Halaman Detail (`MotionHelper.java`, `DetailActivity.java`, `layout/activity_detail.xml`, `layout-land/activity_detail.xml`, `tv/res/layout/activity_detail.xml`):**
+  - Menghapus `.withLayer()` pada `MotionHelper.runStaggeredReveal()`, memperkecil pergeseran vertikal (`10dp` Liquid Glass / `8dp` standar), menunda animasi hingga view terpasang dan ter-layout (`view.post`), serta menambahkan pembersihan state otomatis (`resetRevealState`) saat animasi selesai/dibatalkan agar tombol dan elemen tidak pernah tersangkut atau terpotong.
+  - Menganimasikan baris tombol aksi (`layout_detail_actions`) sebagai satu kesatuan di `DetailActivity` sehingga tombol utama (**Tonton**) dan **Favorit** muncul sejajar.
+  - Menetapkan `chipSpacingVertical="8dp"` pada `chipgroup_detail_meta` & `chipgroup_detail_genres` beserta `layout_marginTop="8dp"` agar pill tag tidak saling menumpuk saat membungkus ke baris baru, membatasi `clipChildren="false"` / `clipToPadding="false"` secara terarah pada wadah konten/hero/aksi, serta menyamakan tinggi tombol pada Dual Action Row (`baselineAligned="false"`, `gravity="center_vertical"`, `layout_height="match_parent"` + `minHeight="44dp"`).
+
+## [1.5.9] - 2026-12-26
+
+### Diperbaiki & Dipoles
+- **Audit & Poles Menyeluruh UI/UX Apple HIG pada Layar Utama, Detail, Pemutar, dan Kartu (`MainActivity.java`, `DetailActivity.java`, `PlayerActivity.java`, `SettingsViewController.java`, `mobile/DeviceNav.java`, `tv/DeviceNav.java`, 22 layout & `tv/dimens.xml`):**
+  - Menerapkan pola tombol anti-terpotong (`wrap_content`, `minHeight` `40–44dp`, `insetTop/Bottom="0dp"`, `maxLines`, `ellipsize="end"`, `textAllCaps="false"`) pada seluruh tombol CTA `DetailActivity` (Mobile Portrait, Landscape, & TV), banner hero (`item_netflix_hero.xml`), tombol aksi pemutar video (`btn_skip_op_ed`, `layout_safety_unlock`, 6 tombol aksi portrait, tombol sort), dan tab rentang episode / chip sub-filter agar tidak pernah terpotong pada layar sempit `320–360dp`, skala font `1.3x–1.5x`, maupun lokalisasi `id`/`en`/`ja`/`es`.
+  - Memperbaiki tata letak `item_netflix_hero.xml` menggunakan `RelativeLayout` terjangkar (`layout_hero_foreground`) agar poster latar tidak pernah membesar mengikuti tinggi intrinsik bitmap di dalam `RecyclerView`, sementara konten hero tetap tertambat rapi di bawah dan meluas aman pada skala font besar tanpa bertabrakan dengan chip peringkat atas.
+  - Menyempurnakan responsivitas header & navigasi: `layoutAuroraTop` dan `layoutBottomNavRow` dinamis (`WRAP_CONTENT` + `minHeight`), adaptasi header portrait ringkas (`<400dp` tombol cari ikon-only, `<350dp` menyembunyikan kanji dekoratif), jarak aman pagination terhadap FAB (`72dp`) dengan batas lebar tombol dinamis, grid bahasa `2×2` (`minHeight="44dp"`) lengkap dengan pemetaan fokus D-Pad TV (`btnLangJa`), pelebaran rail Android TV (`180dp` → `212dp`) dan overscan TV (`24dp` H / `16dp` V), serta inset cutout/navigasi lanskap pada kontrol bawah ExoPlayer (`42–44dp`) dan `btn_skip_op_ed`.
+- **Audit & Poles Seluruh 14 Dialog & Helper Batas Jendela (`SystemUiHelper.java`, `DownloadSelectionDialog.java`, `SettingsDialog.java`, `SurpriseCardDialog.java`, 14 `dialog_*.xml`):**
+  - Menambahkan penguncian tinggi dialog dinamis berbasis `OnGlobalLayoutListener` (dibersihkan saat detach tanpa menimpa listener dismiss), penyesuaian lebar layar kompak (`0.94f` untuk `<=360dp`) dan overscan TV (`0.84f`, maks `560dp`), serta normalisasi tombol `AlertDialog` standar (`minHeight=44dp`, `insetTop/Bottom=0`, `maxLines=2`).
+  - Merombak seluruh dialog (`dialog_ai_subtitle_settings`, `dialog_settings`, `dialog_subtitle_sync`, `dialog_catalog_filter`, `dialog_toku_filter`, `dialog_batch_download`, `dialog_genre_selector`, `dialog_downloads`, `dialog_setting_option_picker`, `dialog_player_quick_settings`, `dialog_anime_theme_selector`, `dialog_app_update`, `dialog_app_download`) ke struktur header/footer tertambat dengan area tengah bergulir (`layout_weight="1"`), tombol tutup terstandar `44dp×44dp` (`@drawable/ic_close`), baris tombol aksi fleksibel (`8dp` gap), dan pengalihan `DownloadSelectionDialog` ke `setupCustomDialogBounds()` agar tema kaca tetap jernih tanpa latar ganda.
+  - Menyempurnakan `SurpriseCardDialog` dengan dukungan inset status bar/cutout/TV overscan serta penskalaan panggung kartu & kipas cardistry proporsional pada layar lanskap pendek (`360dp`), serta menjaga penuh alur **In-App Update** (`dialog_app_update.xml`, `dialog_app_download.xml`, `AppUpdateManager`), seluruh 10 tema visual, dan motion Apple Liquid Glass.
+
+## [1.5.8] - 2026-12-26
+
+### Diperbarui & Dipoles
+- **Penyetelan Tempo & Kurva Pegas Apple Liquid Glass (`MotionHelper.java`, `mobile/DeviceNav.java`, `tv/DeviceNav.java`, `TvFocusHelper.java`, `MainActivity.java`):**
+  - Memperbarui rumus pegas teredam `createSpringInterpolator()` agar berangkat dari diam (`v0 = 0`) bergaya SwiftUI `.spring` dengan kurva lebih kental dan ekor mendarat lembut (`LIQUID_SPRING (5.2, 4.9)`, `LIQUID_DROPLET (5.1, 6.2)`, `LIQUID_PRESS_OUT (0.28, 0.88, 0.36, 1.0)`, `LIQUID_SETTLE (0.28, 0.84, 0.32, 1.0)`, serta kurva kilau `LIQUID_SHEEN (0.25, 0.10, 0.25, 1.0)`).
+  - Memperlambat seluruh durasi interaksi khusus tema **Liquid Glass** agar terasa berbobot dan elegan: tekan/lepas lensa kaca (`170ms`/`500ms`/`420ms`), sapuan kilau spekular `playGlassSheen` (`580ms`/`680ms`), morph tetesan cair Bottom Dock & Mode Switcher (`520ms`, transisi dock `420ms`, pop ikon & badge `480ms`), Folded Menu (`520ms` stagger `32ms`/`380ms`, tutup `300ms`, FAB `460ms`/`380ms`), panel Dialog (`500ms`), pergantian konten (`460ms`), kotak pencarian (`420ms`), transisi `DetailActivity` (`540ms`/`420ms`, stagger `45ms`/`480ms`), fokus D-Pad Android TV (`380ms`/`280ms`), serta ekspansi rail TV (`320ms`).
+  - Seluruh penyetelan tetap digerbang ketat oleh `MotionHelper.isLiquidGlassMotionActive()` (`isLiquidGlassTheme && !isReducedMotion`) sehingga 9 tema lainnya, mode Reduced Motion, dan navigasi D-Pad TV tetap 100% tidak berubah.
+
+## [1.5.7] - 2026-12-26
+
+### Diperbarui & Dipoles
+- **Motion & Poles Visual Apple Liquid Glass (`MotionHelper.java`, `AnimeThemeManager.java`, `TvFocusHelper.java`, `SystemUiHelper.java`, `MainActivity.java`, `DetailActivity.java`, `mobile/DeviceNav.java`, `tv/DeviceNav.java`, `AnimeAdapter.java`, `EpisodeAdapter.java`, `SettingsViewController.java`, `SettingsDialog.java`):**
+  - Menambahkan lapisan motion ala Apple Liquid Glass 60/120fps berbasis Java murni (`.withLayer()`, kurva pegas teredam `LIQUID_SPRING` / `LIQUID_DROPLET` / `LIQUID_PRESS_OUT` / `LIQUID_SETTLE`, sapuan kilau spekular `ViewOverlay` bebas leak tanpa bitmap/alokasi per-frame, morph tetesan cair pada Bottom Dock & Mode Switcher, kemunculan elastis pada Folded Menu, Dialog, Pencarian, dan `DetailActivity`, serta efek lensa kaca fokus D-Pad Android TV) yang digerbang ketat oleh `AnimeThemeManager.isLiquidGlassTheme()` dan `!MotionHelper.isReducedMotion()` sehingga 9 tema lainnya tetap identik dengan `v1.5.6`.
+  - Memoles tampilan visual tema **Liquid Glass** dengan lapisan kaca 3-lapis spekular (`buildLiquidGlassLayer`), cabang khusus tombol frosted, ikon, rail samping Mobile/TV, fokus D-Pad TV, indikator dock Editorial, kontras teks/ikon aktif (`0xFFF0FAFF` / `0xFFCFE6F7` / `0xFFDCEEFB`), garis spekular header, keterbacaan panel dialog, kartu tema, serta menghilangkan kebocoran bayangan elevasi pada elemen kaca transparan di Mobile & Android TV.
+
+## [1.5.6] - 2026-12-26
+
+### Diperbaiki
+- **Tampilan & Tombol Dialog In-App Update (`dialog_app_update.xml`, `dialog_app_download.xml`, `SystemUiHelper.java`, `AppUpdateManager.java`, `layout_settings_view.xml`, `dialog_settings.xml`):**
+  - Mengganti `android:maxHeight` yang tidak efektif pada `NestedScrollView` (`@+id/sv_update_notes`) dengan `layout_weight="1"`, `minHeight="64dp"`, dan scrollbar vertikal agar catatan rilis panjang dapat digulir rapi sementara tombol aksi (**Nanti** & **Perbarui Sekarang**) tetap tertambat dan selalu terlihat.
+  - Menerapkan batas tinggi dialog secara universal di `SystemUiHelper.setupDialogBounds()` pada semua orientasi layar dan Android TV (`85%` tinggi layar di TV, `88%` di Mobile) dengan penjaga `dialog.isShowing()`.
+  - Mengubah tombol aksi dialog pembaruan (`btn_update_later`, `btn_update_now`), tombol batal unduhan (`btn_cancel_download`), serta tombol **Cek Update** di Pengaturan dari tinggi tetap ke `wrap_content` + `minHeight` (`44dp`/`48dp`), `insetTop/Bottom="0dp"`, `maxLines="2"`, dan `layout_weight="1"` pada `btn_update_now` agar teks tidak terpotong di layar sempit, skala font besar, maupun lokalisasi panjang.
+  - Mengaktifkan fokus D-Pad Android TV pada panel gulir catatan rilis (`sv_update_notes`) serta memindahkan `requestFocus` tombol utama (`btn_update_now` / `btn_cancel_download`) ke setelah `dialog.show()` sambil menjaga alur penuh unduh streaming & auto-install APK (`AppUpdateManager` + `FileProvider` + `REQUEST_INSTALL_PACKAGES`).
+
+## [1.5.5] - 2026-12-26
+
+### Diperbaiki & Dioptimalkan
+- **Optimasi Performa Loading Download Manager (`DownloadsDialog.java`, `EpisodeDownloadManager.java`, `DownloadStorageHelper.java`):**
+  - Memisahkan query daftar unduhan SQLite (`LIST_IO`) dari pemindaian ukuran disk rekursif (`STORAGE_IO`) agar daftar episode tampil instan saat dialog dibuka, sementara ringkasan penyimpanan diperbarui secara terpisah (*coalesced*) hanya saat jumlah/status unduhan selesai berubah.
+  - Memindahkan seluruh operasi tulis/baca SQLite status unduhan (`progressPollRunnable`, `onDownloadChanged`, `onDownloadRemoved`, `pauseDownload`, `resumeDownload`, dan `syncAllExistingFromMedia3`) ke `dbExecutor` latar belakang, mengeluarkan sinkronisasi awal Media3 dari blok `synchronized` agar pemutaran offline tidak tertahan, serta menghilangkan invalidasi cache penyimpanan ganda saat *cold start*.
+  - Mengoptimalkan `DownloadsDialog.DownloadAdapter` dengan cache warna/drawable di `onCreateViewHolder()`, mengganti `notifyDataSetChanged()` dengan `DiffUtil` + *identical-snapshot skip* (menjaga fokus D-Pad Android TV), memfilter episode offline di memori (`filterRecordsBySlug`), serta meresolve direktori akar penyimpanan sekali per pemanggilan `loadStorageStatsAsync()`.
+
+## [1.5.4] - 2026-12-26
+
+### Diperbaiki
+- **Pemutaran Video Offline Penuh & Mode Pesawat (`PlayerActivity.java`, `EpisodeDownloadManager.java`, `DetailActivity.java`):**
+  - Menetapkan `provider = "Offline"` secara eksplisit pada `buildOfflineStreamSource()` (termasuk unduhan `archive.org` dengan `audioType = "raw"`) serta meneruskan objek `Download` Media3 langsung ke `startExoPlayback()` agar seluruh jalur pemutaran offline aktif konsisten tanpa lookup ganda.
+  - Mengaktifkan `CacheDataSource.FLAG_BLOCK_ON_CACHE` tanpa *upstream* untuk cache Media3, menambahkan jalur langsung `DefaultDataSource.Factory` untuk URI lokal (`file://` dan `content://`), mereset override/batasan video serta menonaktifkan `C.TRACK_TYPE_TEXT` saat offline agar tidak memicu `PlaceholderDataSource`, dan menangani kondisi cache offline hilang saat tidak ada jaringan dengan pesan jelas (Mobile & Android TV).
+  - Melewati sintesis header `Origin` untuk sumber `miruro*` pada `EpisodeDownloadManager.buildDownloadHeaders()` (mencegah HTTP 403 saat unduh) serta menambahkan fallback header lintas host (`resolveSavedHeadersForHost`) untuk segmen/playlist HLS.
+  - Menggabungkan episode unduhan lokal yang sudah selesai (`mergeCompletedLocalDownloads`) pada seluruh jalur `DetailActivity` (termasuk Mode Tokusatsu dan kondisi 100% offline tanpa cache feed).
+
+## [1.5.3] - 2026-12-26
+
+### Diperbarui
+- **Penyetelan Tempo Motion UX Titik Tengah (`MotionHelper.java`, `res/anim/*`, `mobile/DeviceNav.java`):**
+  - Melunakkan kurva *deceleration* `FLUID_OUT` / `interpolator_fluid_out.xml` ke `(0.12, 0.85, 0.25, 1.0)` dan menyetel `SPRING_RELEASE` ke `OvershootInterpolator(1.1f)` agar transisi terasa lebih mengalir namun tetap responsif.
+  - Menyelaraskan durasi dan jarak gerak ke titik tengah antara `v1.5.0` dan `v1.5.2` (transisi *shared-element* `380ms` / *fade* `300ms`, *content switch* `11dp`/`260ms`, *staggered reveal* `13dp`/`30ms`/`280ms`, *card fall-in* `8%`/`260ms`, dialog `260ms`/`190ms`, pemutar video `280ms`/`240ms`, dan *dock morph* `260ms` / pantulan ikon `230ms`) sambil mempertahankan seluruh optimasi `v1.5.2` (`.withLayer()`, `TransitionSet` paralel, `isReducedMotion`, dan keamanan fokus D-Pad TV).
+
+## [1.5.2] - 2026-12-26
+
+### Diperbarui
+- **Optimasi Motion UX 60/120fps (`MotionHelper.java`, `res/anim/*`, `DetailActivity.java`, `MainActivity.java`, `mobile/DeviceNav.java`):**
+  - Menambahkan kurva *fluid* (`FLUID_OUT` / `FLUID_IN` & `interpolator_fluid_out.xml` / `interpolator_fluid_in.xml`), menyetel ulang `SPRING_RELEASE` (`OvershootInterpolator(0.85f)`), serta mengaktifkan akselerasi lapisan GPU (`.withLayer()`) pada transisi konten, *badge pulse*, *press-scale*, *staggered reveal*, dan pantulan ikon dok bawah.
+  - Menambahkan transisi paralel jendela & *shared-element* `DetailActivity` (`MotionHelper.configureDetailWindowTransitions`) serta mengganti `AutoTransition` sekuensial dok bawah dengan `TransitionSet` paralel (`ORDERING_TOGETHER`, `ChangeBounds` + `Fade`) yang tetap menghormati `isReducedMotion`, aman D-Pad TV, dan kompatibel API 24–34.
+  - Menghilangkan tabrakan animasi ganda saat perpindahan tab di `MainActivity` antara `animateContentSwitch` dan `rvGrid.scheduleLayoutAnimation()`, serta menyelaraskan kurva & rentang animasi XML dialog, pemutar video, dan kartu grid.
+
+## [1.5.1] - 2026-12-26
+
+### Ditambahkan
+- **Opsi On/Off Transisi Motion (`AppSettings.java`, `MotionHelper.java`, `MainActivity.java`, `SettingsViewController.java`, `SettingsDialog.java`):**
+  - Menambahkan sakelar **Transisi Motion** (`motion_transitions_enabled`, default aktif) di tab Pengaturan (`layout_settings_view.xml`) dan dialog Pengaturan (`dialog_settings.xml`) yang bertema dinamis serta aman fokus D-Pad untuk Mobile dan Android TV, lengkap dengan string multibahasa (`id`/`en`/`ja`/`es`).
+  - Menghubungkan `MotionHelper.isReducedMotion(Context)` ke preferensi pengguna `AppSettings.isMotionTransitionsEnabled()`, mengecek status *reduced motion* secara dinamis pada `attachPressScale()`, serta memperbarui animasi grid `MainActivity.applyMotionPreference()` seketika saat sakelar diubah.
+
+## [1.5.0] - 2026-12-26
+
+### Ditambahkan
+- **Sistem Motion UX & Micro-Interaction Terpusat (`MotionHelper.java`, `res/anim/*`, `styles.xml`, `SystemUiHelper.java`):**
+  - Menambahkan fondasi `MotionHelper` dengan kurva *emphasized decelerate/accelerate* & *spring release*, deteksi *Reduced Motion* sistem (`ValueAnimator.areAnimatorsEnabled()` + `ANIMATOR_DURATION_SCALE`), serta kompatibilitas transisi API 24–34 (`overrideActivityTransition` pada API 34+ dan fallback `overridePendingTransition` pada API 24–33).
+  - Menambahkan transisi *shared-element* poster menuju `DetailActivity` dengan `supportPostponeEnterTransition()` + *pre-draw* & fallback timeout 220ms, tombol kembali `supportFinishAfterTransition()`, serta *staggered reveal* konten detail.
+  - Menambahkan transisi masuk/keluar pemutar video (`PlayerActivity`, `DetailActivity`, `DownloadsDialog`), animasi dialog global (`Shisen.Dialog.Animation`), transisi pergantian konten tab & *grid stagger* (`MainActivity`), transisi dok navigasi bawah & *micro-bounce* ikon aktif (`mobile/DeviceNav`), serta konsolidasi *press-scale* kartu yang aman bagi fokus D-Pad Android TV (`TvFocusHelper` tidak tersentuh di TV).
+
+## [1.4.5] - 2026-12-26
+
+### Diperbaiki & Dipoles
+- **Audit & Poles Menyeluruh 10 Tema Visual (`AnimeThemeManager.java`, `DetailActivity.java`, `SettingsDialog.java`, `AnimeAdapter.java`, `EpisodeAdapter.java`, `TvFocusHelper.java`):**
+  - Memperbaiki kontras chip filter terpilih agar tidak tertimpa `remapDialogChildren`, mempertahankan warna merah danger pada tombol reset/hapus, menyelaraskan teks *on-accent* untuk MangaInk, serta mencegah override Mobile SAO membocori helper `*ForTheme(String)`.
+  - Menghapus kebocoran warna biru/navy statis pada kartu setelan, scrim backdrop/hero, tombol frosted, rail samping landscape/TV, fokus TV, dan kanvas root TV; melengkapi cabang tema **Sakura** dan dukungan `wrapFocusRipple` untuk navigasi D-Pad di seluruh tema.
+  - Menyelaraskan scrim lanskap, `tvRomaji`, dan garis pemisah vertikal (`view_detail_vertical_seam`) di `DetailActivity`, merapikan swatch/chip skala `dp` di `SettingsDialog`, serta memulihkan frame kartu bertema saat kehilangan fokus di `TvFocusHelper`.
+- **Poles Tata Letak Mobile & Android TV (`MainActivity.java`, `mobile/DeviceNav.java`, `tv/DeviceNav.java`, layout XML):**
+  - Menyinkronkan status `selected` chip filter, mengganti tombol tutup dialog filter ke `ImageButton` terpusat yang aman fokus D-Pad, serta menyelaraskan warna aksi kontekstual (merah danger untuk hapus riwayat, aksen tema untuk filter/reset).
+  - Menghilangkan kapsul ganda pada kotak pencarian Android TV (`layout_search_input_box`), menata tema rail samping/divider/logo TV, serta mendaftarkan `btn_clear_search` & `btn_toku_filter` pada skala fokus TV satu kali di `tv/DeviceNav.init()`.
+
+## [1.4.4] - 2026-12-26
+
+### Diperbaiki
+- **Penyelarasan Warna Tema Dinamis Switcher Mode Anime/Tokusatsu (`AnimeThemeManager.java`, `mobile/DeviceNav.java`, `tv/DeviceNav.java`):**
+  - Menghapus latar pill aktif yang tertinggal pada segmen nonaktif (`setBackground(null)`) dan menambahkan latar track kontainer `createModeSwitcherTrackDrawable` tanpa ripple serta perpaduan aksen aktif pada semua 10 tema di Mobile Portrait/Landscape.
+  - Menyelaraskan kontras teks aktif/nonaktif untuk tema Aero & Liquid Glass serta seluruh tema aktif lainnya.
+  - Memanggil `applyTheme()` saat inisialisasi `tv/DeviceNav` dan menyinkronkan status `selected`, tint ikon rail, serta warna/ketebalan teks `tv_menu_mode_switch` di Android TV dengan keamanan fokus D-Pad.
+
+## [1.4.3] - 2026-12-26
+
+### Diperbaiki
+- **UI Filter & Item Filter Tokusatsu (`MainActivity.java`, `TokuplayClient.java`, `activity_main.xml`):**
+  - Menghapus deretan pill sub-filter di Mode Tokusatsu sehingga tab Katalog hanya menampilkan tombol **Filter...** (`btn_toku_filter`) dan tombol **Reset** (`btn_clear_history_all`, muncul hanya saat filter aktif) dengan dukungan fokus D-Pad Android TV serta perbaikan warna teks tombol Filter di TV.
+  - Menghapus entri `"Ongoing"` yang keliru pada daftar kategori **Franchise** di `TokuplayClient` (status `ONGOING`/`FINISHED` ditangani penuh oleh bagian **Status**) serta menambahkan fallback aman ke `"Semua"` pada dialog filter katalog Tokusatsu.
+
+## [1.4.2] - 2026-12-26
+
+### Diperbarui
+- **Katalog Filter & Klasifikasi Tokusatsu (`TokuplayClient.java`, `MainActivity.java`, `dialog_toku_filter.xml`):**
+  - Mengklasifikasikan format tayang Tokusatsu secara akurat (`TV`, `MOVIE`, `SPECIAL` termasuk `TAG Lainnya` & `V-Cinema`) serta status rilis (`RELEASING`/`ONGOING` vs `FINISHED`/`Tamat`) dari feed Tokuplay.
+  - Menambahkan indeks katalog penuh paralel dengan cache (`getFullCatalog` / `getCatalogFiltered`) untuk kombinasi filter multi-kriteria (**Franchise**, **Tipe**, **Status**) dan peningkatan akurasi pencarian lokal berperingkat relevansi (fallback ke Blogger `?q=`).
+  - Mengganti deretan chip panjang di tab Katalog Tokusatsu dengan UI **Katalog Filter** yang ringkas (bar kontekstual + 3 chip selektor & dialog `dialog_toku_filter.xml` yang aman untuk navigasi D-Pad TV, lengkap dengan string trilingual `id`/`en`/`ja`).
+
+## [1.4.1] - 2026-12-25
+
+### Diperbarui
+- **Penyelarasan Tema Mode Switcher (`mobile/DeviceNav.java`, `tv/DeviceNav.java`):**
+  - Menyelaraskan warna container `layout_mode_switcher` (Mobile Portrait), `btn_mode_switcher` (Mobile Landscape), dan teks `tv_menu_mode_switch` (Android TV) dengan aksen/surface tema aktif serta memperbarui tampilan saat tema berubah.
+- **Pemisahan Tokusatsu Movie vs TV Series (`TokuplayClient.java`, `MainActivity.java`):**
+  - Mengklasifikasikan `Anime.format` secara akurat (`MOVIE` vs `TV`) berdasarkan struktur `episodeList` dan `servers` langsung (beserta fallback kategori).
+  - Menambahkan chip filter format trilingual (`Semua` / `TV Series` / `Movie`) pada tab Katalog Mode Tokusatsu yang aman untuk navigasi D-Pad TV.
+
+## [1.4.0] - 2026-12-25
+
+### Ditambahkan & Diperbarui
+- **Mode Tokusatsu (`TokuplayClient.java`, `StreamResolver.java`, `AppSettings.java`):**
+  - Menambahkan Mode Tokusatsu penuh berbasis `TokuplayClient` (pure Java, dekripsi OpenSSL AES-256-CBC `decryptOpener`, bootstrap dinamis `apktokuplay.blogspot.com`, katalog berpaginasi, filter kategori franchise, pencarian, episode/movie, serta resolusi stream `dash.tokuplay.xyz` & `@storage:` dengan cache in-memory + `FeedCache`).
+  - Switcher mode `Anime` / `Tokusatsu` terisolasi pada menu navigasi Mobile Portrait, Mobile Landscape, dan Android TV (aman navigasi D-Pad TV tanpa trap fokus) beserta string trilingual (`id`/`en`/`ja`).
+  - Dukungan detail & pemutar Tokusatsu (`DetailActivity.java`, `PlayerActivity.java`) dengan `Referer: https://tokuplay.xyz/`, bypass `AniSkipClient`, dan dukungan softsub / hardsub Sub Indo.
+- **Stabilitas & Sleep Timer (`PlayerActivity.java`):**
+  - Mempertahankan perbaikan sleep timer auto-pause, layar mati otomatis saat pause (`updateKeepScreenOn`), serta penutupan task aplikasi secara bersih (`expireSleepTimer`).
+
+## [1.3.7-beta.4] - 2026-12-25
+
+### Ditambahkan & Diperbarui
+- **Integrasi Mode Tokusatsu via Tokuplay (`TokuplayClient.java`, `StreamResolver.java`, `AppSettings.java`):**
+  - Menggantikan backend Tokusatsu sebelumnya dengan `TokuplayClient` (pure Java, OpenSSL `Salted__` AES-256-CBC `decryptOpener`, bootstrap dinamis `apktokuplay.blogspot.com`, katalog berpaginasi, kategori franchise, pencarian, episode/movie, serta resolusi stream `dash.tokuplay.xyz` & `@storage:` dengan cache in-memory 10 menit + `FeedCache`).
+  - Menambahkan `AppSettings.isTokusatsuMode` / `setTokusatsuMode` dan routing `StreamResolver` untuk provider `tokuplay` tanpa menyentuh jalur fallback Anime.
+- **UI Switcher & Menu Tokusatsu Terisolasi (`MainActivity.java`, `DeviceNav.java`, `activity_main.xml`):**
+  - Menambahkan switcher mode `Anime` / `Tokusatsu` di menu navigasi/sidebar (Mobile Portrait, Mobile Landscape, dan Android TV dengan fokus D-Pad) serta `TokuTab` terisolasi dari `MainTab` Anime beserta filter kategori Tokuplay & string trilingual (`id`/`en`/`ja`).
+- **Detail & Pemutar Tokusatsu (`DetailActivity.java`, `PlayerActivity.java`):**
+  - Memuat episode Tokuplay langsung dari `TokuplayClient.getEpisodes`, mengatur `Referer: https://tokuplay.xyz/`, serta mem-bypass `AniSkipClient` dan paksaan SmartSub pada stream Sub Indo hardsub (tetap mendukung softsub bila tersedia).
+
+## [1.3.6] - 2026-12-25
+
+### Diperbarui
+- **Sleep Timer Auto-Pause, Layar Mati Otomatis & Tutup Aplikasi (`PlayerActivity.java`):**
+  - Menghapus `FLAG_KEEP_SCREEN_ON` permanen dari `onCreate()` dan mengikatnya pada status pemutaran aktif (`onIsPlayingChanged`, `onPause`, `onStop`) via `updateKeepScreenOn(boolean)` agar layar otomatis mati sesuai timeout sistem saat video terpause.
+  - Menambahkan `expireSleepTimer()` untuk mem-pause video, melepas flag layar, menyimpan progres tontonan, menghentikan/melepas `player`, `mediaSession`, serta `PlaybackService`, lalu menutup task aplikasi Shisen secara bersih dengan `finishAndRemoveTask()`.
+
 ## [1.3.5] - 2026-12-17
 
 ### Diperbaiki

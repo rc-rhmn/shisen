@@ -32,6 +32,7 @@ public class InternetArchiveClient {
     public static final String ARCHIVE_BASE = "https://archive.org";
     private static final Pattern BRACKET_TAG_RE = Pattern.compile("\\[[^\\]]*]|\\([^)]*\\)");
     private static final Pattern YEAR_RE = Pattern.compile("\\b(?:19|20)\\d{2}\\b");
+    private static final Pattern CODEC_RES_RE = Pattern.compile("(?i)(?:^|[\\s._-])(?:h-?264|x-?264|x-?265|720-?p?|480-?p?|1080-?p?|ac-?3)(?=[\\s._-]|$)");
     private static final Pattern EXPLICIT_EP_RE = Pattern.compile("(?i)(?:^|[\\s._-]|(?<=\\bs\\d)|(?<=\\bs\\d\\d))(?:ep(?:isode)?|e|dp)[\\s._-]*0*(\\d{1,4})(?=[\\s._-]|$)");
     private static final Pattern JP_HASH_EP_RE = Pattern.compile("(?:第0*(\\d{1,4})話|#0*(\\d{1,4})(?=[\\s._\\]-]|$))");
     private static final Pattern SEPARATOR_EP_RE = Pattern.compile("(?:^|[\\s._-])0*(\\d{1,4})(?:v\\d+)?(?=[\\s._-]|$)");
@@ -453,16 +454,18 @@ public class InternetArchiveClient {
                         continue;
                     }
                     if (!low.endsWith(".mp4")) continue;
-                    if (low.endsWith(trackSuffix)) {
-                        bestVideoName = name;
-                        break;
-                    }
-                    try {
-                        double len = Double.parseDouble(f.optString("length", "0"));
-                        if (len >= 1200.0 && len <= 1650.0) {
-                            epLengthMp4s.add(name);
+                    if (bestVideoName == null) {
+                        if (low.endsWith(trackSuffix)) {
+                            bestVideoName = name;
+                            continue;
                         }
-                    } catch (NumberFormatException ignored) {}
+                        try {
+                            double len = Double.parseDouble(f.optString("length", "0"));
+                            if (len >= 1200.0 && len <= 1650.0) {
+                                epLengthMp4s.add(name);
+                            }
+                        } catch (NumberFormatException ignored) {}
+                    }
                 }
                 if (bestVideoName == null && !epLengthMp4s.isEmpty()) {
                     Collections.sort(epLengthMp4s);
@@ -470,6 +473,9 @@ public class InternetArchiveClient {
                     if (localIdx < epLengthMp4s.size()) {
                         bestVideoName = epLengthMp4s.get(localIdx);
                     }
+                }
+                if (bestVideoName == null) {
+                    subFiles.clear();
                 }
             }
 
@@ -597,7 +603,7 @@ public class InternetArchiveClient {
                 String dirUrl = buildDownloadUrl(identifier, name) + "/";
                 try {
                     String html = fetchString(dirUrl);
-                    List<SubtitleTrack> found = parseViewArchiveHtml(html, name, targetEp);
+                    List<SubtitleTrack> found = parseViewArchiveHtml(html, name, targetEp, dirUrl);
                     if (!found.isEmpty()) {
                         target.subtitles.addAll(found);
                         return;
@@ -609,9 +615,14 @@ public class InternetArchiveClient {
 
     /** Parser murni HTML Archive.org View Archive untuk menemukan berkas .srt/.ass/.vtt episode target. */
     public static List<SubtitleTrack> parseViewArchiveHtml(String html, String archiveName, int targetEp) {
+        return parseViewArchiveHtml(html, archiveName, targetEp, ARCHIVE_BASE + "/");
+    }
+
+    public static List<SubtitleTrack> parseViewArchiveHtml(String html, String archiveName, int targetEp, String baseUri) {
         List<SubtitleTrack> tracks = new ArrayList<>();
         if (html == null || html.isEmpty()) return tracks;
-        org.jsoup.nodes.Document doc = org.jsoup.Jsoup.parse(html);
+        String safeBase = (baseUri != null && !baseUri.isEmpty()) ? baseUri : (ARCHIVE_BASE + "/");
+        org.jsoup.nodes.Document doc = org.jsoup.Jsoup.parse(html, safeBase);
         for (org.jsoup.nodes.Element a : doc.select("a[href]")) {
             String href = a.attr("href").trim();
             String label = a.text().trim();
@@ -627,7 +638,12 @@ public class InternetArchiveClient {
             } else if (fullUrl.startsWith("/")) {
                 fullUrl = ARCHIVE_BASE + fullUrl;
             } else if (!fullUrl.startsWith("http")) {
-                continue;
+                String abs = a.absUrl("href");
+                if (abs.startsWith("http")) {
+                    fullUrl = abs;
+                } else {
+                    continue;
+                }
             }
             String displayName = !label.isEmpty() ? label : href;
             int slash = displayName.lastIndexOf('/');
@@ -715,6 +731,7 @@ public class InternetArchiveClient {
             }
         }
 
+        cleaned = CODEC_RES_RE.matcher(cleaned).replaceAll(" ");
         Matcher mSep = SEPARATOR_EP_RE.matcher(cleaned);
         int lastNum = 0;
         while (mSep.find()) {

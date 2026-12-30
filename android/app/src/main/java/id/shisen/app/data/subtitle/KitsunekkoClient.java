@@ -1,5 +1,7 @@
 package id.shisen.app.data.subtitle;
 
+import android.util.Log;
+
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -35,10 +37,15 @@ import okhttp3.Response;
  */
 public class KitsunekkoClient {
 
+    private static final String TAG = "KitsunekkoClient";
     public static final String BASE_URL = "https://kitsunekko.net";
     private static final String DIR_EN = BASE_URL + "/dirlist.php?dir=subtitles%2F";
     private static final String DIR_JP = BASE_URL + "/dirlist.php?dir=subtitles%2Fjapanese%2F";
     private static final long CACHE_TTL_MS = 30L * 60L * 1000L;
+    private static final int MAX_HTTP_BYTES = 10 * 1024 * 1024;
+    private static final int MAX_ZIP_ENTRY_BYTES = 5 * 1024 * 1024;
+    private static final int MAX_ZIP_TOTAL_BYTES = 15 * 1024 * 1024;
+    private static final int MAX_ZIP_ENTRIES = 200;
 
     private static final Pattern EP_FILE_RE = Pattern.compile(
             "(?i)(?:ep(?:isode)?|e|[-_\\s.\\[])0*(\\d{1,4})(?:v\\d+)?(?=[\\s._\\]-]|$)");
@@ -89,7 +96,7 @@ public class KitsunekkoClient {
     }
 
     public static void searchAsync(String title, int episode, boolean includeJapanese, SearchCallback callback) {
-        new Thread(() -> {
+        HttpClientProvider.execute(() -> {
             try {
                 List<SubtitleSearchResult> enResults = searchInRoot(DIR_EN, "en", title, episode);
                 List<SubtitleSearchResult> combined = new ArrayList<>(enResults);
@@ -100,7 +107,7 @@ public class KitsunekkoClient {
             } catch (Exception e) {
                 if (callback != null) callback.onError("Gagal mencari di Kitsunekko: " + e.getMessage());
             }
-        }).start();
+        });
     }
 
     private static List<SubtitleSearchResult> searchInRoot(String rootUrl, String lang, String title, int episode) throws IOException {
@@ -220,7 +227,7 @@ public class KitsunekkoClient {
     }
 
     public static void downloadAndParseAsync(String downloadUrl, int targetEpisode, DownloadCallback callback) {
-        new Thread(() -> {
+        HttpClientProvider.execute(() -> {
             try {
                 OkHttpClient client = HttpClientProvider.getClient();
                 Request req = new Request.Builder()
@@ -233,7 +240,12 @@ public class KitsunekkoClient {
                         if (callback != null) callback.onError("Gagal unduh Kitsunekko: HTTP " + resp.code());
                         return;
                     }
-                    byte[] bytes = resp.body().bytes();
+                    long contentLength = resp.body().contentLength();
+                    if (contentLength > MAX_HTTP_BYTES) {
+                        if (callback != null) callback.onError("Ukuran unduhan Kitsunekko melebihi batas 10 MB");
+                        return;
+                    }
+                    byte[] bytes = readBounded(resp.body().byteStream(), MAX_HTTP_BYTES);
                     String content = null;
                     if (downloadUrl.toLowerCase(Locale.US).contains(".zip")) {
                         content = extractMatchingSubFromZip(bytes, targetEpisode);
@@ -254,16 +266,21 @@ public class KitsunekkoClient {
             } catch (Exception e) {
                 if (callback != null) callback.onError("Error Kitsunekko: " + e.getMessage());
             }
-        }).start();
+        });
     }
 
     static String extractMatchingSubFromZip(byte[] zipBytes, int targetEpisode) throws IOException {
         String firstFallback = null;
         String exactSignsFallback = null;
         int subEntryCount = 0;
+        int entryCount = 0;
+        int totalExtracted = 0;
         try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(zipBytes))) {
             ZipEntry entry;
             while ((entry = zis.getNextEntry()) != null) {
+                if (++entryCount > MAX_ZIP_ENTRIES) {
+                    throw new IOException("Arsip ZIP melebihi batas " + MAX_ZIP_ENTRIES + " entry");
+                }
                 if (entry.isDirectory()) continue;
                 String name = entry.getName();
                 String low = name.toLowerCase(Locale.US);
@@ -271,14 +288,29 @@ public class KitsunekkoClient {
                 if (!low.endsWith(".srt") && !low.endsWith(".ass") && !low.endsWith(".vtt")) continue;
 
                 subEntryCount++;
-                byte[] entryBytes = readEntryBytes(zis);
-                String decoded = decodeBestEffort(entryBytes);
                 boolean isSigns = low.contains("signs") || low.contains("songs") || low.contains("forced");
-                if (firstFallback == null || (!isSigns && (firstFallback.isEmpty()))) {
-                    if (!isSigns || firstFallback == null) firstFallback = decoded;
-                }
                 int ep = extractEpisodeNumber(name);
-                if (ep == targetEpisode) {
+                boolean isExact = (ep == targetEpisode);
+                boolean needFallback = (firstFallback == null && (targetEpisode <= 1 || subEntryCount == 1))
+                        || (!isSigns && firstFallback != null && firstFallback.isEmpty() && targetEpisode <= 1);
+                if (!isExact && !needFallback) {
+                    continue;
+                }
+                if (isExact && isSigns && exactSignsFallback != null && !needFallback) {
+                    continue;
+                }
+
+                int remaining = MAX_ZIP_TOTAL_BYTES - totalExtracted;
+                if (remaining <= 0) {
+                    throw new IOException("Total ekstraksi ZIP melebihi batas 15 MB");
+                }
+                byte[] entryBytes = readEntryBytes(zis, Math.min(MAX_ZIP_ENTRY_BYTES, remaining));
+                totalExtracted += entryBytes.length;
+                String decoded = decodeBestEffort(entryBytes);
+                if (needFallback && (!isSigns || firstFallback == null)) {
+                    firstFallback = decoded;
+                }
+                if (isExact) {
                     if (!isSigns) {
                         return decoded;
                     }
@@ -292,11 +324,31 @@ public class KitsunekkoClient {
         return (targetEpisode <= 1 || subEntryCount <= 1) ? firstFallback : null;
     }
 
-    private static byte[] readEntryBytes(ZipInputStream zis) throws IOException {
+    private static byte[] readEntryBytes(ZipInputStream zis, int maxBytes) throws IOException {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         byte[] buf = new byte[4096];
+        int total = 0;
         int n;
         while ((n = zis.read(buf)) != -1) {
+            total += n;
+            if (total > maxBytes) {
+                throw new IOException("Ukuran entry ZIP melebihi batas");
+            }
+            baos.write(buf, 0, n);
+        }
+        return baos.toByteArray();
+    }
+
+    static byte[] readBounded(java.io.InputStream in, int maxBytes) throws IOException {
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int total = 0;
+        int n;
+        while ((n = in.read(buf)) != -1) {
+            total += n;
+            if (total > maxBytes) {
+                throw new IOException("Unduhan melebihi batas " + (maxBytes / (1024 * 1024)) + " MB");
+            }
             baos.write(buf, 0, n);
         }
         return baos.toByteArray();
@@ -314,7 +366,8 @@ public class KitsunekkoClient {
         }
         try {
             return new String(bytes, Charset.forName("Shift_JIS"));
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            Log.d(TAG, "Fallback UTF-8 karena gagal decode Shift_JIS", e);
             return utf8;
         }
     }

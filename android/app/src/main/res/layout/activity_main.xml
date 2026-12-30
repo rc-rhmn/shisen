@@ -239,6 +239,28 @@
                 android:textSize="12sp"
                 android:fontFamily="sans-serif-bold" />
 
+            
+
+            <TextView
+                android:id="@+id/btn_toku_filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="40dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_badge_frost"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="@string/action_filter"
+                android:textColor="@color/accent_glacial"
+                android:textSize="11.5sp"
+                android:fontFamily="sans-serif-bold"
+                android:visibility="gone" />
+
             <TextView
                 android:id="@+id/btn_clear_history_all"
                 android:layout_width="wrap_content"
@@ -629,7 +651,54 @@
             android:gravity="end">
 
         <!-- 1. Musim Ini / Beranda -->
+        <!-- Switcher Mode Anime / Tokusatsu di dalam menu navigasi -->
         <LinearLayout
+            android:id="@+id/layout_mode_switcher"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:orientation="horizontal"
+            android:padding="3dp"
+            android:background="@drawable/bg_folded_menu_pill">
+
+            <TextView
+                android:id="@+id/btn_mode_anime"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:minHeight="42dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="8dp"
+                android:text="@string/mode_anime"
+                android:textColor="@color/text_frost_bright"
+                android:textSize="11.5sp"
+                android:fontFamily="sans-serif-bold"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:clickable="true"
+                android:focusable="true" />
+
+            <TextView
+                android:id="@+id/btn_mode_tokusatsu"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:minHeight="42dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="8dp"
+                android:text="@string/mode_tokusatsu"
+                android:textColor="@color/text_frost_subtle"
+                android:textSize="11.5sp"
+                android:fontFamily="sans-serif-bold"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:clickable="true"
+                android:focusable="true" />
+        </LinearLayout>
+
+<LinearLayout
             android:id="@+id/menu_item_musim"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

@@ -114,10 +114,6 @@
     <string name="player_skip_ed">Skip ED</string>
     <string name="player_unlock">Unlock</string>
     <string name="player_episodes_title">EPISODE LIST</string>
-    <string name="player_quality">Quality</string>
-    <string name="player_speed">Speed</string>
-    <string name="player_server">Server</string>
-    <string name="player_portrait">Portrait</string>
 
     <string name="action_clear_key">Clear Key</string>
     <string name="action_save_ai">Save AI</string>
@@ -131,13 +127,10 @@
     <string name="settings_group_playback_sub">PLAYBACK &amp; SUBTITLE</string>
     <string name="settings_group_storage">DOWNLOADS &amp; STORAGE</string>
     <string name="settings_group_safety_app">SAFETY &amp; APPLICATION</string>
-    <string name="settings_ai_toggle_desc">Configure personal AI translator (BYOK)</string>
     <string name="settings_system_info_toggle">ℹ️ Device &amp; System Info</string>
     <string name="settings_theme_option_title">Display Theme</string>
-    <string name="settings_theme_option_desc">Choose visual accent and anime interface theme</string>
     <string name="settings_theme_picker_title">Select Display Theme</string>
     <string name="settings_layout_option_title">UI Layout</string>
-    <string name="settings_layout_option_desc">Choose feed arrangement &amp; navigation style for Mobile</string>
     <string name="settings_layout_picker_title">Select UI Layout</string>
     <string name="settings_layout_original_title">Original Shisen</string>
     <string name="settings_layout_original_desc">Hero spotlight, 2-column grid, &amp; floating FAB menu</string>
@@ -161,9 +154,7 @@
     <string name="settings_lang_en">🇬🇧 English</string>
     <string name="settings_lang_ja">🇯🇵 日本語</string>
     <string name="settings_lang_es">🇪🇸 Español</string>
-    <string name="settings_section_subtitle">SUBTITLE</string>
     <string name="settings_default_sub_lang_title">Default Subtitle Language</string>
-    <string name="settings_default_sub_lang_desc">Subtitle language automatically loaded when playing video</string>
     <string name="settings_default_sub_picker_title">Select Default Subtitle</string>
     <string name="settings_sub_lang_id">🇮🇩 Indonesian (Smart Merge)</string>
     <string name="settings_sub_lang_en">🇬🇧 English (Original)</string>
@@ -173,6 +164,8 @@
     <string name="settings_safemode_desc">Filter ecchi &amp; erotica anime from catalog and search results. (Hentai genre is always 100% blocked).</string>
     <string name="settings_haptic_title">📳 Haptic Feedback</string>
     <string name="settings_haptic_desc">Subtle tactile vibration when navigating menus, pagination, and player gestures.</string>
+    <string name="settings_motion_transitions_title">Motion Transitions</string>
+    <string name="settings_motion_transitions_desc">Smooth animations for dialogs, tab switching, anime detail zoom, and video player transitions.</string>
     <string name="settings_section_ai">AI SUBTITLE (BYOK)</string>
     <string name="settings_section_system">SYSTEM &amp; UPDATES</string>
     <string name="settings_check_update">🔄 Check for Updates</string>
@@ -181,35 +174,24 @@
     <string name="settings_support_trakteer_desc">Treat a coffee to support Shisen development &amp; server costs</string>
     <string name="settings_cache_cleared">App cache cleared successfully</string>
     <string name="settings_app_version">Shisen (視線)</string>
-    <string name="settings_close">Close</string>
 
     <!-- Settings Dialog: Theme Cards -->
     <string name="settings_theme_neon_blue_title">Neon Blue (Default SAO)</string>
     <string name="settings_theme_neon_blue_desc">Dark Steel SAO · Electric Neon Blue · Clean</string>
     <string name="settings_theme_classic_title">Shisen Classic (Original Build)</string>
     <string name="settings_theme_classic_desc">Nordic Cold-Frost · Twilight Sky · Rounded Cards</string>
-    <string name="settings_theme_shinkai_title">Twilight Shinkai (Your Name)</string>
-    <string name="settings_theme_shinkai_desc">Starry night sky · Glacial Cyan · Iris Violet</string>
     <string name="settings_theme_sakura_title">Sakura Pink (Kawaii)</string>
     <string name="settings_theme_sakura_desc">Soft Pastel Pink · Rose Berry · Cute Rounded Cards</string>
-    <string name="settings_theme_cyber_title">Cyber Neo-Tokyo (Ghost in the Shell)</string>
-    <string name="settings_theme_cyber_desc">Obsidian Void · Electric Cyan · Cyber Purple</string>
-    <string name="settings_theme_ghibli_title">Ghibli Forest (Princess Mononoke)</string>
-    <string name="settings_theme_ghibli_desc">Deep Forest Teal · Emerald Mint · Star Gold</string>
-    <string name="settings_theme_aincrad_title">Aincrad System (SAO S1)</string>
-    <string name="settings_theme_aincrad_desc">Dark Steel Matte · Golden Amber · Cardinal Clean</string>
     <string name="settings_theme_tensura_title">Tensura Slime (転スラ)</string>
     <string name="settings_theme_tensura_desc">Azure Glass · Starry Castle · Rimuru Slime</string>
     <string name="settings_theme_liquid_glass_title">Liquid Glass</string>
     <string name="settings_theme_liquid_glass_desc">Crystal Obsidian · Specular Glass · Floating Menu Blur</string>
     <string name="settings_theme_aero_title">Frutiger Aero (Y2K 2007)</string>
     <string name="settings_theme_aero_desc">Ocean Aurora · Glossy Aqua Gel · Bubble Bokeh</string>
-    <string name="settings_theme_catppuccin_title">Catppuccin Mocha (TUI)</string>
-    <string name="settings_theme_catppuccin_desc">Sharp 0dp Terminal · Mauve Sapphire · CRT Scanlines</string>
     <string name="settings_theme_yorha_title">YoRHa Tactical HUD</string>
     <string name="settings_theme_yorha_desc">Warm Bone Gold · Blueprint Grid · Tactical Bevel</string>
-    <string name="settings_theme_manga_ink_title">Sumi Manga Ink (Crimson)</string>
-    <string name="settings_theme_manga_ink_desc">Sumi Black · Comic Halftone Dots · Ink Panel Frame</string>
+    <string name="settings_theme_magi_title">Eva-01 Magi HUD</string>
+    <string name="settings_theme_magi_desc">Obsidian Bio-Armor · Bio-Lime #A3E635 · NERV Terminal</string>
 
     <!-- Settings Dialog: AI Subtitle Section -->
     <string name="settings_ai_key_label">API Key / Endpoint URL</string>
@@ -229,6 +211,8 @@
     <string name="settings_toast_safe_mode_off">Safe Mode Off</string>
     <string name="settings_toast_haptic_on">Haptic Feedback On</string>
     <string name="settings_toast_haptic_off">Haptic Feedback Off</string>
+    <string name="settings_toast_motion_on">Motion Transitions On</string>
+    <string name="settings_toast_motion_off">Motion Transitions Off</string>
     <string name="settings_toast_prompt_reset">Custom instructions cleared (using embedded prompt)</string>
     <string name="settings_toast_key_required">Enter an API Key</string>
     <string name="settings_toast_ai_saved">AI settings saved (%s)</string>
@@ -242,15 +226,12 @@
     <string name="player_fast_forward">2X Fast >></string>
     <string name="player_rewind">&lt;&lt; Rewind</string>
     <string name="player_zoom">Zoom</string>
-    <string name="player_fill">Fill</string>
     <string name="player_fit">Fit</string>
     <string name="player_sub_off">Subtitle: Off</string>
     <string name="player_sub_off_short">Sub: OFF</string>
-    <string name="player_provider">Provider: Gemini / Groq / NVIDIA NIM / OpenRouter / OpenAI</string>
     <string name="player_minimize">Minimize</string>
     <string name="player_fullscreen">Fullscreen</string>
     <string name="player_server_label">Server</string>
-    <string name="main_genre_select">Select Genre...</string>
 
     <!-- Genre Selector Dialog -->
     <string name="genre_dialog_title">Select Anime Genre</string>
@@ -341,8 +322,6 @@
     <string name="player_dialog_sub_pos_title">Select Subtitle Position</string>
     <string name="player_dialog_sub_bg_title">Select Subtitle Background</string>
     <string name="player_dialog_sub_size_title">Select Subtitle Font Size</string>
-    <string name="player_dialog_sub_offset_title">Subtitle Time Sync (Offset)</string>
-    <string name="player_dialog_main_title">Video Player Settings</string>
 
     <!-- Player Toasts -->
     <string name="player_toast_no_episodes">Episode data not found</string>
@@ -376,7 +355,6 @@
     <string name="player_toast_sub_loaded">Subtitle loaded successfully (%d cues)</string>
     <string name="player_toast_sub_empty">Subtitle file is empty or format unsupported</string>
     <string name="player_toast_sub_style_reset">Subtitle appearance reset to default</string>
-    <string name="player_toast_offset">Subtitle offset: %s</string>
 
     <!-- App Update & Downloader -->
     <string name="update_dialog_title">Shisen Update Available</string>
@@ -412,9 +390,7 @@
     <string name="player_sub_toast_instant_ai_start">⚡ GTX+ active! AI is refining (Smart Scene)...</string>
     <string name="player_sub_toast_instant_ai_done">✨ Instant AI Sub Indo refinement complete!</string>
     <string name="player_sub_toast_instant_ai_fallback">⚠️ AI unavailable, keeping instant GTX+ result</string>
-    <string name="player_sub_ai_not_configured">LLM API key not configured. Please configure it first.</string>
     <string name="player_sub_option_refresh_ai">[Refresh] Re-translate AI Subtitle (Bypass Cache)</string>
-    <string name="player_sub_ai_loading">Translating with AI (%d%%)...</string>
 
     <!-- 3-Lane Section Headers (Airing) -->
     <string name="lane_header_current_season">CURRENT SEASON ANIME (%1$s %2$d)</string>
@@ -463,19 +439,7 @@
     <string name="player_server_archive_item">Archive.org (JP RAW Original + External Sub)</string>
 
     <!-- Player Unified Settings Menu -->
-    <string name="player_settings_item_sub">Subtitles &amp; Translation (%s)</string>
-    <string name="player_settings_item_style">Subtitle Appearance Settings</string>
-    <string name="player_settings_item_offset">Subtitle Time Sync (Offset)</string>
-    <string name="player_settings_item_quality">Video Quality (%s)</string>
-    <string name="player_settings_item_server">Video Server / Source (%s)</string>
-    <string name="player_settings_item_autoskip">Auto-Skip Opening/Ending (%s)</string>
-    <string name="player_settings_item_speed">Playback Speed (%s)</string>
-    <string name="player_settings_item_aspect">Screen Ratio (%s)</string>
-    <string name="player_settings_item_lock">Lock Screen (%s)</string>
-    <string name="player_settings_item_pip">Picture-in-Picture (PiP)</string>
     <string name="player_status_disabled">Off</string>
-    <string name="player_status_locked">Locked</string>
-    <string name="player_status_unlocked">Unlocked</string>
 
     <!-- Player Subtitle Style & Offset Options -->
     <string name="player_sub_style_pos_fmt">Subtitle Position: %s</string>
@@ -502,15 +466,7 @@
     <string name="player_tv_sub_size_jumbo">Jumbo (38sp) [Big Screen]</string>
     <string name="player_tv_sub_size_max">Maximum (42sp)</string>
 
-    <string name="player_sub_offset_earlier_2s">-2.0s (2 Seconds Earlier)</string>
-    <string name="player_sub_offset_earlier_1s">-1.0s (1 Second Earlier)</string>
-    <string name="player_sub_offset_earlier_05s">-0.5s (0.5 Seconds Earlier)</string>
-    <string name="player_sub_offset_earlier_025s">-0.25s (0.25 Seconds Earlier)</string>
     <string name="player_sub_offset_synced">0.0s (Normal / Synced)</string>
-    <string name="player_sub_offset_later_025s">+0.25s (0.25 Seconds Later)</string>
-    <string name="player_sub_offset_later_05s">+0.5s (0.5 Seconds Later)</string>
-    <string name="player_sub_offset_later_1s">+1.0s (1 Second Later)</string>
-    <string name="player_sub_offset_later_2s">+2.0s (2 Seconds Later)</string>
 
     <!-- Player Aspect Ratio Toasts -->
     <string name="player_toast_aspect_zoom">Mode: Zoom (Full Screen)</string>
@@ -686,4 +642,19 @@
     <string name="player_sync_toast_applied">Auto-Sync: %1$s</string>
     <string name="player_sync_toast_rescan_waiting">Collecting voice dialogue (%1$ds)…</string>
     <string name="player_sync_toast_rescan_no_match">Not enough matching speech yet (r=%1$.2f)</string>
+    <string name="mode_anime">Anime</string>
+    <string name="mode_tokusatsu">Tokusatsu</string>
+    <string name="toku_menu_catalog">Toku Catalog</string>
+    <string name="toku_search_hint">Search tokusatsu...</string>
+    <string name="toku_badge_catalog">TOKUSATSU</string>
+    <string name="toku_format_all">All</string>
+    <string name="toku_format_series">TV Series</string>
+    <string name="toku_format_movie">Movie</string>
+    <string name="toku_format_special">Special</string>
+    <string name="toku_status_ongoing">Ongoing</string>
+    <string name="toku_filter_section_franchise">FRANCHISE</string>
+    <string name="toku_filter_dialog_subtitle">Combine franchise, release type, and status</string>
+    <string name="error_load_tokusatsu">Failed to load Tokusatsu catalog</string>
+    <string name="player_sub_hardsub_id">Sub Indo (Hardsub)</string>
+    <string name="update_browser_fallback">Or open release page in browser</string>
 </resources>

@@ -217,4 +217,34 @@ public class AudioSpeechSyncEngineTest {
         manager.setSubtitleRateScale(23.976 / 25.0);
         assertEquals("Garis Terkalibrasi", manager.getCurrentText(600_000L));
     }
+
+    @Test
+    public void shutdownDisablesEngineAndPreventsRejectedExecution() {
+        AudioSpeechSyncEngine engine = new AudioSpeechSyncEngine(null);
+        engine.configureFormat(48000, 2, C.ENCODING_PCM_16BIT);
+        engine.setActive(true);
+        for (long b = 0; b < 200; b++) {
+            engine.pushObservedBinForTest(b, -20f);
+        }
+        engine.shutdown();
+        assertFalse(engine.isActive());
+
+        ByteBuffer buf = ByteBuffer.allocate(4800 * 4).order(ByteOrder.LITTLE_ENDIAN);
+        engine.ingestPcm(20_000L, buf, 0, buf.capacity());
+        assertEquals(24000, AudioSpeechSyncEngine.effectiveSampleRate(48000));
+        assertEquals(16000, AudioSpeechSyncEngine.effectiveSampleRate(16000));
+    }
+
+    @Test
+    public void nonFiniteDbIsIgnored() {
+        AudioSpeechSyncEngine engine = new AudioSpeechSyncEngine(null);
+        try {
+            engine.pushObservedBinForTest(1L, Float.NaN);
+            engine.pushObservedBinForTest(2L, Float.POSITIVE_INFINITY);
+            AudioSpeechSyncEngine.EvaluationResult res = engine.evaluateNow(true);
+            assertEquals(0, res.observedBins);
+        } finally {
+            engine.shutdown();
+        }
+    }
 }

@@ -50,21 +50,23 @@
 
         <ImageButton
             android:id="@+id/btn_close_update_dialog"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:focusable="true"
             android:clickable="true"
+            android:padding="12dp"
+            android:scaleType="centerInside"
             android:src="@drawable/ic_close"
             app:tint="@color/text_frost_subtle"
-            android:contentDescription="Tutup" />
+            android:contentDescription="@string/dialog_close" />
     </LinearLayout>
 
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:background="@color/frost_border"
-        android:layout_marginVertical="14dp" />
+        android:layout_marginVertical="12dp" />
 
     <!-- Notes Section Header -->
     <TextView
@@ -79,11 +81,14 @@
 
     <!-- Scrollable Release Notes Container -->
     <androidx.core.widget.NestedScrollView
-        android:id="@+id/scroll_update_notes"
+        android:id="@+id/sv_update_notes"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/frost_elevated"
+        android:layout_weight="1"
+        android:minHeight="64dp"
+        android:background="@drawable/bg_input_field"
         android:padding="12dp"
+        android:scrollbars="vertical"
         android:overScrollMode="never"
         android:fadeScrollbars="false">
 
@@ -98,62 +103,78 @@
             android:lineSpacingExtra="3dp" />
     </androidx.core.widget.NestedScrollView>
 
-    <!-- Bottom Action Buttons: 'Nanti' and 'Perbarui Sekarang' (Mandatory directly below notes) -->
+    <!-- Bottom Action Buttons: 'Nanti' and 'Perbarui Sekarang' (Pinned below scrollable notes) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:gravity="end"
-        android:layout_marginTop="18dp">
+        android:gravity="end|center_vertical"
+        android:layout_marginTop="16dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_update_later"
-            android:layout_width="wrap_content"
-            android:layout_height="42dp"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="0.85"
+            android:minHeight="44dp"
+            android:minWidth="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
             android:text="@string/update_later"
             android:textColor="@color/text_frost_subtle"
             android:textSize="@dimen/text_subhead"
             android:fontFamily="sans-serif-medium"
             android:textAllCaps="false"
+            android:maxLines="2"
+            android:ellipsize="end"
             android:backgroundTint="@color/frost_elevated"
             app:strokeColor="@color/frost_border"
             app:strokeWidth="1dp"
             app:cornerRadius="10dp"
-            android:paddingHorizontal="16dp"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="10dp"
             android:focusable="true" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_update_now"
-            android:layout_width="wrap_content"
-            android:layout_height="42dp"
-            android:layout_marginStart="10dp"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.35"
+            android:minHeight="44dp"
+            android:minWidth="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:layout_marginStart="8dp"
             android:text="@string/update_now"
             android:textColor="@color/frost_void"
             android:textSize="@dimen/text_subhead"
             android:fontFamily="sans-serif-bold"
             android:textAllCaps="false"
+            android:maxLines="2"
+            android:ellipsize="end"
             android:backgroundTint="@color/accent_glacial"
             app:cornerRadius="10dp"
-            android:paddingHorizontal="20dp"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="10dp"
             android:focusable="true" />
     </LinearLayout>
 
-    <!-- Tombol sekunder: buka halaman rilis di GitHub -->
-    <com.google.android.material.button.MaterialButton
+    <!-- Fallback Secondary Link -->
+    <TextView
         android:id="@+id/tv_update_fallback_browser"
         android:layout_width="wrap_content"
-        android:layout_height="38dp"
+        android:layout_height="wrap_content"
+        android:minHeight="44dp"
+        android:gravity="center"
         android:layout_gravity="center_horizontal"
-        android:layout_marginTop="12dp"
-        android:text="@string/update_open_github"
-        android:textColor="@color/accent_glacial"
+        android:layout_marginTop="8dp"
+        android:text="@string/update_browser_fallback"
+        android:textColor="@color/text_frost_dim"
         android:textSize="@dimen/text_caption"
-        android:fontFamily="sans-serif-medium"
-        android:textAllCaps="false"
-        android:backgroundTint="@color/frost_elevated"
-        app:strokeColor="@color/frost_border"
-        app:strokeWidth="1dp"
-        app:cornerRadius="9dp"
-        android:paddingHorizontal="14dp"
+        android:fontFamily="sans-serif"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp"
+        android:background="?attr/selectableItemBackground"
+        android:clickable="true"
         android:focusable="true" />
 </LinearLayout>

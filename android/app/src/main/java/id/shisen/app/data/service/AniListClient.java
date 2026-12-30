@@ -1,5 +1,7 @@
 package id.shisen.app.data.service;
 
+import android.util.Log;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -30,6 +32,7 @@ import okhttp3.RequestBody;
 import okhttp3.Response;
 
 public class AniListClient {
+    private static final String TAG = "AniListClient";
     private static final String ANILIST_URL = "https://graphql.anilist.co";
     private static final MediaType JSON_MEDIA = MediaType.get("application/json; charset=utf-8");
 
@@ -50,6 +53,10 @@ public class AniListClient {
         adultContentEnabled = enabled;
     }
 
+    public static boolean isAdultContentEnabled() {
+        return adultContentEnabled;
+    }
+
     private static String stripHentaiClause(String query) {
         if (query == null) return null;
         return query.replace(", genre_not_in: [\"Hentai\"]", "");
@@ -63,14 +70,14 @@ public class AniListClient {
         return safeModeEnabled;
     }
 
-    private static String adultFilterClause() {
+    static String adultFilterClause() {
         return safeModeEnabled ? ", isAdult: false" : "";
     }
 
     private static final String MEDIA_FIELDS =
-            "id idMal isAdult title { romaji english native } coverImage { extraLarge large } " +
-            "bannerImage averageScore status format episodes duration season seasonYear " +
-            "description(asHtml: false) genres studios(isMain: true) { nodes { name } } " +
+            "id idMal isAdult title { romaji english native } coverImage { extraLarge large medium } " +
+            "bannerImage averageScore popularity status format episodes duration season seasonYear " +
+            "description(asHtml: false) synonyms genres studios(isMain: true) { nodes { name } } " +
             "nextAiringEpisode { episode airingAt timeUntilAiring }";
 
     public static class SeasonPair {
@@ -451,29 +458,7 @@ public class AniListClient {
     }
 
     public static List<Anime> parseMediaArray(JSONObject pageObj) {
-        List<Anime> list = new ArrayList<>();
-        if (pageObj == null) return list;
-        JSONArray mediaArr = pageObj.optJSONArray("media");
-        if (mediaArr == null) return list;
-        for (int i = 0; i < mediaArr.length(); i++) {
-            JSONObject m = mediaArr.optJSONObject(i);
-            if (m != null) {
-                Anime a = parseMediaNode(m);
-                if (a != null) {
-                    list.add(a);
-                }
-            }
-        }
-        return list;
-    }
-
-    public static void getTrending(int page, int perPage, Callback<List<Anime>> callback) {
-        String query = "query ($page: Int, $perPage: Int) { " +
-                "Page(page: $page, perPage: $perPage) { " +
-                "pageInfo { hasNextPage total currentPage } " +
-                "media(sort: TRENDING_DESC, type: ANIME" + adultFilterClause() + ", genre_not_in: [\"Hentai\"]) { " +
-                MEDIA_FIELDS + " } } }";
-        executePagedQuery(query, page, perPage, callback);
+        return AniListResponseParser.parseMediaArray(pageObj);
     }
 
     public static void getSeasonal(String season, int year, int page, int perPage, Callback<List<Anime>> callback) {
@@ -492,11 +477,11 @@ public class AniListClient {
         executePagedQuery(query, page, perPage, callback);
     }
 
-    public static void getAiring(int page, int perPage, Callback<List<Anime>> callback) {
+    public static void getTrending(int page, int perPage, Callback<List<Anime>> callback) {
         String query = "query ($page: Int, $perPage: Int) { " +
                 "Page(page: $page, perPage: $perPage) { " +
                 "pageInfo { hasNextPage total currentPage } " +
-                "media(status: RELEASING, sort: POPULARITY_DESC, type: ANIME" + adultFilterClause() + ", genre_not_in: [\"Hentai\"]) { " +
+                "media(sort: TRENDING_DESC, type: ANIME" + adultFilterClause() + ", genre_not_in: [\"Hentai\"]) { " +
                 MEDIA_FIELDS + " } } }";
         executePagedQuery(query, page, perPage, callback);
     }
@@ -545,33 +530,37 @@ public class AniListClient {
                         int m = Integer.parseInt(month.trim());
                         if (m >= 1 && m <= 12) {
                             int yInt = Integer.parseInt(y);
-                            int start = yInt * 10000 + m * 100 + 1;
-                            int end = yInt * 10000 + m * 100 + 31;
+                            // AniList startDate_greater/lesser bersifat eksklusif (< dan >)
+                            int start = yInt * 10000 + m * 100;
+                            int end = (m == 12) ? (yInt + 1) * 10000 + 101 : yInt * 10000 + (m + 1) * 100 + 1;
                             filters.append(", startDate_greater: ").append(start).append(", startDate_lesser: ").append(end);
                         } else if (hasSeason) {
                             filters.append(", seasonYear: ").append(y);
                         } else {
-                            filters.append(", startDate_greater: ").append(y).append("0101, startDate_lesser: ").append(y).append("1231");
+                            int yInt = Integer.parseInt(y);
+                            filters.append(", startDate_greater: ").append(yInt - 1).append("1231, startDate_lesser: ").append(yInt + 1).append("0101");
                         }
                     } catch (Exception e) {
                         if (hasSeason) {
                             filters.append(", seasonYear: ").append(y);
                         } else {
-                            filters.append(", startDate_greater: ").append(y).append("0101, startDate_lesser: ").append(y).append("1231");
+                            int yInt = Integer.parseInt(y);
+                            filters.append(", startDate_greater: ").append(yInt - 1).append("1231, startDate_lesser: ").append(yInt + 1).append("0101");
                         }
                     }
                 } else if (hasSeason) {
                     filters.append(", seasonYear: ").append(y);
                 } else {
                     // Pakai startDate agar Movie/OVA/Special/ONA tanpa seasonYear tetap muncul
-                    filters.append(", startDate_greater: ").append(y).append("0101, startDate_lesser: ").append(y).append("1231");
+                    int yInt = Integer.parseInt(y);
+                    filters.append(", startDate_greater: ").append(yInt - 1).append("1231, startDate_lesser: ").append(yInt + 1).append("0101");
                 }
             } else if ("2015-2019".equals(y)) {
-                filters.append(", startDate_greater: 20150101, startDate_lesser: 20191231");
+                filters.append(", startDate_greater: 20141231, startDate_lesser: 20200101");
             } else if ("2010-2014".equals(y)) {
-                filters.append(", startDate_greater: 20100101, startDate_lesser: 20141231");
+                filters.append(", startDate_greater: 20091231, startDate_lesser: 20150101");
             } else if ("2000-2009".equals(y)) {
-                filters.append(", startDate_greater: 20000101, startDate_lesser: 20091231");
+                filters.append(", startDate_greater: 19991231, startDate_lesser: 20100101");
             } else if (y.startsWith("<") || y.contains("2000")) {
                 filters.append(", startDate_lesser: 20000101");
             }
@@ -714,7 +703,7 @@ public class AniListClient {
 
     public static void getSchedule(int targetDayOfWeek, Callback<List<Anime>> callback) {
         // targetDayOfWeek: Calendar.MONDAY .. Calendar.SUNDAY
-        new Thread(() -> {
+        HttpClientProvider.execute(() -> {
             try {
                 TimeZone wibTz = TimeZone.getTimeZone("Asia/Jakarta");
                 Calendar cal = Calendar.getInstance(wibTz);
@@ -734,7 +723,7 @@ public class AniListClient {
             } catch (Exception e) {
                 callback.onError(e);
             }
-        }).start();
+        });
     }
 
     /** Info episode terbaru satu anime dari AniList (untuk penanda Episode Baru di Favorit). */
@@ -854,28 +843,7 @@ public class AniListClient {
                 @Override
                 public void onSuccess(JSONObject root) {
                     try {
-                        JSONObject pageObj = root.getJSONObject("data").getJSONObject("Page");
-                        JSONArray arr = pageObj.getJSONArray("airingSchedules");
-                        java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("HH:mm 'WIB'", Locale.US);
-                        sdf.setTimeZone(TimeZone.getTimeZone("Asia/Jakarta"));
-                        for (int i = 0; i < arr.length(); i++) {
-                            JSONObject item = arr.getJSONObject(i);
-                            JSONObject media = item.optJSONObject("media");
-                            if (media == null) continue;
-                            Anime a = parseMediaNode(media);
-                            if (a != null && !seenIds.contains(a.id)) {
-                                seenIds.add(a.id);
-                                int ep = item.optInt("episode", 0);
-                                if (ep > 0) a.epsCounter = "Ep " + ep;
-                                long airingAt = item.optLong("airingAt", 0);
-                                if (airingAt > 0) {
-                                    a.airingDay = sdf.format(new java.util.Date(airingAt * 1000L));
-                                }
-                                acc.add(a);
-                            }
-                        }
-                        JSONObject pi = pageObj.optJSONObject("pageInfo");
-                        boolean hasNext = pi != null && pi.optBoolean("hasNextPage", false);
+                        boolean hasNext = AniListResponseParser.parseAiringSchedulePage(root, acc, seenIds);
                         if (hasNext && page < maxPages) {
                             fetchSchedulePage(startEpoch, endEpoch, page + 1, maxPages, acc, seenIds, callback);
                         } else {
@@ -936,458 +904,16 @@ public class AniListClient {
         });
     }
 
-    private static String buildRelationsQuery() {
-        return "query ($id: Int, $search: String) { " +
-                "  Media(id: $id, search: $search, type: ANIME" + adultFilterClause() + ") { " +
-                "    id " +
-                "    title { romaji english native } " +
-                "    format " +
-                "    relations { " +
-                "      edges { " +
-                "        relationType " +
-                "        node { " +
-                "          id idMal isAdult title { romaji english native } coverImage { extraLarge large medium } " +
-                "          bannerImage averageScore status format episodes season seasonYear " +
-                "          description(asHtml: false) genres studios(isMain: true) { nodes { name } } " +
-                "          nextAiringEpisode { episode airingAt timeUntilAiring } " +
-                "        } " +
-                "      } " +
-                "    } " +
-                "  } " +
-                "}";
-    }
-
     public static void getRelations(int animeId, String searchTitle, Callback<RelationsResult> callback) {
-        if (animeId <= 0 && (searchTitle == null || searchTitle.trim().isEmpty())) {
-            callback.onSuccess(new RelationsResult());
-            return;
-        }
-
-        try {
-            JSONObject variables = new JSONObject();
-            if (animeId > 0) {
-                variables.put("id", animeId);
-            } else {
-                variables.put("search", searchTitle.trim());
-            }
-
-            JSONObject body = new JSONObject();
-            body.put("query", buildRelationsQuery());
-            body.put("variables", variables);
-
-            executePostCustom(body.toString(), new Callback<JSONObject>() {
-                @Override
-                public void onSuccess(JSONObject root) {
-                    try {
-                        RelationsResult result = parseRelationsResponse(root, animeId);
-                        callback.onSuccess(result);
-
-                        // Asynchronously enrich with 2nd-hop franchise traversal via GraphQL aliases
-                        fetchSecondHopRelations(result, animeId, callback);
-                    } catch (Exception e) {
-                        callback.onError(e);
-                    }
-                }
-
-                @Override
-                public void onError(Throwable t) {
-                    callback.onError(t);
-                }
-            });
-        } catch (Exception e) {
-            callback.onError(e);
-        }
-    }
-
-    private static void fetchSecondHopRelations(RelationsResult result, int originalAnimeId, Callback<RelationsResult> callback) {
-        if (result == null) return;
-        List<Integer> candidateIds = new ArrayList<>();
-        Set<Integer> existingIds = new HashSet<>();
-        if (originalAnimeId > 0) existingIds.add(originalAnimeId);
-
-        for (Anime a : result.seasons) {
-            existingIds.add(a.id);
-            if (("PREQUEL".equalsIgnoreCase(a.relationType) || "SEQUEL".equalsIgnoreCase(a.relationType) || "PARENT".equalsIgnoreCase(a.relationType))
-                    && a.id > 0 && !candidateIds.contains(a.id)) {
-                candidateIds.add(a.id);
-                if (candidateIds.size() >= 3) break;
-            }
-        }
-        for (Anime a : result.movies) {
-            existingIds.add(a.id);
-            if (("PREQUEL".equalsIgnoreCase(a.relationType) || "SEQUEL".equalsIgnoreCase(a.relationType))
-                    && a.id > 0 && !candidateIds.contains(a.id)) {
-                candidateIds.add(a.id);
-                if (candidateIds.size() >= 3) break;
-            }
-        }
-
-        if (candidateIds.isEmpty()) return;
-
-        try {
-            StringBuilder queryBuilder = new StringBuilder("query { ");
-            for (int i = 0; i < candidateIds.size(); i++) {
-                queryBuilder.append("m").append(i).append(": Media(id: ").append(candidateIds.get(i))
-                        .append(", type: ANIME").append(adultFilterClause()).append(") { ")
-                        .append("relations { edges { relationType node { ")
-                        .append("id idMal isAdult title { romaji english native } coverImage { extraLarge large medium } ")
-                        .append("bannerImage averageScore status format episodes season seasonYear ")
-                        .append("description(asHtml: false) genres studios(isMain: true) { nodes { name } } ")
-                        .append("nextAiringEpisode { episode airingAt timeUntilAiring } ")
-                        .append("} } } } ");
-            }
-            queryBuilder.append("}");
-
-            JSONObject body = new JSONObject();
-            body.put("query", queryBuilder.toString());
-
-            executePostCustom(body.toString(), new Callback<JSONObject>() {
-                @Override
-                public void onSuccess(JSONObject hopRoot) {
-                    try {
-                        JSONObject data = hopRoot != null ? hopRoot.optJSONObject("data") : null;
-                        if (data == null) return;
-
-                        boolean added = false;
-                        for (int i = 0; i < candidateIds.size(); i++) {
-                            JSONObject mObj = data.optJSONObject("m" + i);
-                            if (mObj == null) continue;
-                            JSONObject relObj = mObj.optJSONObject("relations");
-                            if (relObj == null) continue;
-                            JSONArray edges = relObj.optJSONArray("edges");
-                            if (edges == null) continue;
-
-                            for (int j = 0; j < edges.length(); j++) {
-                                JSONObject edge = edges.optJSONObject(j);
-                                if (edge == null) continue;
-                                String relType = optSafeString(edge, "relationType", "");
-                                JSONObject node = edge.optJSONObject("node");
-                                if (node == null) continue;
-
-                                int nid = node.optInt("id", 0);
-                                if (nid <= 0 || existingIds.contains(nid)) continue;
-
-                                String fmt = optSafeString(node, "format", "TV");
-                                if (!isAnimeFormat(fmt)) continue;
-
-                                boolean isRelevant = "PREQUEL".equalsIgnoreCase(relType) ||
-                                                     "SEQUEL".equalsIgnoreCase(relType) ||
-                                                     "PARENT".equalsIgnoreCase(relType) ||
-                                                     "ALTERNATIVE".equalsIgnoreCase(relType) ||
-                                                     "MOVIE".equalsIgnoreCase(fmt);
-                                if (!isRelevant) continue;
-
-                                Anime subAnime = parseMediaNode(node);
-                                if (subAnime == null) continue;
-
-                                existingIds.add(nid);
-                                subAnime.relationType = relType;
-
-                                if ("MOVIE".equalsIgnoreCase(fmt)) {
-                                    String moviePart = extractMoviePart(subAnime.title, subAnime.romajiTitle);
-                                    if (moviePart != null) {
-                                        subAnime.relationLabel = moviePart;
-                                    } else if ("PREQUEL".equalsIgnoreCase(relType)) {
-                                        subAnime.relationLabel = "Prekuel Film";
-                                    } else if ("SEQUEL".equalsIgnoreCase(relType)) {
-                                        subAnime.relationLabel = "Sekuel Film";
-                                    } else {
-                                        subAnime.relationLabel = "Movie";
-                                    }
-                                    result.movies.add(subAnime);
-                                    added = true;
-                                } else {
-                                    int explicitSeason = extractExplicitSeasonNumber(subAnime.title, subAnime.romajiTitle);
-                                    if (explicitSeason > 1) {
-                                        subAnime.relationLabel = "Season " + explicitSeason;
-                                    } else if (explicitSeason == 1) {
-                                        subAnime.relationLabel = "Season 1";
-                                    } else if ("PREQUEL".equalsIgnoreCase(relType)) {
-                                        subAnime.relationLabel = "Prekuel";
-                                    } else if ("SEQUEL".equalsIgnoreCase(relType)) {
-                                        subAnime.relationLabel = "Sekuel";
-                                    } else if ("PARENT".equalsIgnoreCase(relType)) {
-                                        subAnime.relationLabel = "Seri Utama";
-                                    } else if ("SIDE_STORY".equalsIgnoreCase(relType)) {
-                                        subAnime.relationLabel = "Side Story";
-                                    } else if ("SPIN_OFF".equalsIgnoreCase(relType)) {
-                                        subAnime.relationLabel = "Spin-Off";
-                                    } else if ("OVA".equalsIgnoreCase(fmt)) {
-                                        subAnime.relationLabel = "OVA";
-                                    } else if ("SPECIAL".equalsIgnoreCase(fmt)) {
-                                        subAnime.relationLabel = "Spesial";
-                                    } else {
-                                        subAnime.relationLabel = "Terkait";
-                                    }
-                                    result.seasons.add(subAnime);
-                                    added = true;
-                                }
-                            }
-                        }
-
-                        if (added) {
-                            sortRelationsChronologically(result);
-                            callback.onSuccess(result);
-                        }
-                    } catch (Throwable ignored) {}
-                }
-
-                @Override
-                public void onError(Throwable t) {
-                    // 1st hop was already delivered; ignore 2nd hop background error
-                }
-            });
-        } catch (Throwable ignored) {}
-    }
-
-    private static boolean isAnimeFormat(String fmt) {
-        if (fmt == null) return false;
-        String f = fmt.toUpperCase(Locale.US);
-        return f.equals("TV") || f.equals("TV_SHORT") || f.equals("MOVIE") ||
-               f.equals("OVA") || f.equals("ONA") || f.equals("SPECIAL");
-    }
-
-    private static int extractExplicitSeasonNumber(String title, String romaji) {
-        String[] titles = {title, romaji};
-        Pattern p1 = Pattern.compile("(?i)\\b(\\d+)(?:nd|rd|th|st)?\\s*season\\b");
-        Pattern p2 = Pattern.compile("(?i)\\bseason\\s*(\\d+)\\b");
-        Pattern p3 = Pattern.compile("(?i)\\bpart\\s*(\\d+)\\b");
-        Pattern p4 = Pattern.compile("(?i)\\bs(\\d+)\\b");
-
-        for (String t : titles) {
-            if (t == null || t.isEmpty()) continue;
-            Matcher m = p1.matcher(t);
-            if (m.find()) {
-                try { return Integer.parseInt(m.group(1)); } catch (Exception ignored) {}
-            }
-            m = p2.matcher(t);
-            if (m.find()) {
-                try { return Integer.parseInt(m.group(1)); } catch (Exception ignored) {}
-            }
-            m = p3.matcher(t);
-            if (m.find()) {
-                try { return Integer.parseInt(m.group(1)); } catch (Exception ignored) {}
-            }
-            m = p4.matcher(t);
-            if (m.find()) {
-                try { return Integer.parseInt(m.group(1)); } catch (Exception ignored) {}
-            }
-        }
-        return 0;
-    }
-
-    private static String extractMoviePart(String title, String romaji) {
-        String[] titles = {title, romaji};
-        Pattern pPart = Pattern.compile("(?i)\\bpart\\s*(\\d+)\\b");
-        Pattern pMovie = Pattern.compile("(?i)\\bmovie\\s*(\\d+)\\b");
-
-        for (String t : titles) {
-            if (t == null || t.isEmpty()) continue;
-            Matcher m = pPart.matcher(t);
-            if (m.find()) return "Part " + m.group(1);
-            m = pMovie.matcher(t);
-            if (m.find()) return "Movie " + m.group(1);
-        }
-        return null;
-    }
-
-    private static int relationRank(String rel) {
-        if ("PREQUEL".equalsIgnoreCase(rel)) return 1;
-        if ("PARENT".equalsIgnoreCase(rel)) return 2;
-        if ("SEQUEL".equalsIgnoreCase(rel)) return 3;
-        if ("ALTERNATIVE".equalsIgnoreCase(rel)) return 4;
-        if ("SIDE_STORY".equalsIgnoreCase(rel)) return 5;
-        if ("SPIN_OFF".equalsIgnoreCase(rel)) return 6;
-        return 7;
+        AniListRelationsFetcher.getRelations(animeId, searchTitle, callback);
     }
 
     public static RelationsResult parseRelationsResponse(JSONObject root, int currentId) {
-        RelationsResult result = new RelationsResult();
-        if (root == null) return result;
-        JSONObject data = root.optJSONObject("data");
-        if (data == null) return result;
-        JSONObject media = data.optJSONObject("Media");
-        if (media == null) return result;
-
-        int targetId = media.optInt("id", currentId);
-        Set<Integer> seenIds = new HashSet<>();
-        if (targetId > 0) seenIds.add(targetId);
-        if (currentId > 0) seenIds.add(currentId);
-
-        JSONObject relationsObj = media.optJSONObject("relations");
-        if (relationsObj == null) return result;
-        JSONArray edges = relationsObj.optJSONArray("edges");
-        if (edges == null) return result;
-
-        List<Anime> rawSeasons = new ArrayList<>();
-        List<Anime> rawMovies = new ArrayList<>();
-
-        for (int i = 0; i < edges.length(); i++) {
-            JSONObject edge = edges.optJSONObject(i);
-            if (edge == null) continue;
-            String relType = optSafeString(edge, "relationType", "");
-            JSONObject node = edge.optJSONObject("node");
-            if (node == null) continue;
-
-            int nid = node.optInt("id", 0);
-            if (nid <= 0 || seenIds.contains(nid)) continue;
-
-            String fmt = optSafeString(node, "format", "TV");
-            if (!isAnimeFormat(fmt)) continue;
-
-            Anime anime = parseMediaNode(node);
-            if (anime == null) continue; // Hentai or invalid
-
-            seenIds.add(nid);
-            anime.relationType = relType;
-
-            if ("MOVIE".equalsIgnoreCase(fmt)) {
-                String moviePart = extractMoviePart(anime.title, anime.romajiTitle);
-                if (moviePart != null) {
-                    anime.relationLabel = moviePart;
-                } else if ("PREQUEL".equalsIgnoreCase(relType)) {
-                    anime.relationLabel = "Prekuel Film";
-                } else if ("SEQUEL".equalsIgnoreCase(relType)) {
-                    anime.relationLabel = "Sekuel Film";
-                } else {
-                    anime.relationLabel = "Movie";
-                }
-                rawMovies.add(anime);
-            } else {
-                int explicitSeason = extractExplicitSeasonNumber(anime.title, anime.romajiTitle);
-                if (explicitSeason > 1) {
-                    anime.relationLabel = "Season " + explicitSeason;
-                } else if ("PREQUEL".equalsIgnoreCase(relType)) {
-                    anime.relationLabel = "Prekuel";
-                } else if ("SEQUEL".equalsIgnoreCase(relType)) {
-                    anime.relationLabel = "Sekuel";
-                } else if ("PARENT".equalsIgnoreCase(relType)) {
-                    anime.relationLabel = "Seri Utama";
-                } else if ("SIDE_STORY".equalsIgnoreCase(relType)) {
-                    anime.relationLabel = "Side Story";
-                } else if ("SPIN_OFF".equalsIgnoreCase(relType)) {
-                    anime.relationLabel = "Spin-Off";
-                } else if ("OVA".equalsIgnoreCase(fmt)) {
-                    anime.relationLabel = "OVA";
-                } else if ("SPECIAL".equalsIgnoreCase(fmt)) {
-                    anime.relationLabel = "Spesial";
-                } else {
-                    anime.relationLabel = "Terkait";
-                }
-                rawSeasons.add(anime);
-            }
-
-            // Check 2nd-hop relations under PREQUEL, SEQUEL, PARENT
-            if ("PREQUEL".equalsIgnoreCase(relType) || "SEQUEL".equalsIgnoreCase(relType) || "PARENT".equalsIgnoreCase(relType)) {
-                JSONObject subRels = node.optJSONObject("relations");
-                if (subRels != null) {
-                    JSONArray subEdges = subRels.optJSONArray("edges");
-                    if (subEdges != null) {
-                        for (int j = 0; j < subEdges.length(); j++) {
-                            JSONObject subEdge = subEdges.optJSONObject(j);
-                            if (subEdge == null) continue;
-                            String subRelType = optSafeString(subEdge, "relationType", "");
-                            JSONObject subNode = subEdge.optJSONObject("node");
-                            if (subNode == null) continue;
-
-                            int snid = subNode.optInt("id", 0);
-                            if (snid <= 0 || seenIds.contains(snid)) continue;
-
-                            String sfmt = optSafeString(subNode, "format", "TV");
-                            if (!isAnimeFormat(sfmt)) continue;
-
-                            boolean isRelevant = "PREQUEL".equalsIgnoreCase(subRelType) ||
-                                                 "SEQUEL".equalsIgnoreCase(subRelType) ||
-                                                 "PARENT".equalsIgnoreCase(subRelType) ||
-                                                 "ALTERNATIVE".equalsIgnoreCase(subRelType) ||
-                                                 "MOVIE".equalsIgnoreCase(sfmt);
-                            if (!isRelevant) continue;
-
-                            Anime subAnime = parseMediaNode(subNode);
-                            if (subAnime == null) continue;
-
-                            seenIds.add(snid);
-                            subAnime.relationType = subRelType;
-
-                            if ("MOVIE".equalsIgnoreCase(sfmt)) {
-                                String moviePart = extractMoviePart(subAnime.title, subAnime.romajiTitle);
-                                if (moviePart != null) {
-                                    subAnime.relationLabel = moviePart;
-                                } else if ("PREQUEL".equalsIgnoreCase(subRelType)) {
-                                    subAnime.relationLabel = "Prekuel Film";
-                                } else if ("SEQUEL".equalsIgnoreCase(subRelType)) {
-                                    subAnime.relationLabel = "Sekuel Film";
-                                } else {
-                                    subAnime.relationLabel = "Movie";
-                                }
-                                rawMovies.add(subAnime);
-                            } else {
-                                int explicitSeason = extractExplicitSeasonNumber(subAnime.title, subAnime.romajiTitle);
-                                if (explicitSeason > 1) {
-                                    subAnime.relationLabel = "Season " + explicitSeason;
-                                } else if (explicitSeason == 1) {
-                                    subAnime.relationLabel = "Season 1";
-                                } else if ("PREQUEL".equalsIgnoreCase(subRelType) && "PREQUEL".equalsIgnoreCase(relType)) {
-                                    subAnime.relationLabel = "Season 1";
-                                } else if ("PREQUEL".equalsIgnoreCase(subRelType)) {
-                                    subAnime.relationLabel = "Prekuel";
-                                } else if ("SEQUEL".equalsIgnoreCase(subRelType)) {
-                                    subAnime.relationLabel = "Sekuel";
-                                } else if ("PARENT".equalsIgnoreCase(subRelType)) {
-                                    subAnime.relationLabel = "Seri Utama";
-                                } else if ("SIDE_STORY".equalsIgnoreCase(subRelType)) {
-                                    subAnime.relationLabel = "Side Story";
-                                } else if ("SPIN_OFF".equalsIgnoreCase(subRelType)) {
-                                    subAnime.relationLabel = "Spin-Off";
-                                } else if ("OVA".equalsIgnoreCase(sfmt)) {
-                                    subAnime.relationLabel = "OVA";
-                                } else if ("SPECIAL".equalsIgnoreCase(sfmt)) {
-                                    subAnime.relationLabel = "Spesial";
-                                } else {
-                                    subAnime.relationLabel = "Terkait";
-                                }
-                                rawSeasons.add(subAnime);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        result.seasons.addAll(rawSeasons);
-        result.movies.addAll(rawMovies);
-        sortRelationsChronologically(result);
-        return result;
+        return AniListResponseParser.parseRelationsResponse(root, currentId);
     }
 
     public static void sortRelationsChronologically(RelationsResult result) {
-        if (result == null) return;
-        Collections.sort(result.seasons, new Comparator<Anime>() {
-            @Override
-            public int compare(Anime a, Anime b) {
-                int yA = a.year > 0 ? a.year : 9999;
-                int yB = b.year > 0 ? b.year : 9999;
-                if (yA != yB) return Integer.compare(yA, yB);
-                return Integer.compare(relationRank(a.relationType), relationRank(b.relationType));
-            }
-        });
-
-        if (!result.seasons.isEmpty()) {
-            Anime first = result.seasons.get(0);
-            if ("Prekuel".equals(first.relationLabel) && first.year > 0) {
-                first.relationLabel = "Season 1";
-            }
-        }
-
-        Collections.sort(result.movies, new Comparator<Anime>() {
-            @Override
-            public int compare(Anime a, Anime b) {
-                int yA = a.year > 0 ? a.year : 9999;
-                int yB = b.year > 0 ? b.year : 9999;
-                if (yA != yB) return Integer.compare(yA, yB);
-                return Integer.compare(relationRank(a.relationType), relationRank(b.relationType));
-            }
-        });
+        AniListRelationsFetcher.sortRelationsChronologically(result);
     }
 
     private static void executePagedQuery(String query, int page, int perPage, PagedCallback<List<Anime>> callback) {
@@ -1460,21 +986,7 @@ public class AniListClient {
         });
     }
 
-    private static void executePost(String jsonBody, Callback<List<Anime>> callback) {
-        executePostPaged(jsonBody, new PagedCallback<List<Anime>>() {
-            @Override
-            public void onSuccess(List<Anime> result, boolean hasNextPage, int total) {
-                callback.onSuccess(result);
-            }
-
-            @Override
-            public void onError(Throwable t) {
-                callback.onError(t);
-            }
-        });
-    }
-
-    private static void executePostCustom(String jsonBody, Callback<JSONObject> callback) {
+    static void executePostCustom(String jsonBody, Callback<JSONObject> callback) {
         final long now = System.currentTimeMillis();
         CachedGraphResponse cached = postCache.get(jsonBody);
 
@@ -1615,7 +1127,9 @@ public class AniListClient {
             for (Callback<JSONObject> cb : callbacks) {
                 try {
                     cb.onSuccess(result);
-                } catch (Throwable ignored) {}
+                } catch (Throwable t) {
+                    Log.w(TAG, "Callback onSuccess AniList melempar error", t);
+                }
             }
         }
     }
@@ -1629,156 +1143,23 @@ public class AniListClient {
             for (Callback<JSONObject> cb : callbacks) {
                 try {
                     cb.onError(error);
-                } catch (Throwable ignored) {}
+                } catch (Throwable t) {
+                    Log.w(TAG, "Callback onError AniList melempar error", t);
+                }
             }
         }
     }
 
     public static String optSafeString(JSONObject obj, String key, String fallback) {
-        if (obj == null || !obj.has(key) || obj.isNull(key)) {
-            return fallback;
-        }
-        String val = obj.optString(key, fallback);
-        if (val == null || "null".equalsIgnoreCase(val.trim())) {
-            return fallback;
-        }
-        return val.trim();
+        return AniListResponseParser.optSafeString(obj, key, fallback);
     }
 
     public static String optSafeString(JSONArray arr, int index, String fallback) {
-        if (arr == null || arr.isNull(index)) {
-            return fallback;
-        }
-        String val = arr.optString(index, fallback);
-        if (val == null || "null".equalsIgnoreCase(val.trim())) {
-            return fallback;
-        }
-        return val.trim();
+        return AniListResponseParser.optSafeString(arr, index, fallback);
     }
 
     public static Anime parseMediaNode(JSONObject m) {
-        if (m == null) return null;
-        Anime a = new Anime();
-        a.id = m.optInt("id", 0);
-        a.idMal = m.optInt("idMal", 0);
-        a.isAdult = m.optBoolean("isAdult", false);
-        
-        JSONObject titleObj = m.optJSONObject("title");
-        if (titleObj != null) {
-            String eng = optSafeString(titleObj, "english", "");
-            String rom = optSafeString(titleObj, "romaji", "");
-            String nat = optSafeString(titleObj, "native", "");
-
-            if (!eng.isEmpty()) {
-                a.title = eng;
-            } else if (!rom.isEmpty()) {
-                a.title = rom;
-            } else if (!nat.isEmpty()) {
-                a.title = nat;
-            } else {
-                a.title = "Anime";
-            }
-            a.nativeTitle = nat;
-            a.romajiTitle = !rom.isEmpty() ? rom : a.title;
-        } else {
-            a.title = "Anime";
-            a.romajiTitle = "Anime";
-        }
-        
-        a.slug = a.title.toLowerCase(Locale.US).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
-        if (a.slug.isEmpty()) {
-            a.slug = "anime-" + a.id;
-        }
-        if (!adultContentEnabled && (a.title.toLowerCase(Locale.US).contains("hentai")
-                || a.romajiTitle.toLowerCase(Locale.US).contains("hentai")
-                || a.slug.contains("hentai"))) {
-            return null;
-        }
-
-        JSONObject coverObj = m.optJSONObject("coverImage");
-        if (coverObj != null) {
-            a.poster = optSafeString(coverObj, "extraLarge", optSafeString(coverObj, "large", ""));
-        }
-        a.banner = optSafeString(m, "bannerImage", "");
-
-        int rawScore = m.optInt("averageScore", 0);
-        a.score = rawScore > 0 ? (rawScore / 10.0) : 0.0;
-
-        a.status = optSafeString(m, "status", "");
-        a.format = optSafeString(m, "format", "TV");
-        a.episodesCount = m.optInt("episodes", 0);
-        a.season = optSafeString(m, "season", "");
-        a.year = m.optInt("seasonYear", 0);
-        a.synopsis = optSafeString(m, "description", "");
-
-        // Next Airing Episode handling
-        JSONObject nextEpObj = m.optJSONObject("nextAiringEpisode");
-        if (nextEpObj != null) {
-            a.nextAiringEpisode = nextEpObj.optInt("episode", 0);
-            a.nextAiringTime = nextEpObj.optInt("timeUntilAiring", 0);
-            a.airingAt = nextEpObj.optLong("airingAt", 0L);
-            if (a.nextAiringEpisode > 1) {
-                a.airedEpisodesCount = a.nextAiringEpisode - 1;
-            } else if (a.nextAiringEpisode == 1) {
-                a.airedEpisodesCount = 0;
-            }
-        } else if ("FINISHED".equalsIgnoreCase(a.status) && a.episodesCount > 0) {
-            a.airedEpisodesCount = a.episodesCount;
-        }
-
-        boolean isOngoing = "RELEASING".equalsIgnoreCase(a.status) || "AIRING".equalsIgnoreCase(a.status);
-        boolean isNotYetAired = "NOT_YET_RELEASED".equalsIgnoreCase(a.status) ||
-                (isOngoing && a.nextAiringEpisode == 1 && a.airedEpisodesCount == 0);
-
-        if (isNotYetAired) {
-            a.epsCounter = "Belum Tayang";
-        } else if (isOngoing) {
-            if (a.airedEpisodesCount > 0) {
-                if (a.episodesCount > 0) {
-                    a.epsCounter = "Ep " + a.airedEpisodesCount + "/" + a.episodesCount;
-                } else {
-                    a.epsCounter = "Ep " + a.airedEpisodesCount;
-                }
-            } else {
-                a.epsCounter = "Ongoing";
-            }
-        } else if ("FINISHED".equalsIgnoreCase(a.status)) {
-            if (a.episodesCount > 0) {
-                a.epsCounter = a.episodesCount + " Ep (Tamat)";
-            } else if (a.airedEpisodesCount > 0) {
-                a.epsCounter = a.airedEpisodesCount + " Ep (Tamat)";
-            } else {
-                a.epsCounter = "Tamat";
-            }
-        } else if (a.episodesCount > 0) {
-            a.epsCounter = a.episodesCount + " Ep";
-        } else {
-            a.epsCounter = a.format != null ? a.format : "TV";
-        }
-
-        JSONArray gArr = m.optJSONArray("genres");
-        if (gArr != null) {
-            for (int i = 0; i < gArr.length(); i++) {
-                String g = optSafeString(gArr, i, "");
-                if (!adultContentEnabled && "hentai".equalsIgnoreCase(g)) return null;
-                if (!g.isEmpty()) {
-                    a.genres.add(g);
-                }
-            }
-        }
-
-        JSONObject studiosObj = m.optJSONObject("studios");
-        if (studiosObj != null) {
-            JSONArray nodes = studiosObj.optJSONArray("nodes");
-            if (nodes != null && nodes.length() > 0) {
-                JSONObject studioNode = nodes.optJSONObject(0);
-                if (studioNode != null) {
-                    a.studio = optSafeString(studioNode, "name", "");
-                }
-            }
-        }
-
-        return a;
+        return AniListResponseParser.parseMediaNode(m);
     }
 
     public static String getCurrentSeason() {
@@ -1805,5 +1186,164 @@ public class AniListClient {
         if ("SUMMER".equalsIgnoreCase(season)) return "夏";
         if ("FALL".equalsIgnoreCase(season)) return "秋";
         return season;
+    }
+
+    public static final class EpisodeMeta {
+        public final int number;
+        public final String title;
+        public final String thumbnailUrl;
+
+        public EpisodeMeta(int number, String title, String thumbnailUrl) {
+            this.number = number;
+            this.title = title != null ? title : "";
+            this.thumbnailUrl = thumbnailUrl != null ? thumbnailUrl : "";
+        }
+    }
+
+    public interface EpisodeMetaCallback {
+        void onResult(Map<Integer, EpisodeMeta> metadata);
+    }
+
+    private static final ConcurrentHashMap<Integer, Map<Integer, EpisodeMeta>> EPISODE_META_CACHE = new ConcurrentHashMap<>();
+    private static final Pattern STREAMING_EP_NUM_PATTERN = Pattern.compile("(?:Episode|Ep\\.?|#)?\\s*(\\d+)", Pattern.CASE_INSENSITIVE);
+
+    /** Mengambil thumbnail & judul episode dari AniList streamingEpisodes dengan fallback otomatis ke AniZip. */
+    public static void fetchEpisodeMetadata(int anilistId, EpisodeMetaCallback callback) {
+        if (callback == null) return;
+        if (anilistId <= 0) {
+            callback.onResult(Collections.emptyMap());
+            return;
+        }
+        Map<Integer, EpisodeMeta> cached = EPISODE_META_CACHE.get(anilistId);
+        if (cached != null) {
+            callback.onResult(cached);
+            return;
+        }
+        String query = String.format(Locale.US,
+                "query { Media(id: %d, type: ANIME) { streamingEpisodes { title thumbnail } } }",
+                anilistId);
+        String jsonBody;
+        try {
+            jsonBody = new JSONObject().put("query", query).toString();
+        } catch (Exception e) {
+            fetchAniZipEpisodeMetadata(anilistId, callback);
+            return;
+        }
+        executePostCustom(jsonBody, new Callback<JSONObject>() {
+            @Override
+            public void onSuccess(JSONObject root) {
+                JSONArray arr = null;
+                if (root != null) {
+                    JSONObject data = root.optJSONObject("data");
+                    JSONObject media = data != null ? data.optJSONObject("Media") : null;
+                    if (media != null) {
+                        arr = media.optJSONArray("streamingEpisodes");
+                    }
+                }
+                Map<Integer, EpisodeMeta> parsed = parseStreamingEpisodesJson(arr);
+                if (!parsed.isEmpty()) {
+                    EPISODE_META_CACHE.put(anilistId, parsed);
+                    callback.onResult(parsed);
+                } else {
+                    fetchAniZipEpisodeMetadata(anilistId, callback);
+                }
+            }
+
+            @Override
+            public void onError(Throwable t) {
+                fetchAniZipEpisodeMetadata(anilistId, callback);
+            }
+        });
+    }
+
+    private static void fetchAniZipEpisodeMetadata(int anilistId, EpisodeMetaCallback callback) {
+        Request request = new Request.Builder()
+                .url("https://api.ani.zip/mappings?anilist_id=" + anilistId)
+                .header("User-Agent", HttpClientProvider.USER_AGENT)
+                .build();
+        HttpClientProvider.getClient().newCall(request).enqueue(new okhttp3.Callback() {
+            @Override
+            public void onFailure(okhttp3.Call call, IOException e) {
+                callback.onResult(Collections.emptyMap());
+            }
+
+            @Override
+            public void onResponse(okhttp3.Call call, Response response) throws IOException {
+                try (response) {
+                    if (!response.isSuccessful() || response.body() == null) {
+                        callback.onResult(Collections.emptyMap());
+                        return;
+                    }
+                    JSONObject root = new JSONObject(response.body().string());
+                    Map<Integer, EpisodeMeta> parsed = parseAniZipEpisodesJson(root);
+                    EPISODE_META_CACHE.put(anilistId, parsed);
+                    callback.onResult(parsed);
+                } catch (Exception e) {
+                    callback.onResult(Collections.emptyMap());
+                }
+            }
+        });
+    }
+
+    static Map<Integer, EpisodeMeta> parseStreamingEpisodesJson(JSONArray arr) {
+        if (arr == null || arr.length() == 0) return Collections.emptyMap();
+        Map<Integer, EpisodeMeta> map = new LinkedHashMap<>();
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject item = arr.optJSONObject(i);
+            if (item == null) continue;
+            String rawTitle = optSafeString(item, "title", "").trim();
+            String thumb = optSafeString(item, "thumbnail", "").trim();
+            if (thumb.isEmpty()) continue;
+            int epNum = -1;
+            String cleanTitle = "";
+            Matcher m = STREAMING_EP_NUM_PATTERN.matcher(rawTitle);
+            if (m.find()) {
+                try {
+                    epNum = Integer.parseInt(m.group(1));
+                } catch (NumberFormatException ignored) {}
+                String rest = rawTitle.substring(m.end()).trim();
+                if (rest.startsWith("-") || rest.startsWith(":") || rest.startsWith("·")) {
+                    rest = rest.substring(1).trim();
+                }
+                cleanTitle = rest;
+            }
+            if (epNum > 0 && !map.containsKey(epNum)) {
+                map.put(epNum, new EpisodeMeta(epNum, cleanTitle, thumb));
+            }
+        }
+        return map;
+    }
+
+    static Map<Integer, EpisodeMeta> parseAniZipEpisodesJson(JSONObject root) {
+        if (root == null) return Collections.emptyMap();
+        JSONObject episodesObj = root.optJSONObject("episodes");
+        if (episodesObj == null) return Collections.emptyMap();
+        Map<Integer, EpisodeMeta> map = new LinkedHashMap<>();
+        JSONArray names = episodesObj.names();
+        if (names == null) return Collections.emptyMap();
+        for (int i = 0; i < names.length(); i++) {
+            String key = names.optString(i, "").trim();
+            int epNum;
+            try {
+                epNum = Integer.parseInt(key);
+            } catch (NumberFormatException e) {
+                continue;
+            }
+            if (epNum <= 0) continue;
+            JSONObject epObj = episodesObj.optJSONObject(key);
+            if (epObj == null) continue;
+            String thumb = optSafeString(epObj, "image", "").trim();
+            if (thumb.isEmpty()) continue;
+            String title = "";
+            JSONObject titleObj = epObj.optJSONObject("title");
+            if (titleObj != null) {
+                title = optSafeString(titleObj, "en", "").trim();
+                if (title.isEmpty()) {
+                    title = optSafeString(titleObj, "x-jat", "").trim();
+                }
+            }
+            map.put(epNum, new EpisodeMeta(epNum, title, thumb));
+        }
+        return map;
     }
 }

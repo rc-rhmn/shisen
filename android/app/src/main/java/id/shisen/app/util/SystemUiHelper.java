@@ -61,9 +61,20 @@ public class SystemUiHelper {
     }
 
     public static int calculateDialogWidth(int screenWidth, float density) {
+        return calculateDialogWidth(screenWidth, density, false);
+    }
+
+    public static int calculateDialogWidth(int screenWidth, float density, boolean isTv) {
         float safeDensity = Math.max(1.0f, density);
+        if (isTv) {
+            int maxWidth = (int) (560 * safeDensity);
+            int desired = (int) (screenWidth * 0.84f);
+            return Math.min(desired, maxWidth);
+        }
         int maxWidth = (int) (520 * safeDensity);
-        int desired = (int) (screenWidth * 0.92f);
+        float screenDp = screenWidth / safeDensity;
+        float ratio = screenDp <= 360f ? 0.94f : 0.92f;
+        int desired = (int) (screenWidth * ratio);
         return Math.min(desired, maxWidth);
     }
 
@@ -83,6 +94,14 @@ public class SystemUiHelper {
         Window window = dialog.getWindow();
         if (window == null) return;
 
+        if (MotionHelper.isReducedMotion(context)) {
+            window.setWindowAnimations(0);
+        } else if (MotionHelper.isLiquidGlassMotionActive(context)) {
+            window.setWindowAnimations(R.style.Shisen_Dialog_Animation_Liquid);
+        } else {
+            window.setWindowAnimations(R.style.Shisen_Dialog_Animation);
+        }
+
         if (isCustomViewWithBackground) {
             window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
         } else {
@@ -94,21 +113,59 @@ public class SystemUiHelper {
         Runnable applyBounds = () -> {
             Window win = dialog.getWindow();
             if (win == null) return;
+            boolean isTv = id.shisen.app.ui.player.PlayerKeys.isTv();
             android.util.DisplayMetrics dm = context.getResources().getDisplayMetrics();
-            int width = calculateDialogWidth(dm.widthPixels, dm.density);
+            int width = calculateDialogWidth(dm.widthPixels, dm.density, isTv);
             win.setLayout(width, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
 
-            if (context.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-                    && !id.shisen.app.ui.player.PlayerKeys.isTv()) {
-                View decor = win.getDecorView();
-                if (decor != null) {
-                    decor.post(() -> {
-                        int maxHeight = (int) (dm.heightPixels * 0.90f);
-                        if (decor.getHeight() > maxHeight) {
-                            win.setLayout(width, maxHeight);
+            View decor = win.getDecorView();
+            if (decor != null) {
+                final int[] lastWidth = {width};
+                final int[] lastMaxHeight = {0};
+                final boolean[] clamped = {false};
+                final android.graphics.Rect visibleFrame = new android.graphics.Rect();
+                Runnable clampIfNeeded = () -> {
+                    if (!dialog.isShowing()) return;
+                    Window currentWin = dialog.getWindow();
+                    if (currentWin == null) return;
+                    android.util.DisplayMetrics curDm = context.getResources().getDisplayMetrics();
+                    int targetWidth = calculateDialogWidth(curDm.widthPixels, curDm.density, isTv);
+                    decor.getWindowVisibleDisplayFrame(visibleFrame);
+                    int availHeight = visibleFrame.height() > 0
+                            ? Math.min(curDm.heightPixels, visibleFrame.height())
+                            : curDm.heightPixels;
+                    int maxHeight = (int) (availHeight * (isTv ? 0.85f : 0.88f));
+
+                    // Reset ke WRAP_CONTENT saat lebar/ruang tersedia berubah agar dialog bisa menyesuaikan ulang
+                    if (targetWidth != lastWidth[0] || (clamped[0] && maxHeight != lastMaxHeight[0])) {
+                        lastWidth[0] = targetWidth;
+                        lastMaxHeight[0] = maxHeight;
+                        clamped[0] = false;
+                        currentWin.setLayout(targetWidth, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                        return;
+                    }
+                    if (!clamped[0] && decor.getHeight() > maxHeight) {
+                        clamped[0] = true;
+                        lastMaxHeight[0] = maxHeight;
+                        currentWin.setLayout(targetWidth, maxHeight);
+                    }
+                };
+                decor.post(clampIfNeeded);
+
+                android.view.ViewTreeObserver.OnGlobalLayoutListener layoutListener = clampIfNeeded::run;
+                decor.getViewTreeObserver().addOnGlobalLayoutListener(layoutListener);
+                decor.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                    @Override
+                    public void onViewAttachedToWindow(View v) {}
+
+                    @Override
+                    public void onViewDetachedFromWindow(View v) {
+                        v.removeOnAttachStateChangeListener(this);
+                        if (v.getViewTreeObserver().isAlive()) {
+                            v.getViewTreeObserver().removeOnGlobalLayoutListener(layoutListener);
                         }
-                    });
-                }
+                    }
+                });
             }
 
             if (isCustomViewWithBackground) {
@@ -116,6 +173,11 @@ public class SystemUiHelper {
                 AnimeThemeManager.applyCustomDialogTheme(content, context);
             } else {
                 ensureDialogContrast(dialog);
+            }
+            if (MotionHelper.isLiquidGlassMotionActive(context)) {
+                View animTarget = isCustomViewWithBackground ? win.findViewById(android.R.id.content) : decor;
+                if (animTarget == null) animTarget = decor;
+                MotionHelper.animateLiquidDialogEnter(animTarget);
             }
         };
 
@@ -146,37 +208,58 @@ public class SystemUiHelper {
 
         int accent = AnimeThemeManager.getPrimaryAccentColor(dialog.getContext());
         boolean isTv = id.shisen.app.ui.player.PlayerKeys.isTv();
-        boolean sao = AnimeThemeManager.isMobileSaoEnabled();
-        if (pos != null) {
-            pos.setTextColor(accent);
-            pos.setFocusable(true);
-            if (sao) pos.setAllCaps(false);
-            if (isTv) TvFocusHelper.attachFocusScale(pos, 1.05f);
-        }
-        if (neg != null) {
-            neg.setTextColor(0xFFF1F5F9);
-            neg.setFocusable(true);
-            if (sao) neg.setAllCaps(false);
-            if (isTv) TvFocusHelper.attachFocusScale(neg, 1.05f);
-        }
-        if (neu != null) {
-            neu.setTextColor(0xFF94A3B8);
-            neu.setFocusable(true);
-            if (sao) neu.setAllCaps(false);
-            if (isTv) TvFocusHelper.attachFocusScale(neu, 1.05f);
+        float d = dialog.getContext().getResources().getDisplayMetrics().density;
+        int minBtnHeightPx = Math.round(44f * d);
+        int minPadH = Math.round(12f * d);
+        int minPadV = Math.round(8f * d);
+        android.widget.Button[] actionButtons = {pos, neg, neu};
+        int[] actionColors = {
+                accent,
+                0xFFF1F5F9,
+                AnimeThemeManager.isLiquidGlassTheme(dialog.getContext()) ? 0xFFCFE6F7 : 0xFF94A3B8
+        };
+        for (int i = 0; i < actionButtons.length; i++) {
+            android.widget.Button btn = actionButtons[i];
+            if (btn == null) continue;
+            btn.setTextColor(actionColors[i]);
+            btn.setFocusable(true);
+            btn.setAllCaps(false);
+            btn.setMinHeight(minBtnHeightPx);
+            btn.setMaxLines(2);
+            btn.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            if (btn instanceof com.google.android.material.button.MaterialButton) {
+                com.google.android.material.button.MaterialButton mb =
+                        (com.google.android.material.button.MaterialButton) btn;
+                mb.setInsetTop(0);
+                mb.setInsetBottom(0);
+            }
+            btn.setPadding(
+                    Math.max(btn.getPaddingLeft(), minPadH),
+                    Math.max(btn.getPaddingTop(), minPadV),
+                    Math.max(btn.getPaddingRight(), minPadH),
+                    Math.max(btn.getPaddingBottom(), minPadV)
+            );
+            if (isTv) TvFocusHelper.attachFocusScale(btn, 1.05f);
         }
 
         Window win = dialog.getWindow();
         if (win != null && win.getDecorView() != null) {
-            applyContrastToHierarchy(win.getDecorView(), accent);
+            applyContrastToHierarchy(win.getDecorView(), accent, pos, neg, neu);
         }
     }
 
-    private static void applyContrastToHierarchy(View view, int accent) {
-        if (view == null) return;
+    private static void applyContrastToHierarchy(
+            View view,
+            int accent,
+            android.widget.Button pos,
+            android.widget.Button neg,
+            android.widget.Button neu) {
+        if (view == null || view == pos || view == neg || view == neu) return;
         if (view instanceof android.widget.TextView) {
             android.widget.TextView tv = (android.widget.TextView) view;
-            tv.setBackgroundColor(Color.TRANSPARENT);
+            if (tv.getBackground() == null) {
+                tv.setBackgroundColor(Color.TRANSPARENT);
+            }
 
             CharSequence text = tv.getText();
             boolean hasActiveBadge = text != null && (
@@ -229,13 +312,13 @@ public class SystemUiHelper {
             lv.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
                 @Override
                 public void onChildViewAdded(View parent, View child) {
-                    applyContrastToHierarchy(child, accent);
+                    applyContrastToHierarchy(child, accent, pos, neg, neu);
                 }
                 @Override
                 public void onChildViewRemoved(View parent, View child) {}
             });
             for (int i = 0; i < lv.getChildCount(); i++) {
-                applyContrastToHierarchy(lv.getChildAt(i), accent);
+                applyContrastToHierarchy(lv.getChildAt(i), accent, pos, neg, neu);
             }
             if (id.shisen.app.ui.player.PlayerKeys.isTv()) {
                 lv.post(() -> {
@@ -265,7 +348,7 @@ public class SystemUiHelper {
         } else if (view instanceof ViewGroup) {
             ViewGroup vg = (ViewGroup) view;
             for (int i = 0; i < vg.getChildCount(); i++) {
-                applyContrastToHierarchy(vg.getChildAt(i), accent);
+                applyContrastToHierarchy(vg.getChildAt(i), accent, pos, neg, neu);
             }
         }
     }

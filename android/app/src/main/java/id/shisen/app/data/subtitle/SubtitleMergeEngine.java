@@ -53,9 +53,11 @@ public class SubtitleMergeEngine {
         long bestQ = 0L;
         int maxCount = 0;
         for (Map.Entry<Long, Integer> entry : buckets.entrySet()) {
-            if (entry.getValue() > maxCount) {
-                maxCount = entry.getValue();
-                bestQ = entry.getKey();
+            long q = entry.getKey();
+            int score = buckets.getOrDefault(q - 100L, 0) + entry.getValue() + buckets.getOrDefault(q + 100L, 0);
+            if (score > maxCount) {
+                maxCount = score;
+                bestQ = q;
             }
         }
 
@@ -89,6 +91,7 @@ public class SubtitleMergeEngine {
         int snappedCount = 0;
         int gapFilledCount = 0;
         Set<Integer> matchedBuiltinIndices = new HashSet<>();
+        Set<Integer> snappedBuiltins = new HashSet<>();
 
         for (SubtitleCue oc : externalCues) {
             if (oc == null || oc.text == null || oc.text.trim().isEmpty()) continue;
@@ -103,7 +106,6 @@ public class SubtitleMergeEngine {
                 SubtitleCue bc = builtinCues.get(b);
                 long overlap = Math.min(oe, bc.endMs) - Math.max(os, bc.startMs);
                 if (overlap >= -250 || Math.abs(os - bc.startMs) <= 650) {
-                    matchedBuiltinIndices.add(b);
                     long dist = Math.abs(os - bc.startMs) + Math.abs(oe - bc.endMs);
                     if (dist < bestDist) {
                         bestDist = dist;
@@ -115,11 +117,14 @@ public class SubtitleMergeEngine {
             long finalS = os;
             long finalE = oe;
             if (bestIdx >= 0) {
+                matchedBuiltinIndices.add(bestIdx);
                 SubtitleCue bc = builtinCues.get(bestIdx);
                 if (Math.abs(os - bc.startMs) <= 1500 && Math.abs(oe - bc.endMs) <= 2000) {
                     finalS = bc.startMs;
                     finalE = bc.endMs;
-                    snappedCount++;
+                    if (snappedBuiltins.add(bestIdx)) {
+                        snappedCount++;
+                    }
                 }
             }
 
@@ -192,8 +197,9 @@ public class SubtitleMergeEngine {
      * @return true jika keselarasan timing (snapping ratio) memenuhi batas minimum kecocokan
      */
     public static boolean isMatchValid(MergeResult mr, int builtinCount, int externalCount) {
-        if (mr == null) return false;
-        if (builtinCount <= 0 || externalCount <= 0) return true;
+        if (mr == null || externalCount <= 0) return false;
+        if (builtinCount <= 0) return true;
+        if (externalCount < builtinCount * 0.25) return false;
 
         int minCount = Math.min(builtinCount, externalCount);
         // Untuk anime durasi normal (misal > 30 dialog):

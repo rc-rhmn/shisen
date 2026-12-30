@@ -15,10 +15,11 @@ import id.shisen.app.util.TitleMatcher;
 
 public class StreamResolver {
 
+    private static final long NEGATIVE_CACHE_TTL_MS = 5 * 60 * 1000L;
     private static final Map<String, String> slugCache = new ConcurrentHashMap<>();
     private static final Map<String, String> miruroIdCache = new ConcurrentHashMap<>();
-    private static final java.util.Set<String> failedHiAnimeKeys = ConcurrentHashMap.newKeySet();
-    private static final java.util.Set<String> failedMiruroKeys = ConcurrentHashMap.newKeySet();
+    private static final Map<String, Long> failedHiAnimeKeys = new ConcurrentHashMap<>();
+    private static final Map<String, Long> failedMiruroKeys = new ConcurrentHashMap<>();
 
     private static String buildAnimeCacheKey(Anime anime) {
         if (anime == null) return "";
@@ -26,9 +27,20 @@ public class StreamResolver {
         return anime.slug != null ? anime.slug.toLowerCase(Locale.US).trim() : "";
     }
 
+    private static boolean isNegativelyCached(Map<String, Long> cache, String key) {
+        if (key == null || key.isEmpty()) return false;
+        Long ts = cache.get(key);
+        if (ts == null) return false;
+        if (System.currentTimeMillis() - ts > NEGATIVE_CACHE_TTL_MS) {
+            cache.remove(key, ts);
+            return false;
+        }
+        return true;
+    }
+
     private static void markHiAnimeFailed(Anime anime) {
         String k = buildAnimeCacheKey(anime);
-        if (!k.isEmpty()) failedHiAnimeKeys.add(k);
+        if (!k.isEmpty()) failedHiAnimeKeys.put(k, System.currentTimeMillis());
     }
 
     public static void cacheSlug(String key, String hiAnimeSlug) {
@@ -98,6 +110,21 @@ public class StreamResolver {
     public static void resolveWithServer(Anime anime, Episode episode, String preferredServer, Callback callback) {
         if (anime == null || episode == null) {
             callback.onError(new IllegalArgumentException("Anime atau episode tidak boleh kosong"));
+            return;
+        }
+
+        if ("tokuplay".equalsIgnoreCase(episode.provider) || "tokuplay".equalsIgnoreCase(preferredServer)) {
+            TokuplayClient.resolveStream(episode, new TokuplayClient.Callback<StreamSource>() {
+                @Override
+                public void onSuccess(StreamSource result) {
+                    callback.onSuccess(result);
+                }
+
+                @Override
+                public void onError(Throwable t) {
+                    callback.onError(t);
+                }
+            });
             return;
         }
 
@@ -381,7 +408,7 @@ public class StreamResolver {
         }
 
         String failKey = buildAnimeCacheKey(anime);
-        if (!failKey.isEmpty() && failedMiruroKeys.contains(failKey)) {
+        if (isNegativelyCached(failedMiruroKeys, failKey)) {
             callback.onError(new IOException("Miruro dilewati (negative cache)"));
             return;
         }
@@ -396,6 +423,11 @@ public class StreamResolver {
 
                 @Override
                 public void onError(Throwable t) {
+                    if (anime.anilistId > 0) miruroIdCache.remove("al:" + anime.anilistId);
+                    if (anime.id > 0) miruroIdCache.remove("id:" + anime.id);
+                    if (anime.slug != null && !anime.slug.trim().isEmpty()) {
+                        miruroIdCache.remove(anime.slug.toLowerCase(Locale.US).trim());
+                    }
                     callback.onError(t);
                 }
             });
@@ -421,7 +453,7 @@ public class StreamResolver {
 
             @Override
             public void onError(Throwable t) {
-                if (!failKey.isEmpty()) failedMiruroKeys.add(failKey);
+                if (!failKey.isEmpty()) failedMiruroKeys.put(failKey, System.currentTimeMillis());
                 callback.onError(t);
             }
         });
@@ -445,7 +477,7 @@ public class StreamResolver {
         }
 
         String failKey = buildAnimeCacheKey(anime);
-        if (!failKey.isEmpty() && failedHiAnimeKeys.contains(failKey)) {
+        if (isNegativelyCached(failedHiAnimeKeys, failKey)) {
             callback.onError(new IOException("HiAnime dilewati (negative cache)"));
             return;
         }
@@ -463,14 +495,15 @@ public class StreamResolver {
                     }
                 }
                 if (matchedCached != null) {
-                    episode.epId = matchedCached.epId;
-                    episode.provider = "hianime";
+                    final String matchedEpId = matchedCached.epId;
                     if (PlaybackDataHolder.hasData()) {
                         PlaybackDataHolder.set(anime, cachedEps, PlaybackDataHolder.getIndex());
                     }
-                    HiAnimeClient.resolveStream(matchedCached.epId, allowDubFallback, new HiAnimeClient.Callback<StreamSource>() {
+                    HiAnimeClient.resolveStream(matchedEpId, allowDubFallback, new HiAnimeClient.Callback<StreamSource>() {
                         @Override
                         public void onSuccess(StreamSource result) {
+                            episode.epId = matchedEpId;
+                            episode.provider = "hianime";
                             callback.onSuccess(result);
                         }
 
@@ -619,11 +652,11 @@ public class StreamResolver {
 
                 for (Episode ep : episodes) {
                     if (ep.number == episode.number) {
-                        episode.epId = ep.epId;
-                        episode.provider = "hianime";
                         HiAnimeClient.resolveStream(ep.epId, allowDubFallback, new HiAnimeClient.Callback<StreamSource>() {
                             @Override
                             public void onSuccess(StreamSource result) {
+                                episode.epId = ep.epId;
+                                episode.provider = "hianime";
                                 callback.onSuccess(result);
                             }
 
@@ -647,12 +680,13 @@ public class StreamResolver {
     }
 
     private static void tryAniChan(Anime anime, Episode episode, Callback callback) {
-        if (anime.id <= 0) {
+        int alId = anime != null ? (anime.anilistId > 0 ? anime.anilistId : anime.id) : 0;
+        if (alId <= 0) {
             callback.onError(new IOException("AniList ID kosong untuk AniChan"));
             return;
         }
 
-        AniChanClient.resolveStream(anime.id, episode.number, new AniChanClient.Callback<StreamSource>() {
+        AniChanClient.resolveStream(alId, episode.number, new AniChanClient.Callback<StreamSource>() {
             @Override
             public void onSuccess(StreamSource result) {
                 callback.onSuccess(result);
@@ -676,7 +710,7 @@ public class StreamResolver {
             callback.onError(new IOException("Judul anime kosong untuk Otakudesu"));
             return;
         }
-        String cleanTitle = rawTitle.replaceAll("(?i)(season|part|s\\d+|2nd|3rd|4th)\\b", "").trim();
+        String cleanTitle = rawTitle.replaceAll("(?i)\\b(season|part|s\\d+|1st|2nd|3rd|4th)\\b", "").trim();
         if (cleanTitle.isEmpty()) {
             cleanTitle = rawTitle.trim();
         }
@@ -686,7 +720,8 @@ public class StreamResolver {
             @Override
             public void onSuccess(List<Anime> results) {
                 if ((results == null || results.isEmpty()) && anime.title != null && !anime.title.equalsIgnoreCase(searchQ)) {
-                    String cleanEn = anime.title.replaceAll("(?i)(season|part|s\\d+|2nd|3rd|4th)\\b", "").trim();
+                    String cleanEn = anime.title.replaceAll("(?i)\\b(season|part|s\\d+|1st|2nd|3rd|4th)\\b", "").trim();
+                    if (cleanEn.isEmpty()) cleanEn = anime.title.trim();
                     OtakudesuScraper.searchAnime(cleanEn, new OtakudesuScraper.Callback<List<Anime>>() {
                         @Override
                         public void onSuccess(List<Anime> res2) {

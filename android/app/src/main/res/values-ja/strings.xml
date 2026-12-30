@@ -114,10 +114,6 @@
     <string name="player_skip_ed">ED スキップ</string>
     <string name="player_unlock">ロック解除</string>
     <string name="player_episodes_title">エピソード一覧</string>
-    <string name="player_quality">画質</string>
-    <string name="player_speed">速度</string>
-    <string name="player_server">サーバー</string>
-    <string name="player_portrait">縦画面</string>
 
     <string name="action_clear_key">キー削除</string>
     <string name="action_save_ai">AI設定を保存</string>
@@ -131,13 +127,10 @@
     <string name="settings_group_playback_sub">再生・字幕</string>
     <string name="settings_group_storage">ダウンロード・保存先</string>
     <string name="settings_group_safety_app">セーフモード・アプリ</string>
-    <string name="settings_ai_toggle_desc">個人用 AI 翻訳設定 (BYOK)</string>
     <string name="settings_system_info_toggle">ℹ️ 端末・システム情報</string>
     <string name="settings_theme_option_title">表示テーマ</string>
-    <string name="settings_theme_option_desc">アニメインターフェースのテーマ色を選択</string>
     <string name="settings_theme_picker_title">テーマを選択</string>
     <string name="settings_layout_option_title">UIレイアウト</string>
-    <string name="settings_layout_option_desc">モバイル版のフィード配置とナビゲーションを選択</string>
     <string name="settings_layout_picker_title">UIレイアウトを選択</string>
     <string name="settings_layout_original_title">オリジナル Shisen</string>
     <string name="settings_layout_original_desc">ヒーロースポットライト、標準2列グリッド、フローティングFABメニュー</string>
@@ -161,9 +154,7 @@
     <string name="settings_lang_en">🇬🇧 英語</string>
     <string name="settings_lang_ja">🇯🇵 日本語</string>
     <string name="settings_lang_es">🇪🇸 Español</string>
-    <string name="settings_section_subtitle">字幕</string>
     <string name="settings_default_sub_lang_title">既定の字幕言語</string>
-    <string name="settings_default_sub_lang_desc">動画再生開始時に自動で読み込む字幕言語</string>
     <string name="settings_default_sub_picker_title">既定の字幕を選択</string>
     <string name="settings_sub_lang_id">🇮🇩 インドネシア語 (Smart Merge)</string>
     <string name="settings_sub_lang_en">🇬🇧 英語 (Original)</string>
@@ -173,6 +164,8 @@
     <string name="settings_safemode_desc">成人向け・過激コンテンツをカタログや検索から除外します。(Hentaiは常に完全遮断)。</string>
     <string name="settings_haptic_title">📳 触覚振動</string>
     <string name="settings_haptic_desc">メニュー操作、ページ移動、シーク時の微細な振動フィードバック。</string>
+    <string name="settings_motion_transitions_title">モーショントランジション</string>
+    <string name="settings_motion_transitions_desc">ダイアログ、タブ切替、詳細画面ズーム、再生画面の滑らかなアニメーション。</string>
     <string name="settings_section_ai">AI 字幕 (BYOK)</string>
     <string name="settings_section_system">システム情報</string>
     <string name="settings_check_update">🔄 最新版を確認</string>
@@ -181,35 +174,24 @@
     <string name="settings_support_trakteer_desc">開発者にコーヒーをご馳走し、サーバー運用を支援</string>
     <string name="settings_cache_cleared">キャッシュを削除しました</string>
     <string name="settings_app_version">Shisen (視線)</string>
-    <string name="settings_close">閉じる</string>
 
     <!-- Settings Dialog: テーマカード -->
     <string name="settings_theme_neon_blue_title">ネオンブルー (標準 SAO)</string>
     <string name="settings_theme_neon_blue_desc">ダークスチール SAO · エレクトリックブルー</string>
     <string name="settings_theme_classic_title">Shisen クラシック (初期ビルド)</string>
     <string name="settings_theme_classic_desc">ノルディックフロスト · 黄昏の空 · 角丸カード</string>
-    <string name="settings_theme_shinkai_title">トワイライト新海 (君の名は)</string>
-    <string name="settings_theme_shinkai_desc">満天の星空 · 氷河シアン · アイリス紫</string>
     <string name="settings_theme_sakura_title">サクラピンク (かわいい)</string>
     <string name="settings_theme_sakura_desc">パステルピンク · ローズベリー · ふんわり角丸</string>
-    <string name="settings_theme_cyber_title">サイバー・ネオ東京 (攻殻機動隊)</string>
-    <string name="settings_theme_cyber_desc">漆黒の虚無 · エレクトリックシアン · サイバーパープル</string>
-    <string name="settings_theme_ghibli_title">ジブリの森 (もののけ姫)</string>
-    <string name="settings_theme_ghibli_desc">深緑のティール · エメラルドミント · スターゴールド</string>
-    <string name="settings_theme_aincrad_title">アインクラッド (SAO S1)</string>
-    <string name="settings_theme_aincrad_desc">ダークスチール · ゴールデンアンバー · カーディナルUI</string>
     <string name="settings_theme_tensura_title">転スラ (リムル・スライム)</string>
     <string name="settings_theme_tensura_desc">蒼氷グラス · 星夜の城 · スライムマスコット</string>
     <string name="settings_theme_liquid_glass_title">リキッドグラス (Liquid Glass)</string>
     <string name="settings_theme_liquid_glass_desc">透明クリスタル · スペキュラ反射 · ブラーメニュー</string>
     <string name="settings_theme_aero_title">Frutiger Aero (Y2K 2007)</string>
     <string name="settings_theme_aero_desc">オーシャンオーロラ · 光沢アクアジェル · バブルボケ</string>
-    <string name="settings_theme_catppuccin_title">Catppuccin Mocha (TUI)</string>
-    <string name="settings_theme_catppuccin_desc">シャープ0dp端末 · モーブ＆サファイア · 走査線CRT</string>
     <string name="settings_theme_yorha_title">YoRHa タクティカル HUD</string>
     <string name="settings_theme_yorha_desc">ボーンゴールド · 戦術グリッド · シャープフレーム</string>
-    <string name="settings_theme_manga_ink_title">墨・漫画インク (Crimson)</string>
-    <string name="settings_theme_manga_ink_desc">黒インク · スクリーントーン · コマ枠スタイル</string>
+    <string name="settings_theme_magi_title">エヴァ初号機 MAGI HUD</string>
+    <string name="settings_theme_magi_desc">黒曜バイオ装甲 · バイオライム #A3E635 · NERV端末</string>
 
     <!-- Settings Dialog: AI字幕設定 -->
     <string name="settings_ai_key_label">APIキー / エンドポイントURL</string>
@@ -229,6 +211,8 @@
     <string name="settings_toast_safe_mode_off">セーフモード OFF</string>
     <string name="settings_toast_haptic_on">触覚フィードバック ON</string>
     <string name="settings_toast_haptic_off">触覚フィードバック OFF</string>
+    <string name="settings_toast_motion_on">モーショントランジション ON</string>
+    <string name="settings_toast_motion_off">モーショントランジション OFF</string>
     <string name="settings_toast_prompt_reset">追加プロンプトをクリアしました（標準プロンプト適用中）</string>
     <string name="settings_toast_key_required">APIキーを入力してください</string>
     <string name="settings_toast_ai_saved">AI設定を保存しました (%s)</string>
@@ -242,15 +226,12 @@
     <string name="player_fast_forward">2倍速 >></string>
     <string name="player_rewind">&lt;&lt; 巻き戻し</string>
     <string name="player_zoom">ズーム</string>
-    <string name="player_fill">フィット</string>
     <string name="player_fit">全体表示</string>
     <string name="player_sub_off">字幕: OFF</string>
     <string name="player_sub_off_short">字幕: OFF</string>
-    <string name="player_provider">プロバイダー: Gemini / Groq / NVIDIA NIM / OpenRouter / OpenAI</string>
     <string name="player_minimize">最小化</string>
     <string name="player_fullscreen">全画面</string>
     <string name="player_server_label">サーバー</string>
-    <string name="main_genre_select">ジャンルを選択...</string>
 
     <!-- Genre Selector Dialog -->
     <string name="genre_dialog_title">ジャンルを選択</string>
@@ -341,8 +322,6 @@
     <string name="player_dialog_sub_pos_title">字幕の位置を選択</string>
     <string name="player_dialog_sub_bg_title">字幕の背景を選択</string>
     <string name="player_dialog_sub_size_title">字幕の文字サイズを選択</string>
-    <string name="player_dialog_sub_offset_title">字幕タイミング同期 (オフセット)</string>
-    <string name="player_dialog_main_title">プレーヤー設定</string>
 
     <!-- Player Toasts -->
     <string name="player_toast_no_episodes">エピソードデータが見つかりません</string>
@@ -376,7 +355,6 @@
     <string name="player_toast_sub_loaded">字幕を正常に読み込みました (%d 行)</string>
     <string name="player_toast_sub_empty">字幕ファイルが空か、形式が対応していません</string>
     <string name="player_toast_sub_style_reset">字幕表示をデフォルトに戻しました</string>
-    <string name="player_toast_offset">字幕オフセット: %s</string>
 
     <!-- App Update & Downloader -->
     <string name="update_dialog_title">Shisen (視線) の更新があります</string>
@@ -412,9 +390,7 @@
     <string name="player_sub_toast_instant_ai_start">⚡ GTX+有効！AIがスマートシーン補正を開始しました...</string>
     <string name="player_sub_toast_instant_ai_done">✨ Instant AI 字幕の補正が完了しました！</string>
     <string name="player_sub_toast_instant_ai_fallback">⚠️ AI接続エラーのため、GTX+字幕を維持します</string>
-    <string name="player_sub_ai_not_configured">LLM APIキーが設定されていません。先に設定してください。</string>
     <string name="player_sub_option_refresh_ai">[Refresh] AI字幕を再翻訳 (キャッシュ消去)</string>
-    <string name="player_sub_ai_loading">AIで翻訳中 (%d%%)...</string>
 
     <!-- 3-Lane Section Headers (Airing) -->
     <string name="lane_header_current_season">今期アニメ (%1$s %2$d)</string>
@@ -463,19 +439,7 @@
     <string name="player_server_archive_item">Archive.org (日本語RAW音声 + 外部字幕)</string>
 
     <!-- Player Unified Settings Menu -->
-    <string name="player_settings_item_sub">字幕と翻訳の選択 (%s)</string>
-    <string name="player_settings_item_style">字幕の外観設定</string>
-    <string name="player_settings_item_offset">字幕時間同期 (オフセット)</string>
-    <string name="player_settings_item_quality">動画の画質 (%s)</string>
-    <string name="player_settings_item_server">サーバー / ソースの選択 (%s)</string>
-    <string name="player_settings_item_autoskip">OP/ED自動スキップ (%s)</string>
-    <string name="player_settings_item_speed">再生速度 (%s)</string>
-    <string name="player_settings_item_aspect">画面アスペクト比 (%s)</string>
-    <string name="player_settings_item_lock">画面ロック (%s)</string>
-    <string name="player_settings_item_pip">ピクチャー・イン・ピクチャー (PiP)</string>
     <string name="player_status_disabled">オフ</string>
-    <string name="player_status_locked">ロック中</string>
-    <string name="player_status_unlocked">解除</string>
 
     <!-- Player Subtitle Style & Offset Options -->
     <string name="player_sub_style_pos_fmt">字幕の位置: %s</string>
@@ -502,15 +466,7 @@
     <string name="player_tv_sub_size_jumbo">ジャンボ (38sp) [大画面]</string>
     <string name="player_tv_sub_size_max">最大 (42sp)</string>
 
-    <string name="player_sub_offset_earlier_2s">-2.0s (2秒早く)</string>
-    <string name="player_sub_offset_earlier_1s">-1.0s (1秒早く)</string>
-    <string name="player_sub_offset_earlier_05s">-0.5s (0.5秒早く)</string>
-    <string name="player_sub_offset_earlier_025s">-0.25s (0.25秒早く)</string>
     <string name="player_sub_offset_synced">0.0s (標準 / 同期)</string>
-    <string name="player_sub_offset_later_025s">+0.25s (0.25秒遅く)</string>
-    <string name="player_sub_offset_later_05s">+0.5s (0.5秒遅く)</string>
-    <string name="player_sub_offset_later_1s">+1.0s (1秒遅く)</string>
-    <string name="player_sub_offset_later_2s">+2.0s (2秒遅く)</string>
 
     <!-- Player Aspect Ratio Toasts -->
     <string name="player_toast_aspect_zoom">モード: ズーム (全画面)</string>
@@ -686,4 +642,19 @@
     <string name="player_sync_toast_applied">自動同期: %1$s</string>
     <string name="player_sync_toast_rescan_waiting">音声ダイアログを収集中 (%1$ds)…</string>
     <string name="player_sync_toast_rescan_no_match">一致する会話がまだ不足しています (r=%1$.2f)</string>
+    <string name="mode_anime">アニメ</string>
+    <string name="mode_tokusatsu">特撮</string>
+    <string name="toku_menu_catalog">特撮カタログ</string>
+    <string name="toku_search_hint">特撮を検索...</string>
+    <string name="toku_badge_catalog">特撮</string>
+    <string name="toku_format_all">すべて</string>
+    <string name="toku_format_series">TVシリーズ</string>
+    <string name="toku_format_movie">映画</string>
+    <string name="toku_format_special">スペシャル</string>
+    <string name="toku_status_ongoing">放送中</string>
+    <string name="toku_filter_section_franchise">シリーズ</string>
+    <string name="toku_filter_dialog_subtitle">シリーズ・形式・放送状況を組み合わせ</string>
+    <string name="error_load_tokusatsu">特撮カタログの読み込みに失敗</string>
+    <string name="player_sub_hardsub_id">インドネシア語字幕 (ハードサブ)</string>
+    <string name="update_browser_fallback">またはブラウザでリリースページを開く</string>
 </resources>

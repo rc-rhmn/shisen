@@ -36,7 +36,9 @@
                 android:id="@+id/iv_app_logo_icon"
                 android:layout_width="28dp"
                 android:layout_height="28dp"
-                android:src="@drawable/ic_shisen_character"
+                android:background="@null"
+                android:padding="0dp"
+                android:src="@drawable/ic_shisen_emblem"
                 android:contentDescription="@string/app_name"
                 android:scaleType="fitCenter"
                 android:focusable="false" />
@@ -73,12 +75,14 @@
         <LinearLayout
             android:id="@+id/btn_surprise_trigger"
             android:layout_width="match_parent"
-            android:layout_height="42dp"
+            android:layout_height="wrap_content"
+            android:minHeight="46dp"
             android:layout_marginBottom="8dp"
             android:background="@drawable/bg_tv_nav_focused"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:paddingHorizontal="15dp"
+            android:paddingVertical="10dp"
             android:clickable="true"
             android:focusable="true">
 
@@ -108,12 +112,14 @@
         <LinearLayout
             android:id="@+id/btn_downloads_trigger"
             android:layout_width="match_parent"
-            android:layout_height="42dp"
+            android:layout_height="wrap_content"
+            android:minHeight="46dp"
             android:layout_marginBottom="8dp"
             android:background="@drawable/bg_tv_nav_focused"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:paddingHorizontal="15dp"
+            android:paddingVertical="10dp"
             android:clickable="true"
             android:focusable="true">
 
@@ -143,12 +149,14 @@
         <LinearLayout
             android:id="@+id/btn_search_trigger"
             android:layout_width="match_parent"
-            android:layout_height="42dp"
+            android:layout_height="wrap_content"
+            android:minHeight="46dp"
             android:layout_marginBottom="8dp"
             android:background="@drawable/bg_tv_nav_focused"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:paddingHorizontal="15dp"
+            android:paddingVertical="10dp"
             android:clickable="true"
             android:focusable="true">
 
@@ -174,6 +182,43 @@
                 android:visibility="gone" />
         </LinearLayout>
 
+        <!-- Switcher Mode Anime / Tokusatsu di Left Rail TV -->
+        <LinearLayout
+            android:id="@+id/btn_mode_switcher"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="46dp"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/bg_tv_nav_focused"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="15dp"
+            android:paddingVertical="10dp"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:src="@drawable/ic_tab_catalog"
+                app:tint="@color/accent_glacial"
+                android:contentDescription="@string/mode_tokusatsu" />
+
+            <TextView
+                android:id="@+id/tv_menu_mode_switch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:text="@string/mode_anime"
+                android:textColor="@color/text_frost_bright"
+                android:textSize="13sp"
+                android:fontFamily="sans-serif-bold"
+                android:letterSpacing="0.01"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:visibility="gone" />
+        </LinearLayout>
+
         <!-- TV Menu Items Scrollable (To accommodate all screen sizes) -->
         <ScrollView
             android:layout_width="match_parent"
@@ -191,12 +236,14 @@
                 <LinearLayout
                     android:id="@+id/menu_item_musim"
                     android:layout_width="match_parent"
-                    android:layout_height="42dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="46dp"
                     android:layout_marginBottom="4dp"
                     android:background="@drawable/bg_tv_nav_focused"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
                     android:paddingHorizontal="15dp"
+                    android:paddingVertical="10dp"
                     android:clickable="true"
                     android:focusable="true">
 
@@ -225,12 +272,14 @@
                 <LinearLayout
                     android:id="@+id/menu_item_airing"
                     android:layout_width="match_parent"
-                    android:layout_height="42dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="46dp"
                     android:layout_marginBottom="4dp"
                     android:background="@drawable/bg_tv_nav_focused"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
                     android:paddingHorizontal="15dp"
+                    android:paddingVertical="10dp"
                     android:clickable="true"
                     android:focusable="true">
 
@@ -259,12 +308,14 @@
                 <LinearLayout
                     android:id="@+id/menu_item_jadwal"
                     android:layout_width="match_parent"
-                    android:layout_height="42dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="46dp"
                     android:layout_marginBottom="4dp"
                     android:background="@drawable/bg_tv_nav_focused"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
                     android:paddingHorizontal="15dp"
+                    android:paddingVertical="10dp"
                     android:clickable="true"
                     android:focusable="true">
 
@@ -293,12 +344,14 @@
                 <LinearLayout
                     android:id="@+id/menu_item_riwayat"
                     android:layout_width="match_parent"
-                    android:layout_height="42dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="46dp"
                     android:layout_marginBottom="4dp"
                     android:background="@drawable/bg_tv_nav_focused"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
                     android:paddingHorizontal="15dp"
+                    android:paddingVertical="10dp"
                     android:clickable="true"
                     android:focusable="true">
 
@@ -327,12 +380,14 @@
                 <LinearLayout
                     android:id="@+id/menu_item_favorit"
                     android:layout_width="match_parent"
-                    android:layout_height="42dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="46dp"
                     android:layout_marginBottom="4dp"
                     android:background="@drawable/bg_tv_nav_focused"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
                     android:paddingHorizontal="15dp"
+                    android:paddingVertical="10dp"
                     android:clickable="true"
                     android:focusable="true">
 
@@ -376,12 +431,14 @@
                 <LinearLayout
                     android:id="@+id/menu_item_katalog"
                     android:layout_width="match_parent"
-                    android:layout_height="42dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="46dp"
                     android:layout_marginBottom="4dp"
                     android:background="@drawable/bg_tv_nav_focused"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
                     android:paddingHorizontal="15dp"
+                    android:paddingVertical="10dp"
                     android:clickable="true"
                     android:focusable="true">
 
@@ -410,12 +467,14 @@
                 <LinearLayout
                     android:id="@+id/menu_item_genre"
                     android:layout_width="match_parent"
-                    android:layout_height="42dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="46dp"
                     android:layout_marginBottom="4dp"
                     android:background="@drawable/bg_tv_nav_focused"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
                     android:paddingHorizontal="15dp"
+                    android:paddingVertical="10dp"
                     android:clickable="true"
                     android:focusable="true">
 
@@ -456,12 +515,14 @@
         <LinearLayout
             android:id="@+id/menu_item_settings"
             android:layout_width="match_parent"
-            android:layout_height="42dp"
+            android:layout_height="wrap_content"
+            android:minHeight="46dp"
             android:layout_marginTop="0dp"
             android:background="@drawable/bg_tv_nav_focused"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:paddingHorizontal="15dp"
+            android:paddingVertical="10dp"
             android:clickable="true"
             android:focusable="true">
 
@@ -500,15 +561,18 @@
         <FrameLayout
             android:id="@+id/layout_aurora_top"
             android:layout_width="match_parent"
-            android:layout_height="48dp">
+            android:layout_height="wrap_content"
+            android:minHeight="46dp">
 
             <!-- Normal TV Header Bar -->
             <LinearLayout
                 android:id="@+id/layout_top_normal"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="46dp"
                 android:orientation="horizontal"
-                android:gravity="center_vertical">
+                android:gravity="center_vertical"
+                android:paddingVertical="3dp">
 
                 <!-- Active Category Badge -->
                 <TextView
@@ -518,11 +582,13 @@
                     android:text="@string/badge_this_season"
                     android:textColor="@color/text_frost_bright"
                     android:background="@drawable/bg_tv_glass_badge"
-                    android:textSize="11.5sp"
+                    android:textSize="10.5sp"
                     android:fontFamily="sans-serif-bold"
                     android:letterSpacing="0.08"
-                    android:paddingHorizontal="12dp"
-                    android:paddingVertical="5dp" />
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp" />
 
                 <!-- Loading Spinner -->
                 <ProgressBar
@@ -547,24 +613,50 @@
                         android:id="@+id/tv_contextual_title"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:maxLines="1"
+                        android:ellipsize="end"
                         android:text="@string/menu_history"
                         android:textColor="@color/text_frost_bright"
                         android:textSize="12sp"
                         android:fontFamily="sans-serif-bold" />
 
                     <TextView
-                        android:id="@+id/btn_clear_history_all"
+                        android:id="@+id/btn_toku_filter"
                         android:layout_width="wrap_content"
-                        android:layout_height="28dp"
+                        android:layout_height="wrap_content"
+                        android:minHeight="36dp"
                         android:layout_marginStart="10dp"
                         android:background="@drawable/bg_tv_button_focused"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
-                        android:paddingHorizontal="10dp"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="5dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:text="@string/action_filter"
+                        android:textColor="@color/accent_glacial"
+                        android:textSize="11.5sp"
+                        android:fontFamily="sans-serif-bold"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/btn_clear_history_all"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minHeight="36dp"
+                        android:layout_marginStart="10dp"
+                        android:background="@drawable/bg_tv_button_focused"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="5dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
                         android:text="@string/action_clear_all"
                         android:textColor="#EF4444"
-                        android:textSize="11sp"
+                        android:textSize="11.5sp"
                         android:fontFamily="sans-serif-bold" />
                 </LinearLayout>
 
@@ -577,7 +669,8 @@
                 <LinearLayout
                     android:id="@+id/layout_pagination"
                     android:layout_width="wrap_content"
-                    android:layout_height="36dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="40dp"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
                     android:visibility="gone">
@@ -585,12 +678,16 @@
                     <TextView
                         android:id="@+id/btn_prev_page"
                         android:layout_width="wrap_content"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="36dp"
                         android:background="@drawable/bg_tv_button_focused"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
-                        android:paddingHorizontal="15dp"
+                        android:paddingHorizontal="16dp"
+                        android:paddingVertical="5dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
                         android:text="@string/page_prev"
                         android:textColor="@color/text_frost_bright"
                         android:textSize="11.5sp"
@@ -599,11 +696,15 @@
                     <TextView
                         android:id="@+id/tv_page_indicator"
                         android:layout_width="wrap_content"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="36dp"
                         android:layout_marginHorizontal="6dp"
                         android:background="@drawable/bg_tv_glass_badge"
                         android:gravity="center"
-                        android:paddingHorizontal="15dp"
+                        android:paddingHorizontal="16dp"
+                        android:paddingVertical="5dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
                         android:text=""
                         android:textColor="@color/accent_glacial"
                         android:textSize="11.5sp"
@@ -612,12 +713,16 @@
                     <TextView
                         android:id="@+id/btn_next_page"
                         android:layout_width="wrap_content"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="36dp"
                         android:background="@drawable/bg_tv_button_focused"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
-                        android:paddingHorizontal="15dp"
+                        android:paddingHorizontal="16dp"
+                        android:paddingVertical="5dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
                         android:text="@string/page_next"
                         android:textColor="@color/text_frost_bright"
                         android:textSize="11.5sp"
@@ -629,19 +734,22 @@
             <LinearLayout
                 android:id="@+id/layout_top_search_fluid"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="46dp"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
+                android:paddingVertical="3dp"
                 android:visibility="gone">
 
                 <ImageButton
                     android:id="@+id/btn_collapse_search"
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
                     android:background="@drawable/bg_tv_button_focused"
                     android:src="@drawable/ic_arrow_back"
                     app:tint="@color/accent_glacial"
-                    android:padding="8dp"
+                    android:padding="10dp"
+                    android:scaleType="centerInside"
                     android:clickable="true"
                     android:focusable="true"
                     android:nextFocusRight="@+id/et_search"
@@ -650,13 +758,16 @@
                     android:contentDescription="Tutup Pencarian" />
 
                 <LinearLayout
+                    android:id="@+id/layout_search_input_box"
                     android:layout_width="0dp"
-                    android:layout_height="38dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="44dp"
                     android:layout_weight="1"
                     android:layout_marginStart="8dp"
                     android:background="@drawable/bg_search_capsule"
                     android:gravity="center_vertical"
-                    android:paddingHorizontal="12dp">
+                    android:paddingStart="12dp"
+                    android:paddingEnd="4dp">
 
                     <ImageView
                         android:layout_width="16dp"
@@ -667,9 +778,11 @@
                     <EditText
                         android:id="@+id/et_search"
                         android:layout_width="0dp"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="42dp"
                         android:layout_weight="1"
                         android:layout_marginStart="8dp"
+                        android:paddingVertical="8dp"
                         android:background="@android:color/transparent"
                         android:hint="@string/search_hint"
                         android:textColorHint="@color/text_frost_dim"
@@ -686,9 +799,10 @@
 
                     <ImageView
                         android:id="@+id/btn_clear_search"
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
-                        android:padding="4dp"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:padding="10dp"
+                        android:scaleType="centerInside"
                         android:background="@drawable/bg_tv_button_focused"
                         android:src="@drawable/ic_close"
                         app:tint="@color/text_frost_subtle"
