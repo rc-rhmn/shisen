@@ -239,7 +239,7 @@
                 android:textSize="12sp"
                 android:fontFamily="sans-serif-bold" />
 
-            
+
 
             <TextView
                 android:id="@+id/btn_toku_filter"

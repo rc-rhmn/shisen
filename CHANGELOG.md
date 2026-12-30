@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.7.0] - 2026-12-30
+
+### Disinkronkan & Digabung
+- **Merge upstream `asfaraguest/shisen` v1.6.6-beta.1** (50 commit, 205 file, +26.861 / −18.605 baris sejak v1.3.5) ke fork: modularisasi god class gelombang 1–4 (`Home*Controller`, `Player*Controller`, `Detail*Controller`, `ThemePaletteRegistry` + factory drawable), mode **Tokusatsu/Tokuplay**, **Motion UX** 60–120fps, tema **Apple Liquid Glass** + **Eva-01 Magi HUD**, audit HIG mobile/TV, Smart Lexicon 3-tahap (AI subtitle BYOK + cache + glossary), thumbnail episode Detail, perbaikan engine subtitle & pemutar offline, serta pembersihan tech debt/dead code v1.6.6-beta.1.
+- **Fitur fork yang dipertahankan & diport ke arsitektur baru:** Mode 18+ (`KEY_ADULT_CONTENT`), folder favorit (`bookmark_folders`, `bookmarks.folder_id`, `DATABASE_VERSION = 6`), backup/restore lokal, `SubtitleLanguageGuard` anti-Melayu, genre cross-filter katalog, chip tahun dinamis (`chip_year_slot_0..6`), tombol search ikon polos, rating sort Jadwal, trending hero + baris Lanjut Tonton + indikator episode baru favorit, antrean unduhan persisten + Wi-Fi only, widget, dan launcher ikon fork.
+- **Tema union (9 tema):** `neon_blue`, `classic`, `tensura`, `oled_bw` (ditambahkan ke `ThemePaletteRegistry`), `liquid_glass`, `aero`, `yorha`, `magi`, `sakura`; tema lama `aincrad`/`catppuccin`/`manga_ink` migrasi otomatis ke `neon_blue`.
+- **Perbaikan integrasi:** `HomeSearchController`/`HomeLayoutChromeHelper` menangani `btn_search_trigger` bertipe `ImageView` (cegah `ClassCastException`), pagination bottom-only untuk Musim/Katalog/Genre di `HomePaginationController`, chip genre katalog + filter aman/18+ pada pemilih genre, locale `values-es` dilengkapi 14 string Tokusatsu, `AppUpdateManager.GITHUB_OWNER` tetap `rc-rhmn`.
+- **Verifikasi:** compile mobile + TV hijau; **54 kelas, 291 unit test lulus** (0 gagal). Rilis APK belum diuji di device.
+
 ## [1.3.16] - 2026-12-23
 
 ### Diubah
