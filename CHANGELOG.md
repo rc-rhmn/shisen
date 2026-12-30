@@ -2,6 +2,19 @@
 
 Semua perubahan pada Menatap didokumentasikan di berkas ini mengikuti kaidah [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.6.5] - 2026-12-30
+
+### Ditambahkan & Ditingkatkan
+- **Tema Baru `Eva-01 Magi HUD` (`magi`) & Pembersihan Tema:**
+  - Menghapus tema `aincrad`, `catppuccin`, dan `manga_ink` (migrasi otomatis ke `neon_blue`).
+  - Menambahkan tema `Eva-01 Magi HUD` dengan kanvas heksagonal prosedural (`MagiHexCanvasDrawable`), bingkai card diagonal asimetris (`CornerFamily.CUT`), dan transisi **MAGI Tactical Snap** di `MotionHelper`.
+- **Episode Thumbnail di Detail Anime (`DetailActivity`, `DetailEpisodeGridController`, `EpisodeAdapter`, `AniListClient`):**
+  - Menambahkan toggle Grid/List pada Detail Anime lengkap dengan thumbnail 16:9 & judul episode dari AniList `streamingEpisodes` dengan fallback otomatis ke AniZip (`api.ani.zip`), serta dukungan D-pad TV.
+- **Tepi Bawah Banner Detail Anime (`DetailActivity`):**
+  - Memperpanjang tepi bawah banner portrait (`260dp–330dp`, `0.36 * heightPixels`) dari tepi atas layar agar memudar lebih mulus.
+- **Rotasi Keystore & Keamanan Build:**
+  - Password keystore di-rotate dan dipindahkan ke `android/keystore.properties` (gitignored, dengan fallback env var).
+
 ## [1.6.5-beta.3] - 2026-12-29
 
 ### Diperbaiki
