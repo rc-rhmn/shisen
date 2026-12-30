@@ -311,40 +311,6 @@ public class TokuplayClient {
         return items;
     }
 
-    /** Memfilter daftar katalog Tokusatsu berdasarkan format ("ALL", "TV", "MOVIE", "SPECIAL"). */
-    public static List<Anime> filterByFormat(List<Anime> items, String format) {
-        if (items == null) return new ArrayList<>();
-        if (format == null || format.trim().isEmpty() || "ALL".equalsIgnoreCase(format.trim())
-                || "Semua".equalsIgnoreCase(format.trim())) {
-            return items;
-        }
-        String want = normalizeFormatParam(format);
-        List<Anime> out = new ArrayList<>();
-        for (Anime a : items) {
-            if (a != null && want.equalsIgnoreCase(a.format)) {
-                out.add(a);
-            }
-        }
-        return out;
-    }
-
-    /** Memuat seluruh indeks katalog Tokuplay (4 halaman paralel + cache memori/disk). */
-    public static void getFullCatalog(Context context, Callback<List<Anime>> callback) {
-        if (callback == null) return;
-        TimedFeed mem = FEED_CACHE.get(FULL_INDEX_CACHE_KEY);
-        if (mem != null && mem.isFresh()) {
-            callback.onSuccess(new ArrayList<>(mem.items));
-            return;
-        }
-        HttpClientProvider.execute(() -> {
-            try {
-                callback.onSuccess(getFullCatalogSync(context));
-            } catch (Throwable t) {
-                callback.onError(t);
-            }
-        });
-    }
-
     public static List<Anime> getFullCatalogSync(Context context) throws IOException {
         TimedFeed mem = FEED_CACHE.get(FULL_INDEX_CACHE_KEY);
         if (mem != null && mem.isFresh()) {

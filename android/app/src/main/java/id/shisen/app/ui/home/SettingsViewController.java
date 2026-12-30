@@ -4,8 +4,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -769,56 +767,13 @@ public class SettingsViewController {
         bindExpandToggle(rowAiToggle, containerSectionAi, tvToggleAiIcon);
         if (etAiKey == null || etAiModel == null || etAiPrompt == null) return;
 
-        String currentKey = AiSubtitleService.getKey(host);
-        if (currentKey != null && !currentKey.isEmpty()) {
-            etAiKey.setText(currentKey);
-            AiSubtitleService.Provider p = AiSubtitleService.Provider.detect(currentKey);
-            if (tvAiStatus != null) {
-                tvAiStatus.setText(host.getString(R.string.settings_ai_badge_active, p.displayName));
-            }
-        }
-
-        String savedModel = AiSubtitleService.getModel(host);
-        AiSubtitleService.Provider activeProv = AiSubtitleService.getActiveProvider(host);
-        etAiModel.setText(AiSubtitleService.getEffectiveModel(activeProv, savedModel));
-        etAiPrompt.setText(AiSubtitleService.getCustomPrompt(host));
-
-        SettingsDialog.populateModelChips(layoutAiChips, host, activeProv, etAiModel);
-
-        etAiKey.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-            @Override
-            public void afterTextChanged(Editable s) {
-                String input = s != null ? s.toString().trim() : "";
-                AiSubtitleService.Provider p = AiSubtitleService.Provider.detect(input);
-                if (tvAiStatus != null) {
-                    if (!input.isEmpty()) {
-                        tvAiStatus.setText(host.getString(R.string.settings_ai_badge_detected, p.displayName));
-                    } else {
-                        tvAiStatus.setText(host.getString(R.string.settings_ai_badge_none));
-                    }
-                }
-                SettingsDialog.populateModelChips(layoutAiChips, host, p, etAiModel);
-                if (etAiModel.getText().toString().trim().isEmpty()) {
-                    etAiModel.setText(AiSubtitleService.getDefaultModel(p));
-                }
-            }
-        });
+        id.shisen.app.ui.AiSubtitleUiHelper.bindAiSettingsForm(
+                host, etAiKey, etAiModel, etAiPrompt, tvAiStatus, layoutAiChips, btnResetPrompt);
 
         if (btnTogglePromptBox != null) {
             btnTogglePromptBox.setOnClickListener(v -> {
                 HapticHelper.performClick(v);
                 togglePromptBox();
-            });
-        }
-
-        if (btnResetPrompt != null) {
-            btnResetPrompt.setOnClickListener(v -> {
-                HapticHelper.performClick(v);
-                etAiPrompt.setText("");
-                AiSubtitleService.clearCustomPrompt(host);
-                Toast.makeText(host, host.getString(R.string.settings_toast_prompt_reset), Toast.LENGTH_SHORT).show();
             });
         }
 
@@ -832,17 +787,8 @@ public class SettingsViewController {
         if (btnAiClear != null) {
             btnAiClear.setOnClickListener(v -> {
                 HapticHelper.performClick(v);
-                AiSubtitleService.clearKey(host);
-                AiSubtitleService.saveModel(host, "");
-                AiSubtitleService.clearCustomPrompt(host);
-
-                etAiKey.setText("");
-                etAiModel.setText(AiSubtitleService.getDefaultModel(AiSubtitleService.Provider.GEMINI));
-                etAiPrompt.setText("");
-                if (tvAiStatus != null) tvAiStatus.setText(host.getString(R.string.settings_ai_badge_none));
-                SettingsDialog.populateModelChips(layoutAiChips, host, AiSubtitleService.Provider.GEMINI, etAiModel);
-
-                Toast.makeText(host, host.getString(R.string.settings_toast_ai_cleared), Toast.LENGTH_SHORT).show();
+                id.shisen.app.ui.AiSubtitleUiHelper.clearAiSettings(
+                        host, etAiKey, etAiModel, etAiPrompt, tvAiStatus, layoutAiChips);
             });
         }
     }

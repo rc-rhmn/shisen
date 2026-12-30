@@ -260,15 +260,7 @@ public final class DeviceNav {
     public void applyTheme() {
         if (host == null) return;
         int accent = id.shisen.app.util.AnimeThemeManager.getPrimaryAccentColor(host);
-        if (layoutTvSideRail != null) {
-            id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
-                    layoutTvSideRail,
-                    id.shisen.app.util.AnimeThemeManager.createSaoSideRailDrawable(host));
-        }
-        if (railDividerSettings != null) {
-            railDividerSettings.setBackgroundColor(
-                    id.shisen.app.util.AnimeThemeManager.getBottomDockDividerColor(host));
-        }
+        DeviceNavHelper.applySideRailTheme(host, layoutTvSideRail, railDividerSettings);
         int[] actionIds = {R.id.btn_surprise_trigger, R.id.btn_downloads_trigger, R.id.btn_search_trigger, R.id.btn_mode_switcher};
         for (int btnId : actionIds) {
             View actionBtn = host.findViewById(btnId);
@@ -276,14 +268,14 @@ public final class DeviceNav {
                 id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
                         actionBtn,
                         id.shisen.app.util.AnimeThemeManager.createTvFocusDrawable(host, true));
-                tintRailIcon(actionBtn, accent);
+                DeviceNavHelper.tintFirstIcon(actionBtn, accent);
             }
         }
         if (host.menuItemSettings != null) {
             id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
                     host.menuItemSettings,
                     id.shisen.app.util.AnimeThemeManager.createTvFocusDrawable(host, true));
-            tintRailIcon(host.menuItemSettings, accent);
+            DeviceNavHelper.tintFirstIcon(host.menuItemSettings, accent);
         }
         int[] topBtnIds = {R.id.btn_clear_history_all, R.id.btn_clear_search};
         for (int btnId : topBtnIds) {
@@ -298,35 +290,11 @@ public final class DeviceNav {
         updateNavigationChrome();
     }
 
-    private void tintRailIcon(View item, int color) {
-        if (!(item instanceof android.view.ViewGroup)) return;
-        android.view.ViewGroup vg = (android.view.ViewGroup) item;
-        for (int i = 0; i < vg.getChildCount(); i++) {
-            View child = vg.getChildAt(i);
-            if (child instanceof android.widget.ImageView) {
-                ((android.widget.ImageView) child).setImageTintList(android.content.res.ColorStateList.valueOf(color));
-                break;
-            }
-        }
-    }
-
     private void updateTvRailHighlight(MainActivity.MainTab currentTab) {
         if (host == null) return;
-        View[] items = {
-                host.menuItemMusim, host.menuItemAiring, host.menuItemJadwal,
-                host.menuItemRiwayat, host.menuItemFavorit, host.menuItemKatalog, host.menuItemGenre,
-                host.menuItemSettings
-        };
-        TextView[] titles = {
-                host.tvMenuMusim, host.tvMenuAiring, host.tvMenuJadwal,
-                host.tvMenuRiwayat, host.tvMenuFavorit, host.tvMenuKatalog, host.tvMenuGenre,
-                host.tvMenuSettings
-        };
-        MainActivity.MainTab[] tabEnums = {
-                MainActivity.MainTab.MUSIM, MainActivity.MainTab.AIRING, MainActivity.MainTab.JADWAL,
-                MainActivity.MainTab.RIWAYAT, MainActivity.MainTab.FAVORIT, MainActivity.MainTab.KATALOG, MainActivity.MainTab.GENRE,
-                MainActivity.MainTab.PENGATURAN
-        };
+        View[] items = DeviceNavHelper.getMenuItems(host);
+        TextView[] titles = DeviceNavHelper.getMenuTitles(host);
+        MainActivity.MainTab[] tabEnums = DeviceNavHelper.ALL_MENU_TABS;
 
         boolean isLiquidGlass = id.shisen.app.util.AnimeThemeManager.isLiquidGlassTheme(host);
         int activeColor = isLiquidGlass
@@ -339,25 +307,14 @@ public final class DeviceNav {
                 ? 0xFFCFE6F7
                 : ContextCompat.getColor(host, R.color.text_frost_subtle);
 
-        boolean isToku = host.isTokusatsuMode();
-        MainActivity.TokuTab tokuTab = host.getCurrentTokuTab();
-
         for (int i = 0; i < items.length; i++) {
             if (items[i] == null || titles[i] == null) continue;
-            boolean isActive;
-            if (isToku) {
-                isActive = (tokuTab == MainActivity.TokuTab.RIWAYAT && tabEnums[i] == MainActivity.MainTab.RIWAYAT)
-                        || (tokuTab == MainActivity.TokuTab.FAVORIT && tabEnums[i] == MainActivity.MainTab.FAVORIT)
-                        || (tokuTab == MainActivity.TokuTab.KATALOG && tabEnums[i] == MainActivity.MainTab.KATALOG)
-                        || (tokuTab == MainActivity.TokuTab.PENGATURAN && tabEnums[i] == MainActivity.MainTab.PENGATURAN);
-            } else {
-                isActive = (tabEnums[i] == currentTab);
-            }
+            boolean isActive = DeviceNavHelper.isMenuTabActive(host, tabEnums[i], currentTab);
             id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
                     items[i],
                     id.shisen.app.util.AnimeThemeManager.createTvFocusDrawable(host, true));
             items[i].setSelected(isActive);
-            tintRailIcon(items[i], isActive ? activeColor : inactiveIconColor);
+            DeviceNavHelper.tintFirstIcon(items[i], isActive ? activeColor : inactiveIconColor);
             titles[i].setTextColor(isActive ? activeColor : inactiveTextColor);
             titles[i].setTypeface(null, isActive ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         }
@@ -429,11 +386,7 @@ public final class DeviceNav {
     public void updateNavigationChrome() {
         if (host == null) return;
         boolean isToku = host.isTokusatsuMode();
-        int animeOnlyVis = isToku ? View.GONE : View.VISIBLE;
-        if (host.menuItemMusim != null) host.menuItemMusim.setVisibility(animeOnlyVis);
-        if (host.menuItemAiring != null) host.menuItemAiring.setVisibility(animeOnlyVis);
-        if (host.menuItemJadwal != null) host.menuItemJadwal.setVisibility(animeOnlyVis);
-        if (host.menuItemGenre != null) host.menuItemGenre.setVisibility(animeOnlyVis);
+        DeviceNavHelper.setAnimeOnlyMenuVisibility(host, isToku);
         boolean isLiquidGlass = id.shisen.app.util.AnimeThemeManager.isLiquidGlassTheme(host);
         int activeColor = isLiquidGlass
                 ? 0xFFF0FAFF
@@ -446,7 +399,7 @@ public final class DeviceNav {
                 : ContextCompat.getColor(host, R.color.text_frost_bright);
         if (btnModeSwitcher != null) {
             btnModeSwitcher.setSelected(isToku);
-            tintRailIcon(btnModeSwitcher, isToku ? activeColor : inactiveIcon);
+            DeviceNavHelper.tintFirstIcon(btnModeSwitcher, isToku ? activeColor : inactiveIcon);
         }
         if (tvMenuModeSwitch != null) {
             tvMenuModeSwitch.setText(isToku ? R.string.mode_tokusatsu : R.string.mode_anime);

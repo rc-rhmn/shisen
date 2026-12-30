@@ -120,7 +120,6 @@ import id.shisen.app.data.subtitle.SubtitleMergeEngine;
 import id.shisen.app.data.subtitle.SubtitleParser;
 import id.shisen.app.ui.adapter.AnimeAdapter;
 import id.shisen.app.ui.adapter.EpisodeAdapter;
-import id.shisen.app.ui.dialog.SettingsDialog;
 import id.shisen.app.util.AppSettings;
 import id.shisen.app.util.HapticHelper;
 import id.shisen.app.util.ImageLoader;

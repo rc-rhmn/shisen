@@ -2,6 +2,7 @@ package id.shisen.app.data.subtitle;
 
 import android.content.Context;
 import android.text.Html;
+import android.util.Log;
 import id.shisen.app.data.service.HttpClientProvider;
 import okhttp3.FormBody;
 import okhttp3.OkHttpClient;
@@ -29,6 +30,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class GtxTranslator {
+
+    private static final String TAG = "GtxTranslator";
 
     public interface TranslateCallback {
         void onProgress(int progress, int total);
@@ -110,7 +113,7 @@ public class GtxTranslator {
                 : null;
         final String glossarySignature = Integer.toHexString(canonicalLookup.keySet().hashCode());
 
-        new Thread(() -> {
+        HttpClientProvider.execute(() -> {
             try {
                 // 1. Cek Cache Lokal di Disk (v6: 3-tahap pre-sanitasi -> translate -> TLC)
                 File cacheFile = null;
@@ -138,7 +141,9 @@ public class GtxTranslator {
                                 return;
                             }
                         }
-                    } catch (Exception ignored) {}
+                    } catch (Exception e) {
+                        Log.d(TAG, "Gagal membaca cache GTX", e);
+                    }
                 }
 
                 OkHttpClient baseClient = customClientForTesting != null
@@ -257,7 +262,9 @@ public class GtxTranslator {
                     try {
                         String jsonOut = serializeCues(sanitizedCues);
                         writeFile(cacheFile, jsonOut);
-                    } catch (Exception ignored) {}
+                    } catch (Exception e) {
+                        Log.w(TAG, "Gagal menulis cache GTX", e);
+                    }
                 }
 
                 if (callback != null) {
@@ -272,7 +279,7 @@ public class GtxTranslator {
                     callback.onError("Gagal menerjemahkan subtitle: " + e.getMessage());
                 }
             }
-        }).start();
+        });
     }
 
     public static List<String> translateBatchSync(Context context, List<SubtitleCue> cues) {
@@ -436,7 +443,9 @@ public class GtxTranslator {
                                             .replace("&gt;", ">");
                                 }
                                 map.put(id, SmartLexicon.unmaskProtectedTerms(val.trim(), slotList));
-                            } catch (Exception ignored) {}
+                            } catch (Exception e) {
+                                Log.d(TAG, "Gagal mengurai cue GTX <p id>", e);
+                            }
                         }
 
                         if (map.isEmpty() && count <= RETRY_CHUNK_SIZE && rawOut != null && !rawOut.trim().isEmpty()) {
@@ -470,7 +479,9 @@ public class GtxTranslator {
                         }
                     }
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                Log.w(TAG, "Endpoint GTX gagal: " + baseEndpoint, e);
+            }
         }
         return startEpIdx;
     }
@@ -500,7 +511,9 @@ public class GtxTranslator {
                     return disk;
                 }
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable t) {
+            Log.d(TAG, "Gagal membaca cache teks GTX", t);
+        }
         return null;
     }
 
@@ -525,7 +538,7 @@ public class GtxTranslator {
 
         final Context appCtx = context != null ? context.getApplicationContext() : null;
         final String cacheKey = safeTarget + "|" + sourceText;
-        new Thread(() -> {
+        HttpClientProvider.execute(() -> {
             OkHttpClient client = HttpClientProvider.getClient().newBuilder()
                     .connectTimeout(8, java.util.concurrent.TimeUnit.SECONDS)
                     .readTimeout(12, java.util.concurrent.TimeUnit.SECONDS)
@@ -560,7 +573,9 @@ public class GtxTranslator {
                                                 f.getParentFile().mkdirs();
                                             }
                                             writeFile(f, translated);
-                                        } catch (Throwable ignored) {}
+                                        } catch (Throwable t) {
+                                            Log.w(TAG, "Gagal menulis cache teks GTX", t);
+                                        }
                                     }
                                     if (callback != null) callback.onSuccess(translated);
                                     return;
@@ -568,10 +583,12 @@ public class GtxTranslator {
                             }
                         }
                     }
-                } catch (Exception ignored) {}
+                } catch (Exception e) {
+                    Log.w(TAG, "Endpoint teks GTX gagal: " + baseEndpoint, e);
+                }
             }
             if (callback != null) callback.onError();
-        }).start();
+        });
     }
 
     private static File getTextCacheFile(Context context, String cacheKey) {
@@ -604,7 +621,9 @@ public class GtxTranslator {
                     }
                 }
                 return sb.toString();
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                Log.w(TAG, "Gagal mengurai payload JSON GTX", e);
+            }
         }
         return jsonStr;
     }
@@ -618,7 +637,9 @@ public class GtxTranslator {
                 obj.put("e", c.endMs);
                 obj.put("t", c.text);
                 arr.put(obj);
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                Log.w(TAG, "Gagal serialisasi cue GTX", e);
+            }
         }
         return arr.toString();
     }
@@ -631,7 +652,9 @@ public class GtxTranslator {
                 JSONObject obj = arr.getJSONObject(i);
                 list.add(new SubtitleCue(obj.getLong("s"), obj.getLong("e"), obj.getString("t")));
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Gagal deserialisasi cue GTX", e);
+        }
         return list;
     }
 

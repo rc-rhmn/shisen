@@ -113,10 +113,6 @@
     <string name="player_skip_ed">SALTAR ED</string>
     <string name="player_unlock">DESBLOQUEAR</string>
     <string name="player_episodes_title">LISTA DE EPISODIOS</string>
-    <string name="player_quality">Calidad</string>
-    <string name="player_speed">Velocidad</string>
-    <string name="player_server">Servidor</string>
-    <string name="player_portrait">Retrato</string>
 
     <string name="action_clear_key">Borrar clave</string>
     <string name="action_save_ai">Guardar ajustes IA</string>
@@ -130,13 +126,10 @@
     <string name="settings_group_playback_sub">REPRODUCCIÓN Y SUBTÍTULOS</string>
     <string name="settings_group_storage">DESCARGAS Y ALMACENAMIENTO</string>
     <string name="settings_group_safety_app">SEGURIDAD Y APLICACIÓN</string>
-    <string name="settings_ai_toggle_desc">Configurar traductor IA propio (BYOK)</string>
     <string name="settings_system_info_toggle">ℹ️ Info de Dispositivo y Sistema</string>
     <string name="settings_theme_option_title">Tema Visual</string>
-    <string name="settings_theme_option_desc">Elige el color y estilo de la interfaz anime</string>
     <string name="settings_theme_picker_title">Seleccionar Tema</string>
     <string name="settings_layout_option_title">Diseño de Interfaz</string>
-    <string name="settings_layout_option_desc">Elige la vista del catálogo y navegación en móvil</string>
     <string name="settings_layout_picker_title">Seleccionar Diseño</string>
     <string name="settings_layout_original_title">Original Shisen</string>
     <string name="settings_layout_original_desc">Hero destacado, cuadrícula de 2 columnas y menú FAB flotante</string>
@@ -160,9 +153,7 @@
     <string name="settings_lang_en">🇬🇧 Inglés</string>
     <string name="settings_lang_ja">🇯🇵 Japonés</string>
     <string name="settings_lang_es">🇪🇸 Español</string>
-    <string name="settings_section_subtitle">SUBTÍTULOS</string>
     <string name="settings_default_sub_lang_title">Idioma de Subtítulos Predeterminado</string>
-    <string name="settings_default_sub_lang_desc">Idioma de subtítulos que se carga automáticamente</string>
     <string name="settings_default_sub_picker_title">Seleccionar Subtítulo Predeterminado</string>
     <string name="settings_sub_lang_id">🇮🇩 Indonesio (Smart Merge)</string>
     <string name="settings_sub_lang_en">🇬🇧 Inglés (Original)</string>
@@ -182,21 +173,14 @@
     <string name="settings_support_trakteer_desc">Invita a un café para apoyar el desarrollo y servidores de Shisen</string>
     <string name="settings_cache_cleared">Caché de la aplicación eliminada con éxito</string>
     <string name="settings_app_version">Shisen (視線)</string>
-    <string name="settings_close">Cerrar</string>
 
     <!-- Settings Dialog: Tema Cards -->
     <string name="settings_theme_neon_blue_title">Azul Neón (SAO por defecto)</string>
     <string name="settings_theme_neon_blue_desc">Acero Oscuro SAO · Azul Neón Eléctrico</string>
     <string name="settings_theme_classic_title">Shisen Clásico (Build Inicial)</string>
     <string name="settings_theme_classic_desc">Escarcha Nórdica · Cielo Crepuscular · Tarjetas</string>
-    <string name="settings_theme_shinkai_title">Twilight Shinsei (Kimi no Na wa)</string>
-    <string name="settings_theme_shinkai_desc">Cielo estrellado · Cian Glacial · Morado Iris</string>
     <string name="settings_theme_sakura_title">Sakura Pink (Kawaii)</string>
     <string name="settings_theme_sakura_desc">Rosa Pastel Suave · Frambuesa · Tarjetas Redondeadas</string>
-    <string name="settings_theme_cyber_title">Cyber NeoTokyo (Ghost in the Shell)</string>
-    <string name="settings_theme_cyber_desc">Vacio Oscuro · Cian Eléctrico · Cíber Morado</string>
-    <string name="settings_theme_ghibli_title">Bosque Ghibli (Mononoke Hime)</string>
-    <string name="settings_theme_ghibli_desc">Verde Oscuro · Menta Esmeralda · Oro Estrella</string>
     <string name="settings_theme_tensura_title">Tensura Slime (転スラ)</string>
     <string name="settings_theme_tensura_desc">Cristal Azul · Castillo Nocturno · Slime Rimuru</string>
     <string name="settings_theme_liquid_glass_title">Liquid Glass</string>
@@ -241,15 +225,12 @@
     <string name="player_fast_forward">2x más rápido >></string>
     <string name="player_rewind">&lt;&lt; Retroceder</string>
     <string name="player_zoom">Zoom</string>
-    <string name="player_fill">Rellenar</string>
     <string name="player_fit">Ajustar</string>
     <string name="player_sub_off">Subtítulos: OFF</string>
     <string name="player_sub_off_short">Subtítulos: OFF</string>
-    <string name="player_provider">Proveedor: Gemini / Groq / NVIDIA NIM / OpenRouter / OpenAI</string>
     <string name="player_minimize">Minimizar</string>
     <string name="player_fullscreen">Pantalla completa</string>
     <string name="player_server_label">Servidor</string>
-    <string name="main_genre_select">Seleccionar Género...</string>
 
     <!-- Genre Selector Dialog -->
     <string name="genre_dialog_title">Seleccionar Género</string>
@@ -340,8 +321,6 @@
     <string name="player_dialog_sub_pos_title">Seleccionar posición del subtítulo</string>
     <string name="player_dialog_sub_bg_title">Seleccionar fondo del subtítulo</string>
     <string name="player_dialog_sub_size_title">Seleccionar tamaño de fuente del subtítulo</string>
-    <string name="player_dialog_sub_offset_title">Sincronización de subtítulos (Offset)</string>
-    <string name="player_dialog_main_title">Ajustes del reproductor</string>
 
     <!-- Player Toasts -->
     <string name="player_toast_no_episodes">Datos de episodios no encontrados</string>
@@ -375,7 +354,6 @@
     <string name="player_toast_sub_loaded">Subtítulo cargado con éxito (%d líneas)</string>
     <string name="player_toast_sub_empty">El archivo de subtítulos está vacío o el formato no es compatible</string>
     <string name="player_toast_sub_style_reset">Apariencia de subtítulos restablecida a valores predeterminados</string>
-    <string name="player_toast_offset">Offset de subtítulo: %s</string>
 
     <!-- App Update & Downloader -->
     <string name="update_dialog_title">Actualización de Shisen disponible</string>
@@ -410,9 +388,7 @@
     <string name="player_sub_toast_instant_ai_start">⚡ ¡GTX+ activo! La IA está refinando (Smart Scene)...</string>
     <string name="player_sub_toast_instant_ai_done">✨ ¡Subtítulo Instant AI refinado por completo!</string>
     <string name="player_sub_toast_instant_ai_fallback">⚠️ IA no disponible, manteniendo resultado GTX+ instantáneo</string>
-    <string name="player_sub_ai_not_configured">Clave API de LLM no configurada. Por favor configúrela primero.</string>
     <string name="player_sub_option_refresh_ai">[Refresh] Retraducir subtítulo IA (Borrar caché)</string>
-    <string name="player_sub_ai_loading">Traduciendo con IA (%d%%)...</string>
 
     <!-- 3-Lane Section Headers (Airing) -->
     <string name="lane_header_current_season">ANIME DE LA TEMPORADA ACTUAL (%1$s %2$d)</string>
@@ -457,19 +433,7 @@
     <string name="player_server_archive_item">Archive.org (Audio Original JP RAW + Sub Externo)</string>
 
     <!-- Player Unified Settings Menu -->
-    <string name="player_settings_item_sub">Subtítulos y traducción (%s)</string>
-    <string name="player_settings_item_style">Ajustes de apariencia de subtítulos</string>
-    <string name="player_settings_item_offset">Sincronización de subtítulos (Offset)</string>
-    <string name="player_settings_item_quality">Calidad de video (%s)</string>
-    <string name="player_settings_item_server">Servidor / Fuente de video (%s)</string>
-    <string name="player_settings_item_autoskip">Auto-Saltar Opening/Ending (%s)</string>
-    <string name="player_settings_item_speed">Velocidad de reproducción (%s)</string>
-    <string name="player_settings_item_aspect">Relación de pantalla (%s)</string>
-    <string name="player_settings_item_lock">Bloquear pantalla (%s)</string>
-    <string name="player_settings_item_pip">Picture-in-Picture (PiP)</string>
     <string name="player_status_disabled">Desactivado</string>
-    <string name="player_status_locked">Bloqueado</string>
-    <string name="player_status_unlocked">Desbloqueado</string>
 
     <!-- Player Subtitle Style & Offset Options -->
     <string name="player_sub_style_pos_fmt">Posición de subtítulos: %s</string>
@@ -496,15 +460,7 @@
     <string name="player_tv_sub_size_jumbo">Jumbo (38sp) [Pantalla grande]</string>
     <string name="player_tv_sub_size_max">Máximo (42sp)</string>
 
-    <string name="player_sub_offset_earlier_2s">-2.0s (2 segundos antes)</string>
-    <string name="player_sub_offset_earlier_1s">-1.0s (1 segundo antes)</string>
-    <string name="player_sub_offset_earlier_05s">-0.5s (0.5 segundos antes)</string>
-    <string name="player_sub_offset_earlier_025s">-0.25s (0.25 segundos antes)</string>
     <string name="player_sub_offset_synced">0.0s (Normal / Sincronizado)</string>
-    <string name="player_sub_offset_later_025s">+0.25s (0.25 segundos después)</string>
-    <string name="player_sub_offset_later_05s">+0.5s (0.5 segundos después)</string>
-    <string name="player_sub_offset_later_1s">+1.0s (1 segundo después)</string>
-    <string name="player_sub_offset_later_2s">+2.0s (2 segundos después)</string>
 
     <!-- Player Aspect Ratio Toasts -->
     <string name="player_toast_aspect_zoom">Modo: Zoom (Pantalla completa)</string>
@@ -544,7 +500,6 @@
     <string name="download_action_delete">Eliminar Descarga</string>
     <string name="download_action_play">Reproducir Offline</string>
     <string name="download_batch_button">Descargar</string>
-    <string name="download_quality_picker_title">Seleccionar Resolución</string>
     <string name="download_quality_single_title">Descargar Episodio %1$d</string>
     <string name="download_batch_title">Descarga por Lotes</string>
     <string name="download_batch_scope_label">Rango de Episodios</string>

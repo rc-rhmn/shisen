@@ -1,5 +1,7 @@
 package id.shisen.app.data.subtitle;
 
+import android.util.Log;
+
 import id.shisen.app.data.service.HttpClientProvider;
 import id.shisen.app.util.TitleMatcher;
 import okhttp3.OkHttpClient;
@@ -16,6 +18,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 public class OpenSubtitlesClient {
+
+    private static final String TAG = "OpenSubtitlesClient";
 
     public static class SubtitleSearchResult {
         public String fileId;
@@ -41,16 +45,12 @@ public class OpenSubtitlesClient {
         void onError(String error);
     }
 
-    private static final Pattern AD_PATTERN = Pattern.compile(
-            "(?i)(opensubtitles|subdl|subtitles downloaded from|sync and correct|synchronize|advertisement|www\\.)"
-    );
-
     public static void searchIndonesianAsync(String title, int episode, SearchCallback callback) {
         searchAsync(title, episode, false, "id", callback);
     }
 
     public static void searchAsync(String title, int episode, boolean isMovie, String langMode, SearchCallback callback) {
-        new Thread(() -> {
+        HttpClientProvider.execute(() -> {
             try {
                 int season = TitleMatcher.extractSeasonNumber(title);
                 OkHttpClient client = HttpClientProvider.getClient().newBuilder()
@@ -89,7 +89,9 @@ public class OpenSubtitlesClient {
                         if (resp.isSuccessful() && resp.body() != null) {
                             results.addAll(parseStremioSubtitles(resp.body().string(), langMode));
                         }
-                    } catch (Exception ignored) {}
+                    } catch (Exception e) {
+                        Log.w(TAG, "Gagal mengambil subtitle OpenSubtitles Stremio", e);
+                    }
                 }
 
                 if (callback != null) {
@@ -98,7 +100,7 @@ public class OpenSubtitlesClient {
             } catch (Exception e) {
                 if (callback != null) callback.onError("Gagal mencari OpenSubtitles: " + e.getMessage());
             }
-        }).start();
+        });
     }
 
     public static List<SubtitleSearchResult> parseStremioSubtitles(String jsonStr, String langMode) {
@@ -127,13 +129,15 @@ public class OpenSubtitlesClient {
                     enList.add(new SubtitleSearchResult(fileId, "[EN] OpenSubtitles #" + fileId, dlUrl, 90));
                 }
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Gagal mengurai JSON OpenSubtitles", e);
+        }
         idList.addAll(enList);
         return idList;
     }
 
     public static void downloadAndParseAsync(String downloadUrl, DownloadCallback callback) {
-        new Thread(() -> {
+        HttpClientProvider.execute(() -> {
             try {
                 OkHttpClient client = HttpClientProvider.getClient();
                 Request req = new Request.Builder()
@@ -166,7 +170,7 @@ public class OpenSubtitlesClient {
             } catch (Exception e) {
                 if (callback != null) callback.onError("Error mengunduh OpenSubtitles: " + e.getMessage());
             }
-        }).start();
+        });
     }
 
     private static String[] resolveImdbMatch(OkHttpClient client, String cleanTitle, boolean isMovie) {
@@ -210,7 +214,9 @@ public class OpenSubtitlesClient {
                     }
                 }
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Gagal query Cinemeta IMDb", e);
+        }
         return null;
     }
 
@@ -236,7 +242,8 @@ public class OpenSubtitlesClient {
                 media = queryAniListMedia(client, hopQuery, new JSONObject().put("id", prevId));
             }
             return season;
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            Log.d(TAG, "Gagal menentukan season via AniList", e);
             return -1;
         }
     }
@@ -254,7 +261,9 @@ public class OpenSubtitlesClient {
                     return data != null ? data.optJSONObject("Media") : null;
                 }
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Gagal query AniList Media", e);
+        }
         return null;
     }
 

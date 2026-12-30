@@ -3,7 +3,6 @@
     <!-- Component Dimensions -->
     <dimen name="card_poster_height">210dp</dimen>
     <dimen name="card_margin">6dp</dimen>
-    <dimen name="card_title_height">40dp</dimen>
     <dimen name="card_poster_h_width">128dp</dimen>
     <dimen name="card_poster_h_height">182dp</dimen>
     <dimen name="card_history_h_width">170dp</dimen>
@@ -25,11 +24,8 @@
     <dimen name="card_related_margin_end">6dp</dimen>
 
     <!-- Semantic Typography Scale -->
-    <dimen name="text_display_large">22sp</dimen>
     <dimen name="text_headline">18sp</dimen>
     <dimen name="text_title_large">16sp</dimen>
-    <dimen name="text_title_medium">14sp</dimen>
-    <dimen name="text_title">15sp</dimen>
     <dimen name="text_body_large">14sp</dimen>
     <dimen name="text_body">13.5sp</dimen>
     <dimen name="text_subhead">12.5sp</dimen>
@@ -39,14 +35,12 @@
     <!-- Player Dimensions -->
     <!-- Mencegah Media3 menambahkan +52dp bottomMargin ke exo_progress (memutus infinite minimal-mode flicker di portrait) -->
     <dimen name="exo_styled_progress_margin_bottom">0dp</dimen>
-    <dimen name="player_title_text_size">16sp</dimen>
     <dimen name="tv_overscan_horizontal">0dp</dimen>
     <dimen name="tv_overscan_vertical">0dp</dimen>
     <dimen name="tv_detail_padding_horizontal">0dp</dimen>
     <dimen name="tv_detail_padding_vertical">0dp</dimen>
 
     <!-- Dialog & Landscape Detail Fallbacks -->
-    <dimen name="dialog_max_width">520dp</dimen>
     <dimen name="detail_land_left_panel_width">330dp</dimen>
     <dimen name="detail_land_poster_width">82dp</dimen>
     <dimen name="detail_land_poster_height">118dp</dimen>

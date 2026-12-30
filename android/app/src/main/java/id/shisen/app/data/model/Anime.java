@@ -80,16 +80,6 @@ public class Anime implements Serializable {
         return "";
     }
 
-    public static Anime createHeader(String title, String subtitle) {
-        Anime a = new Anime();
-        a.isHeader = true;
-        a.headerTitle = title;
-        a.headerSubtitle = subtitle;
-        a.title = title;
-        a.slug = "header_" + (title != null ? title.hashCode() : 0);
-        return a;
-    }
-
     public static Anime createLaneHeader(String type, String season, int year, String fallbackTitle, String fallbackTag) {
         Anime a = new Anime();
         a.isHeader = true;

@@ -1,5 +1,7 @@
 package id.shisen.app.data.subtitle;
 
+import android.util.Log;
+
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -35,6 +37,7 @@ import okhttp3.Response;
  */
 public class KitsunekkoClient {
 
+    private static final String TAG = "KitsunekkoClient";
     public static final String BASE_URL = "https://kitsunekko.net";
     private static final String DIR_EN = BASE_URL + "/dirlist.php?dir=subtitles%2F";
     private static final String DIR_JP = BASE_URL + "/dirlist.php?dir=subtitles%2Fjapanese%2F";
@@ -93,7 +96,7 @@ public class KitsunekkoClient {
     }
 
     public static void searchAsync(String title, int episode, boolean includeJapanese, SearchCallback callback) {
-        new Thread(() -> {
+        HttpClientProvider.execute(() -> {
             try {
                 List<SubtitleSearchResult> enResults = searchInRoot(DIR_EN, "en", title, episode);
                 List<SubtitleSearchResult> combined = new ArrayList<>(enResults);
@@ -104,7 +107,7 @@ public class KitsunekkoClient {
             } catch (Exception e) {
                 if (callback != null) callback.onError("Gagal mencari di Kitsunekko: " + e.getMessage());
             }
-        }).start();
+        });
     }
 
     private static List<SubtitleSearchResult> searchInRoot(String rootUrl, String lang, String title, int episode) throws IOException {
@@ -224,7 +227,7 @@ public class KitsunekkoClient {
     }
 
     public static void downloadAndParseAsync(String downloadUrl, int targetEpisode, DownloadCallback callback) {
-        new Thread(() -> {
+        HttpClientProvider.execute(() -> {
             try {
                 OkHttpClient client = HttpClientProvider.getClient();
                 Request req = new Request.Builder()
@@ -263,7 +266,7 @@ public class KitsunekkoClient {
             } catch (Exception e) {
                 if (callback != null) callback.onError("Error Kitsunekko: " + e.getMessage());
             }
-        }).start();
+        });
     }
 
     static String extractMatchingSubFromZip(byte[] zipBytes, int targetEpisode) throws IOException {
@@ -363,7 +366,8 @@ public class KitsunekkoClient {
         }
         try {
             return new String(bytes, Charset.forName("Shift_JIS"));
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            Log.d(TAG, "Fallback UTF-8 karena gagal decode Shift_JIS", e);
             return utf8;
         }
     }

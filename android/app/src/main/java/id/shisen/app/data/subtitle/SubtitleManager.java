@@ -1,6 +1,7 @@
 package id.shisen.app.data.subtitle;
 
 import android.content.Context;
+import android.util.Log;
 import id.shisen.app.R;
 import id.shisen.app.data.model.SubtitleTrack;
 import id.shisen.app.data.service.HttpClientProvider;
@@ -14,6 +15,8 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class SubtitleManager {
+
+    private static final String TAG = "SubtitleManager";
 
     public interface SubtitleStateListener {
         void onSubtitleLoaded(String label, int count);
@@ -71,10 +74,6 @@ public class SubtitleManager {
 
     void notifyLoading(String message) {
         if (listener != null) listener.onSubtitleLoading(message);
-    }
-
-    void notifyError(String error) {
-        if (listener != null) listener.onSubtitleError(error);
     }
 
     void applyExternalIndonesianResult(int loadId, List<SubtitleCue> cleanedCues, String label) {
@@ -276,7 +275,7 @@ public class SubtitleManager {
                 clearCues();
             }
             if (listener != null) listener.onSubtitleLoading("Memuat Bahasa Indonesia (Resmi Bawaan)...");
-            new Thread(() -> {
+            HttpClientProvider.execute(() -> {
                 try {
                     List<SubtitleCue> cues = fetchCuesFromUrl(fullId.url, fullId.referer);
                     if (loadId != currentLoadId.get()) return;
@@ -297,7 +296,7 @@ public class SubtitleManager {
                         loadFromEnglishSource(tracks, title, episode, forceRefresh);
                     }
                 }
-            }).start();
+            });
             return;
         }
 
@@ -321,7 +320,7 @@ public class SubtitleManager {
 
         if (listener != null) listener.onSubtitleLoading("Menyiapkan subtitle...");
 
-        new Thread(() -> {
+        HttpClientProvider.execute(() -> {
             List<SubtitleCue> srcCues = new ArrayList<>();
             try {
                 srcCues = fetchCuesFromUrl(sourceTrack.url, sourceTrack.referer);
@@ -336,8 +335,9 @@ public class SubtitleManager {
                         if (listener != null) listener.onSubtitleLoading(activeLabel);
                     }
                 }
-            } catch (Exception ignored) {
+            } catch (Exception e) {
                 // Jangan fatal jika download source gagal! Lanjutkan pencarian fansub Indonesia!
+                Log.d(TAG, "Gagal mengunduh subtitle sumber, lanjut cari fansub eksternal", e);
             }
 
             final List<SubtitleCue> finalSrcCues = srcCues;
@@ -351,7 +351,7 @@ public class SubtitleManager {
             // Coba cari rilis subtitle Indonesia dari AnimeTosho (Tier 1)
             ExternalSubtitleSearchHelper.searchAnimeToshoAndMerge(
                     SubtitleManager.this, finalSrcCues, title, episode, sourceTrack.url, sourceLang, loadId, forceRefresh);
-        }).start();
+        });
     }
 
     private void runGtxFallback(List<SubtitleCue> enCues, String sourceUrl, int loadId, boolean forceRefresh) {
@@ -462,7 +462,7 @@ public class SubtitleManager {
         final String activeCustomPrompt = AiSubtitleService.getCustomPrompt(context);
         if (listener != null) listener.onSubtitleLoading("Menyiapkan sumber subtitle...");
 
-        new Thread(() -> {
+        HttpClientProvider.execute(() -> {
             try {
                 List<SubtitleCue> srcCues = fetchCuesFromUrl(sourceTrack.url, sourceTrack.referer);
                 if (loadId != currentLoadId.get()) return;
@@ -476,7 +476,7 @@ public class SubtitleManager {
                     listener.onSubtitleError("Gagal mengunduh subtitle sumber: " + e.getMessage());
                 }
             }
-        }).start();
+        });
     }
 
     private void startAiPipelineFromSourceCues(List<SubtitleCue> srcCues, String sourceUrl, String sourceLang, boolean hasByokKey,
@@ -764,7 +764,7 @@ public class SubtitleManager {
 
         if (listener != null) listener.onSubtitleLoading("Menyiapkan sumber subtitle English...");
 
-        new Thread(() -> {
+        HttpClientProvider.execute(() -> {
             try {
                 List<SubtitleCue> enCues = fetchCuesFromUrl(sourceEn.url, sourceEn.referer);
                 if (loadId != currentLoadId.get()) return;
@@ -778,7 +778,7 @@ public class SubtitleManager {
                     listener.onSubtitleError("Gagal mengunduh subtitle sumber: " + e.getMessage());
                 }
             }
-        }).start();
+        });
     }
 
     public void loadAiSubtitle(List<SubtitleCue> enCues, String sourceUrl, boolean forceRefresh) {
@@ -843,7 +843,7 @@ public class SubtitleManager {
         }
         if (listener != null) listener.onSubtitleLoading("Memuat track: " + label);
 
-        new Thread(() -> {
+        HttpClientProvider.execute(() -> {
             try {
                 List<SubtitleCue> cues = fetchCuesFromUrl(url, referer);
                 if (loadId != currentLoadId.get()) return;
@@ -870,7 +870,7 @@ public class SubtitleManager {
                     listener.onSubtitleError("Gagal memuat track: " + e.getMessage());
                 }
             }
-        }).start();
+        });
     }
 
     public void setCustomCues(List<SubtitleCue> cues, String label) {
@@ -928,7 +928,9 @@ public class SubtitleManager {
                     }
                 }
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.d(TAG, "Gagal mengurai host URL untuk referer", e);
+        }
 
         if (!refererCandidates.contains("https://megaplay.buzz/")) {
             refererCandidates.add("https://megaplay.buzz/");

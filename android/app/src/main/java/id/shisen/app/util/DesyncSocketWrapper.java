@@ -1,5 +1,7 @@
 package id.shisen.app.util;
 
+import android.util.Log;
+
 import java.io.FilterOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -18,6 +20,7 @@ import java.util.Arrays;
  */
 public class DesyncSocketWrapper extends Socket {
 
+    private static final String TAG = "DesyncSocketWrapper";
     private final Socket delegate;
     private final String host;
     private final boolean desyncEnabled;
@@ -34,7 +37,9 @@ public class DesyncSocketWrapper extends Socket {
             if (impl != null) {
                 implField.set(this, impl);
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable e) {
+            Log.w(TAG, "Gagal menyalin SocketImpl melalui refleksi", e);
+        }
     }
 
     @Override

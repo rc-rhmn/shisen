@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.util.Log;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.Toast;
@@ -56,6 +57,8 @@ import okhttp3.OkHttpClient;
 
 /** Mengelola inisialisasi ExoPlayer, AudioSink AV-sync, ForwardingPlayer, MediaSession, dan PlaybackService. */
 class PlayerEngineController {
+
+    private static final String TAG = "PlayerEngineController";
 
     private final PlayerActivity activity;
     private ForwardingPlayer forwardingPlayer;
@@ -193,7 +196,9 @@ class PlayerEngineController {
         // tahan wake lock jaringan agar audio tidak tersendat. Tidak ada efek saat fg.
         try {
             activity.player.setWakeMode(C.WAKE_MODE_NETWORK);
-        } catch (Throwable ignored) {}
+        } catch (Throwable e) {
+            Log.d(TAG, "Gagal mengatur wake mode jaringan", e);
+        }
 
         // Logger performa DEBUG-ONLY: first frame, dropped frames, rebuffering
         AnalyticsListener perfListener = PerfLogger.exoPlayerListener();
@@ -446,7 +451,9 @@ class PlayerEngineController {
                     .build();
             PlaybackService.setActiveSession(mediaSession);
             checkAndStartPlaybackService();
-        } catch (Throwable ignored) {}
+        } catch (Throwable e) {
+            Log.w(TAG, "Gagal menginisialisasi MediaSession", e);
+        }
     }
 
     void checkAndStartPlaybackService() {
@@ -469,7 +476,9 @@ class PlayerEngineController {
         Intent serviceIntent = new Intent(activity, PlaybackService.class);
         try {
             activity.startService(serviceIntent);
-        } catch (Throwable ignored) {}
+        } catch (Throwable e) {
+            Log.w(TAG, "Gagal memulai PlaybackService", e);
+        }
     }
 
     boolean hasActiveMediaSession() {

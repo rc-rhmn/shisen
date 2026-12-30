@@ -1,5 +1,7 @@
 package id.shisen.app.data.service;
 
+import android.util.Log;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -27,6 +29,7 @@ import okhttp3.RequestBody;
 import okhttp3.Response;
 
 public class AniListClient {
+    private static final String TAG = "AniListClient";
     private static final String ANILIST_URL = "https://graphql.anilist.co";
     private static final MediaType JSON_MEDIA = MediaType.get("application/json; charset=utf-8");
 
@@ -441,15 +444,6 @@ public class AniListClient {
         return AniListResponseParser.parseMediaArray(pageObj);
     }
 
-    public static void getTrending(int page, int perPage, Callback<List<Anime>> callback) {
-        String query = "query ($page: Int, $perPage: Int) { " +
-                "Page(page: $page, perPage: $perPage) { " +
-                "pageInfo { hasNextPage total currentPage } " +
-                "media(sort: TRENDING_DESC, type: ANIME" + adultFilterClause() + ", genre_not_in: [\"Hentai\"]) { " +
-                MEDIA_FIELDS + " } } }";
-        executePagedQuery(query, page, perPage, callback);
-    }
-
     public static void getSeasonal(String season, int year, int page, int perPage, Callback<List<Anime>> callback) {
         if (season == null || season.isEmpty()) {
             season = getCurrentSeason();
@@ -463,15 +457,6 @@ public class AniListClient {
                 "pageInfo { hasNextPage total currentPage } " +
                 "media(season: %s, seasonYear: %d, sort: POPULARITY_DESC, type: ANIME%s, genre_not_in: [\"Hentai\"]) { " +
                 MEDIA_FIELDS + " } } }", season.toUpperCase(), year, adultFilterClause());
-        executePagedQuery(query, page, perPage, callback);
-    }
-
-    public static void getAiring(int page, int perPage, Callback<List<Anime>> callback) {
-        String query = "query ($page: Int, $perPage: Int) { " +
-                "Page(page: $page, perPage: $perPage) { " +
-                "pageInfo { hasNextPage total currentPage } " +
-                "media(status: RELEASING, sort: POPULARITY_DESC, type: ANIME" + adultFilterClause() + ", genre_not_in: [\"Hentai\"]) { " +
-                MEDIA_FIELDS + " } } }";
         executePagedQuery(query, page, perPage, callback);
     }
 
@@ -675,7 +660,7 @@ public class AniListClient {
 
     public static void getSchedule(int targetDayOfWeek, Callback<List<Anime>> callback) {
         // targetDayOfWeek: Calendar.MONDAY .. Calendar.SUNDAY
-        new Thread(() -> {
+        HttpClientProvider.execute(() -> {
             try {
                 TimeZone wibTz = TimeZone.getTimeZone("Asia/Jakarta");
                 Calendar cal = Calendar.getInstance(wibTz);
@@ -695,7 +680,7 @@ public class AniListClient {
             } catch (Exception e) {
                 callback.onError(e);
             }
-        }).start();
+        });
     }
 
     private static void fetchSchedulePage(long startEpoch, long endEpoch, int page, int maxPages,
@@ -857,20 +842,6 @@ public class AniListClient {
         });
     }
 
-    private static void executePost(String jsonBody, Callback<List<Anime>> callback) {
-        executePostPaged(jsonBody, new PagedCallback<List<Anime>>() {
-            @Override
-            public void onSuccess(List<Anime> result, boolean hasNextPage, int total) {
-                callback.onSuccess(result);
-            }
-
-            @Override
-            public void onError(Throwable t) {
-                callback.onError(t);
-            }
-        });
-    }
-
     static void executePostCustom(String jsonBody, Callback<JSONObject> callback) {
         final long now = System.currentTimeMillis();
         CachedGraphResponse cached = postCache.get(jsonBody);
@@ -1012,7 +983,9 @@ public class AniListClient {
             for (Callback<JSONObject> cb : callbacks) {
                 try {
                     cb.onSuccess(result);
-                } catch (Throwable ignored) {}
+                } catch (Throwable t) {
+                    Log.w(TAG, "Callback onSuccess AniList melempar error", t);
+                }
             }
         }
     }
@@ -1026,7 +999,9 @@ public class AniListClient {
             for (Callback<JSONObject> cb : callbacks) {
                 try {
                     cb.onError(error);
-                } catch (Throwable ignored) {}
+                } catch (Throwable t) {
+                    Log.w(TAG, "Callback onError AniList melempar error", t);
+                }
             }
         }
     }

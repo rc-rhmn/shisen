@@ -14,20 +14,14 @@ public final class NetworkConfig {
 
     // --- Official Content & API Providers ---
     public static final String HIANIME_BASE = "https://hianime.at";
-    public static final String HIANIME_HOST = "hianime.at";
-    public static final String HIANIME_ALT_HOST = "hianime.to";
 
     public static final String OTAKUDESU_BASE = "https://ww2.otakudesu.biz";
-    public static final String OTAKUDESU_HOST = "otakudesu.biz";
 
     public static final String ANICHAN_BASE = "https://anichan.to";
-    public static final String ANICHAN_HOST = "anichan.to";
 
     public static final String ANIMETOSHO_BASE = "https://animetosho.net";
-    public static final String ANIMETOSHO_HOST = "animetosho.net";
 
     public static final String OPENSUBTITLES_BASE = "https://opensubtitles.org";
-    public static final String OPENSUBTITLES_HOST = "opensubtitles.org";
 
     public static final String ZOKOANIME_BASE = "https://zokoanime.video";
 
@@ -42,10 +36,7 @@ public final class NetworkConfig {
             "https://hianime.to/",
             "https://hianime.at/",
             "https://zokoanime.video/",
-            "https://zoro.to/",
-            "https://aniwave.to/",
-            "https://kaido.to/",
-            "https://animixplay.to/"
+            "https://zoro.to/"
     ));
 
     // --- Known Video & Subtitle Streaming CDNs (Whitelisted for anti-403 referer injection) ---

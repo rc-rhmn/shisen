@@ -1,5 +1,7 @@
 package id.shisen.app.ui.player;
 
+import android.util.Log;
+
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -9,6 +11,7 @@ import id.shisen.app.data.model.Episode;
 /** Mengelola sinkronisasi riwayat/progres tontonan dan status watched episode di MenatapDatabase. */
 class PlayerHistorySyncHelper {
 
+    private static final String TAG = "PlayerHistorySync";
     static final ExecutorService dbExecutor = Executors.newSingleThreadExecutor();
 
     private final PlayerActivity activity;
@@ -35,7 +38,9 @@ class PlayerHistorySyncHelper {
         dbExecutor.execute(() -> {
             try {
                 MenatapDatabase.getInstance(activity.getApplicationContext()).clearEpisodeProgress(slug, epNumber);
-            } catch (Throwable ignored) {}
+            } catch (Throwable e) {
+                Log.w(TAG, "Gagal menghapus progres episode: " + slug + " ep " + epNumber, e);
+            }
         });
     }
 
@@ -73,13 +78,17 @@ class PlayerHistorySyncHelper {
                 try {
                     MenatapDatabase.getInstance(activity.getApplicationContext())
                             .saveHistory(slug, title, poster, epNum, pos, dur);
-                } catch (Throwable ignored) {}
+                } catch (Throwable e) {
+                    Log.w(TAG, "Gagal menyimpan riwayat tontonan: " + slug + " ep " + epNum, e);
+                }
             });
 
             if (!ep.isWatched) {
                 ep.isWatched = true;
             }
             activity.episodePanelController.updateEpisodeProgress(epNum, pos, dur);
-        } catch (Throwable ignored) {}
+        } catch (Throwable e) {
+            Log.w(TAG, "Gagal sinkronisasi progres pemutaran", e);
+        }
     }
 }

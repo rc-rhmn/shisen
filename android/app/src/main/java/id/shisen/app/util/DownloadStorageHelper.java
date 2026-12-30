@@ -112,7 +112,9 @@ public final class DownloadStorageHelper {
                         return candidate;
                     }
                 }
-            } catch (Throwable ignored) {}
+            } catch (Throwable e) {
+                Log.d(TAG, "Gagal memeriksa direktori SD card", e);
+            }
         }
         return null;
     }
@@ -188,7 +190,8 @@ public final class DownloadStorageHelper {
             if (!target.getCanonicalPath().startsWith(dirCanon)) {
                 return new File(dir, "sub" + ext);
             }
-        } catch (java.io.IOException ignored) {
+        } catch (java.io.IOException e) {
+            Log.w(TAG, "Gagal memvalidasi canonical path subtitle", e);
             return new File(dir, "sub" + ext);
         }
         return target;

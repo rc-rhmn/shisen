@@ -113,10 +113,6 @@
     <string name="player_skip_ed">Lewati ED</string>
     <string name="player_unlock">Buka Kunci</string>
     <string name="player_episodes_title">DAFTAR EPISODE</string>
-    <string name="player_quality">Kualitas</string>
-    <string name="player_speed">Kecepatan</string>
-    <string name="player_server">Server</string>
-    <string name="player_portrait">Portrait</string>
 
     <string name="action_clear_key">Hapus Kunci</string>
     <string name="action_save_ai">Simpan AI</string>
@@ -130,13 +126,10 @@
     <string name="settings_group_playback_sub">PEMUTARAN &amp; SUBTITLE</string>
     <string name="settings_group_storage">UNDUHAN &amp; PENYIMPANAN</string>
     <string name="settings_group_safety_app">KEAMANAN &amp; APLIKASI</string>
-    <string name="settings_ai_toggle_desc">Konfigurasi penerjemah AI pribadi (BYOK)</string>
     <string name="settings_system_info_toggle">ℹ️ Info Perangkat &amp; Sistem</string>
     <string name="settings_theme_option_title">Tema Tampilan</string>
-    <string name="settings_theme_option_desc">Pilih tema warna dan gaya antarmuka anime</string>
     <string name="settings_theme_picker_title">Pilih Tema Tampilan</string>
     <string name="settings_layout_option_title">Tata Letak UI</string>
-    <string name="settings_layout_option_desc">Pilih susunan feed &amp; gaya navigasi Shisen Mobile</string>
     <string name="settings_layout_picker_title">Pilih Tata Letak UI</string>
     <string name="settings_layout_original_title">Original Shisen</string>
     <string name="settings_layout_original_desc">Spotlight hero, grid 2 kolom standar, &amp; menu FAB mengambang</string>
@@ -160,9 +153,7 @@
     <string name="settings_lang_en">🇬🇧 English</string>
     <string name="settings_lang_ja">🇯🇵 日本語</string>
     <string name="settings_lang_es">🇪🇸 Español</string>
-    <string name="settings_section_subtitle">SUBTITLE</string>
     <string name="settings_default_sub_lang_title">Bahasa Subtitle Utama</string>
-    <string name="settings_default_sub_lang_desc">Bahasa subtitle yang otomatis dimuat saat memulai video</string>
     <string name="settings_default_sub_picker_title">Pilih Bahasa Subtitle Utama</string>
     <string name="settings_sub_lang_id">🇮🇩 Bahasa Indonesia (Smart Merge)</string>
     <string name="settings_sub_lang_en">🇬🇧 English (Original)</string>
@@ -182,21 +173,14 @@
     <string name="settings_support_trakteer_desc">Traktir kopi untuk mendukung kelangsungan server &amp; pengembangan Shisen</string>
     <string name="settings_cache_cleared">Cache aplikasi berhasil dibersihkan</string>
     <string name="settings_app_version">Shisen (視線)</string>
-    <string name="settings_close">Tutup</string>
 
     <!-- Settings Dialog: Kartu Tema -->
     <string name="settings_theme_neon_blue_title">Biru Neon (Default SAO)</string>
     <string name="settings_theme_neon_blue_desc">Dark Steel SAO · Biru Neon Elektrik · Minimalis</string>
     <string name="settings_theme_classic_title">Shisen Classic (Build Awal)</string>
     <string name="settings_theme_classic_desc">Nordic Cold-Frost · Langit Senja · Kartu Rounded</string>
-    <string name="settings_theme_shinkai_title">Twilight Shinkai (君の名は)</string>
-    <string name="settings_theme_shinkai_desc">Langit malam berbintang · Glacial Cyan · Iris Violet</string>
     <string name="settings_theme_sakura_title">Sakura Pink (Kawaii)</string>
     <string name="settings_theme_sakura_desc">Pastel Pink Lembut · Rose Berry · Sudut Bulat Manis</string>
-    <string name="settings_theme_cyber_title">Cyber Neo-Tokyo (攻殻機動隊)</string>
-    <string name="settings_theme_cyber_desc">Obsidian Void · Electric Cyan · Cyber Purple</string>
-    <string name="settings_theme_ghibli_title">Ghibli Forest (もののけ姫)</string>
-    <string name="settings_theme_ghibli_desc">Deep Forest Teal · Emerald Mint · Star Gold</string>
     <string name="settings_theme_tensura_title">Tensura Slime (転スラ)</string>
     <string name="settings_theme_tensura_desc">Azure Glass · Kastil Malam · Maskot Slime Rimuru</string>
     <string name="settings_theme_liquid_glass_title">Liquid Glass</string>
@@ -241,15 +225,12 @@
     <string name="player_fast_forward">2X Cepat >></string>
     <string name="player_rewind">&lt;&lt; Putar Mundur</string>
     <string name="player_zoom">Zoom</string>
-    <string name="player_fill">Fill</string>
     <string name="player_fit">Fit</string>
     <string name="player_sub_off">Subtitle: Nonaktif</string>
     <string name="player_sub_off_short">Sub: OFF</string>
-    <string name="player_provider">Provider: Gemini / Groq / NVIDIA NIM / OpenRouter / OpenAI</string>
     <string name="player_minimize">Kecilkan</string>
     <string name="player_fullscreen">Layar Penuh</string>
     <string name="player_server_label">Server</string>
-    <string name="main_genre_select">Pilih Genre...</string>
 
     <!-- Genre Selector Dialog -->
     <string name="genre_dialog_title">Pilih Genre Anime</string>
@@ -340,8 +321,6 @@
     <string name="player_dialog_sub_pos_title">Pilih Posisi Subtitle</string>
     <string name="player_dialog_sub_bg_title">Pilih Latar Belakang Subtitle</string>
     <string name="player_dialog_sub_size_title">Pilih Ukuran Huruf Subtitle</string>
-    <string name="player_dialog_sub_offset_title">Sinkronisasi Waktu Subtitle (Offset)</string>
-    <string name="player_dialog_main_title">Pengaturan Pemutar Video</string>
 
     <!-- Player Toasts -->
     <string name="player_toast_no_episodes">Data episode tidak ditemukan</string>
@@ -375,7 +354,6 @@
     <string name="player_toast_sub_loaded">Subtitle berhasil dimuat (%d baris)</string>
     <string name="player_toast_sub_empty">Berkas subtitle kosong atau format tidak didukung</string>
     <string name="player_toast_sub_style_reset">Tampilan subtitle direset ke default</string>
-    <string name="player_toast_offset">Offset subtitle: %s</string>
 
     <!-- App Update & Downloader -->
     <string name="update_dialog_title">Pembaruan Shisen (視線) Tersedia</string>
@@ -410,9 +388,7 @@
     <string name="player_sub_toast_instant_ai_start">⚡ GTX+ aktif! AI mulai menyempurnakan (Smart Scene)...</string>
     <string name="player_sub_toast_instant_ai_done">✨ Instant AI Sub Indo selesai disempurnakan!</string>
     <string name="player_sub_toast_instant_ai_fallback">⚠️ AI terkendala, menampilkan hasil instan GTX+</string>
-    <string name="player_sub_ai_not_configured">Kunci API LLM belum dikonfigurasi. Silakan atur terlebih dahulu.</string>
     <string name="player_sub_option_refresh_ai">[Refresh] Terjemahkan Ulang Subtitle AI (Hapus Cache)</string>
-    <string name="player_sub_ai_loading">Menerjemahkan dengan AI (%d%%)...</string>
 
     <!-- 3-Lane Section Headers (Airing) -->
     <string name="lane_header_current_season">ANIME MUSIM BERJALAN (%1$s %2$d)</string>
@@ -457,19 +433,7 @@
     <string name="player_server_archive_item">Archive.org (JP RAW Original + Sub Eksternal)</string>
 
     <!-- Player Unified Settings Menu -->
-    <string name="player_settings_item_sub">Pilihan Subtitle &amp; Terjemahan (%s)</string>
-    <string name="player_settings_item_style">Pengaturan Tampilan Subtitle</string>
-    <string name="player_settings_item_offset">Sinkronisasi Waktu Subtitle (Offset)</string>
-    <string name="player_settings_item_quality">Kualitas Video (%s)</string>
-    <string name="player_settings_item_server">Pilihan Server / Sumber Video (%s)</string>
-    <string name="player_settings_item_autoskip">Auto-Skip Opening/Ending (%s)</string>
-    <string name="player_settings_item_speed">Kecepatan Pemutaran (%s)</string>
-    <string name="player_settings_item_aspect">Skala Layar (%s)</string>
-    <string name="player_settings_item_lock">Kunci Layar (%s)</string>
-    <string name="player_settings_item_pip">Picture-in-Picture (PiP)</string>
     <string name="player_status_disabled">Mati</string>
-    <string name="player_status_locked">Terkunci</string>
-    <string name="player_status_unlocked">Terbuka</string>
 
     <!-- Player Subtitle Style & Offset Options -->
     <string name="player_sub_style_pos_fmt">Posisi Subtitle: %s</string>
@@ -496,15 +460,7 @@
     <string name="player_tv_sub_size_jumbo">Jumbo (38sp) [Layar Besar]</string>
     <string name="player_tv_sub_size_max">Maksimal (42sp)</string>
 
-    <string name="player_sub_offset_earlier_2s">-2.0s (Lebih Cepat 2 Detik)</string>
-    <string name="player_sub_offset_earlier_1s">-1.0s (Lebih Cepat 1 Detik)</string>
-    <string name="player_sub_offset_earlier_05s">-0.5s (Lebih Cepat 0.5 Detik)</string>
-    <string name="player_sub_offset_earlier_025s">-0.25s (Lebih Cepat 0.25 Detik)</string>
     <string name="player_sub_offset_synced">0.0s (Normal / Pas)</string>
-    <string name="player_sub_offset_later_025s">+0.25s (Lebih Lambat 0.25 Detik)</string>
-    <string name="player_sub_offset_later_05s">+0.5s (Lebih Lambat 0.5 Detik)</string>
-    <string name="player_sub_offset_later_1s">+1.0s (Lebih Lambat 1 Detik)</string>
-    <string name="player_sub_offset_later_2s">+2.0s (Lebih Lambat 2 Detik)</string>
 
     <!-- Player Aspect Ratio Toasts -->
     <string name="player_toast_aspect_zoom">Mode: Zoom (Penuh Layar)</string>
@@ -544,7 +500,6 @@
     <string name="download_action_delete">Hapus Unduhan</string>
     <string name="download_action_play">Putar Offline</string>
     <string name="download_batch_button">Unduh</string>
-    <string name="download_quality_picker_title">Pilih Resolusi Unduhan</string>
     <string name="download_quality_single_title">Unduh Episode %1$d</string>
     <string name="download_batch_title">Unduh Banyak Episode</string>
     <string name="download_batch_scope_label">Cakupan Episode</string>
@@ -630,9 +585,6 @@
     <string name="toku_format_movie">Movie</string>
     <string name="toku_format_special">Spesial</string>
     <string name="toku_status_ongoing">Ongoing</string>
-    <string name="toku_filter_franchise">Franchise</string>
-    <string name="toku_filter_type">Tipe</string>
-    <string name="toku_filter_status">Status</string>
     <string name="toku_filter_section_franchise">FRANCHISE</string>
     <string name="toku_filter_dialog_subtitle">Kombinasikan franchise, tipe tayang, dan status rilis</string>
     <string name="error_load_tokusatsu">Gagal memuat katalog Tokusatsu</string>

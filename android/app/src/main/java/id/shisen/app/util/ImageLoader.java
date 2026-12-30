@@ -6,6 +6,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.util.LruCache;
 import android.widget.ImageView;
 
@@ -21,6 +22,7 @@ import okhttp3.Request;
 import okhttp3.Response;
 
 public class ImageLoader {
+    private static final String TAG = "ImageLoader";
     private static LruCache<String, Bitmap> memoryCache;
     private static File diskCacheDir;
     private static final ExecutorService executor = Executors.newFixedThreadPool(4);
@@ -164,7 +166,9 @@ public class ImageLoader {
                 }
                 return bmp;
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable e) {
+            Log.d(TAG, "Gagal mendekode gambar dari disk cache", e);
+        }
         return null;
     }
 
@@ -202,7 +206,8 @@ public class ImageLoader {
                     }
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable e) {
+            Log.d(TAG, "Gagal mengunduh gambar ke disk cache", e);
         } finally {
             if (tmp != null && tmp.exists()) {
                 tmp.delete();

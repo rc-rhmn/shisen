@@ -1,6 +1,9 @@
 package id.shisen.app.data.subtitle;
 
 import android.content.Context;
+import android.util.Log;
+
+import id.shisen.app.data.service.HttpClientProvider;
 
 import java.io.File;
 import java.net.SocketTimeoutException;
@@ -27,6 +30,7 @@ import okhttp3.OkHttpClient;
  */
 final class AiTlcRefiner {
 
+    private static final String TAG = "AiTlcRefiner";
     private static final Pattern ID_LINE_PATTERN = Pattern.compile("^\\s*(?:\\*\\*)?(\\d{1,4})(?:\\*\\*)?\\s*[|｜]\\s?(.*)$");
     static final Pattern THINK_TAG_PATTERN = Pattern.compile("<think>.*?</think>", Pattern.DOTALL | Pattern.CASE_INSENSITIVE);
     static final Pattern CODE_BLOCK_PATTERN = Pattern.compile("```[a-zA-Z]*");
@@ -161,7 +165,7 @@ final class AiTlcRefiner {
         final String rawCustom = (customPrompt != null) ? customPrompt : (context != null ? AiSubtitleService.getCustomPrompt(context) : "");
         final String tlcPrompt = buildTlcSystemPrompt(rawCustom, episodeGlossary);
 
-        new Thread(() -> {
+        HttpClientProvider.execute(() -> {
             ExecutorService pool = null;
             try {
                 if (isCancelled != null && isCancelled.getAsBoolean()) return;
@@ -179,7 +183,9 @@ final class AiTlcRefiner {
                         } else if (!cached.isEmpty()) {
                             cacheFile.delete();
                         }
-                    } catch (Exception ignored) {}
+                    } catch (Exception e) {
+                        Log.d(TAG, "Gagal membaca cache AI TLC", e);
+                    }
                 }
 
                 final boolean targetReasoning = AiSubtitleService.isReasoningModel(effectiveModel);
@@ -343,7 +349,9 @@ final class AiTlcRefiner {
                                                 acceptedAnyInBatch = true;
                                             }
                                         }
-                                    } catch (Exception ignored) {}
+                                    } catch (Exception e) {
+                                        Log.w(TAG, "Fallback GTX per-batch TLC gagal", e);
+                                    }
                                 }
                             }
                             if (!remainingIds.isEmpty() && acceptedAnyInBatch) {
@@ -404,7 +412,9 @@ final class AiTlcRefiner {
                                 snapshot.set(gIdx, new SubtitleCue(orig.startMs, orig.endMs, fixed));
                             }
                         }
-                    } catch (Exception ignored) {}
+                    } catch (Exception e) {
+                        Log.w(TAG, "Retry GTX akhir TLC gagal", e);
+                    }
                 }
                 if (isCancelled != null && isCancelled.getAsBoolean()) return;
 
@@ -413,7 +423,9 @@ final class AiTlcRefiner {
                         && !AiSubtitleService.hasExcessiveUntranslatedEnglish(enCues, finalCues)) {
                     try {
                         AiSubtitleCache.writeFile(cacheFile, AiSubtitleCache.serializeCues(finalCues));
-                    } catch (Exception ignored) {}
+                    } catch (Exception e) {
+                        Log.w(TAG, "Gagal menulis cache AI TLC", e);
+                    }
                 }
                 if (callback != null) {
                     callback.onSuccess(finalCues);
@@ -425,7 +437,7 @@ final class AiTlcRefiner {
             } finally {
                 if (pool != null) pool.shutdownNow();
             }
-        }).start();
+        });
     }
 
     static String callTlcCompletion(AiSubtitleService service,

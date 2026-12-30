@@ -1,5 +1,7 @@
 package id.shisen.app.util;
 
+import android.util.Log;
+
 import java.io.ByteArrayOutputStream;
 import java.util.Arrays;
 
@@ -10,6 +12,8 @@ import java.util.Arrays;
  * Parity reference: backend/api/desync.py (Tatap OG).
  */
 public final class TlsDesyncHelper {
+
+    private static final String TAG = "TlsDesyncHelper";
 
     private TlsDesyncHelper() {}
 
@@ -170,7 +174,9 @@ public final class TlsDesyncHelper {
                 }
                 pos += extLen;
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.d(TAG, "Gagal mem-parsing offset SNI TLS", e);
+        }
         return -1;
     }
 }

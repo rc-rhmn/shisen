@@ -58,7 +58,6 @@ import java.util.TimeZone;
 import id.shisen.app.R;
 import id.shisen.app.data.cache.FeedCache;
 import id.shisen.app.data.db.MenatapDatabase;
-import id.shisen.app.ui.dialog.SettingsDialog;
 import id.shisen.app.util.AppSettings;
 import id.shisen.app.data.model.Anime;
 import id.shisen.app.data.service.AniListClient;

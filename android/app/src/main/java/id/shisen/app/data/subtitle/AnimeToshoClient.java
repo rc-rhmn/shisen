@@ -1,5 +1,7 @@
 package id.shisen.app.data.subtitle;
 
+import android.util.Log;
+
 import id.shisen.app.data.service.HttpClientProvider;
 import id.shisen.app.util.TitleMatcher;
 import okhttp3.OkHttpClient;
@@ -17,6 +19,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class AnimeToshoClient {
+
+    private static final String TAG = "AnimeToshoClient";
 
     public static class SubtitleSearchResult {
         public String id;
@@ -58,7 +62,7 @@ public class AnimeToshoClient {
     }
 
     public static void searchAsync(String title, int episode, boolean isMovie, boolean includeEnglish, SearchCallback callback) {
-        new Thread(() -> {
+        HttpClientProvider.execute(() -> {
             try {
                 int season = TitleMatcher.extractSeasonNumber(title);
                 String cleanTitle = cleanAnimeTitle(title);
@@ -165,7 +169,9 @@ public class AnimeToshoClient {
                                 }
                             }
                         }
-                    } catch (Exception ignored) {}
+                    } catch (Exception e) {
+                        Log.w(TAG, "Gagal mencari feed AnimeTosho q=" + q, e);
+                    }
                 }
 
                 idResults.addAll(enResults);
@@ -175,7 +181,7 @@ public class AnimeToshoClient {
             } catch (Exception e) {
                 if (callback != null) callback.onError("Gagal mencari subtitle AnimeTosho: " + e.getMessage());
             }
-        }).start();
+        });
     }
 
     private static boolean isBakuganSeason1Title(String cleanTitle) {
@@ -260,7 +266,7 @@ public class AnimeToshoClient {
     }
 
     public static void downloadAndParseAsync(String downloadUrl, DownloadCallback callback) {
-        new Thread(() -> {
+        HttpClientProvider.execute(() -> {
             try {
                 OkHttpClient client = HttpClientProvider.getClient();
                 Request req = new Request.Builder()
@@ -300,7 +306,7 @@ public class AnimeToshoClient {
             } catch (Exception e) {
                 if (callback != null) callback.onError("Error mengunduh subtitle: " + e.getMessage());
             }
-        }).start();
+        });
     }
 
     static byte[] readBounded(java.io.InputStream in, int maxBytes, String label) throws java.io.IOException {

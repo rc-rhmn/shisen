@@ -2,6 +2,18 @@
 
 Semua perubahan pada Menatap didokumentasikan di berkas ini mengikuti kaidah [Semantic Versioning 2.0.0](https://semver.org/).
 
+## [1.6.6-beta.1] - 2026-12-30
+
+### Ditingkatkan & Dibersihkan
+- **Pembersihan Dead Code & Resource (Fase 1):**
+  - Menghapus 6 kelas Java mati (`MenatapApplication`, `HistoryHorizontalAdapter`, `Clock`, `RealClock`, `SubtitleService`, `ShisenDatabase`), UI dialog lama di `SettingsDialog`, 17+ method/konstanta 0-caller, 16 drawable, `dialog_settings.xml`, 93 value tak terpakai, serta duplikat `app_icon_512.png`.
+  - Memperbarui `.gitignore` (`.pytest_cache/`, `.freebuff/`) dan `PROJECT_MAP.md` (`id/shisen/app/`).
+- **Hygiene Threading & Error Handling (Fase 2):**
+  - Memigrasikan 17 `new Thread(...)` di lapisan data/subtitle/service ke executor terkelola `HttpClientProvider.execute()`.
+  - Mengganti `catch` kosong di jalur kritis (DB, cache, download, update, DNS/TLS, subtitle, player engine) dengan logging terstruktur serta `safeLog` JVM-safe di `DnsFallbackResolver`.
+- **Deduplikasi UI & Flavor (Fase 3):**
+  - Mengekstrak logika form/chip AI BYOK ke `AiSubtitleUiHelper` dan boilerplate navigasi `mobile`/`tv` ke `DeviceNavHelper`, serta menghapus referer mirror mati di `NetworkConfig`.
+
 ## [1.6.5] - 2026-12-30
 
 ### Ditambahkan & Ditingkatkan

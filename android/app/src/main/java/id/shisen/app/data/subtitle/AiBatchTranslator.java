@@ -1,6 +1,9 @@
 package id.shisen.app.data.subtitle;
 
 import android.content.Context;
+import android.util.Log;
+
+import id.shisen.app.data.service.HttpClientProvider;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -15,6 +18,8 @@ import okhttp3.OkHttpClient;
  * Mesin penerjemahan subtitle batch berbasis LLM dengan failover hybrid GTX.
  */
 final class AiBatchTranslator {
+
+    private static final String TAG = "AiBatchTranslator";
 
     private AiBatchTranslator() {}
 
@@ -52,7 +57,7 @@ final class AiBatchTranslator {
                 ? customPrompt.trim()
                 : (context != null ? AiSubtitleService.getCustomPrompt(context) : AiSubtitleService.DEFAULT_FANSUB_PROMPT_ID);
 
-        new Thread(() -> {
+        HttpClientProvider.execute(() -> {
             try {
                 if (isCancelled != null && isCancelled.getAsBoolean()) return;
 
@@ -80,7 +85,9 @@ final class AiBatchTranslator {
                             // Hapus cache korup (Arab atau masih tercampur banyak English)
                             cacheFile.delete();
                         }
-                    } catch (Exception ignored) {}
+                    } catch (Exception e) {
+                        Log.d(TAG, "Gagal membaca cache AI batch", e);
+                    }
                 }
 
                 // 2. Batched Cue Translation
@@ -182,7 +189,9 @@ final class AiBatchTranslator {
                         && !AiSubtitleService.hasExcessiveUntranslatedEnglish(cues, translatedAll)) {
                     try {
                         AiSubtitleCache.writeFile(cacheFile, AiSubtitleCache.serializeCues(translatedAll));
-                    } catch (Exception ignored) {}
+                    } catch (Exception e) {
+                        Log.w(TAG, "Gagal menulis cache AI batch", e);
+                    }
                 }
 
                 if (callback != null) {
@@ -193,7 +202,7 @@ final class AiBatchTranslator {
                     callback.onError(e.getMessage() != null ? e.getMessage() : "Kesalahan tidak diketahui");
                 }
             }
-        }).start();
+        });
     }
 
     static String callBatchCompletion(AiSubtitleService service,

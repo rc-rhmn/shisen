@@ -7,12 +7,12 @@
 ```
 menatap/
 ├── android/                          # Android Studio project (pure Java)
-│   ├── app/src/main/java/id/menatap/app/
-│   │   ├── MenatapApplication.java
+│   ├── app/src/main/java/id/shisen/app/
+│   │   ├── ShisenApplication.java
 │   │   ├── data/
 │   │   │   ├── db/MenatapDatabase.java
 │   │   │   ├── model/ (Anime, Episode, StreamSource, SubtitleTrack)
-│   │   │   ├── service/ (AniListClient, HiAnimeClient, AniChanClient, OtakudesuScraper, StreamResolver, SubtitleService, HttpClientProvider, ...)
+│   │   │   ├── service/ (AniListClient, HiAnimeClient, AniChanClient, OtakudesuScraper, StreamResolver, HttpClientProvider, ...)
 │   │   │   └── subtitle/ (SubtitleManager, SubtitleMergeEngine, GtxTranslator, SmartLexicon, AnimeToshoClient, OpenSubtitlesClient, AiSubtitleService, ...)
 │   │   ├── ui/
 │   │   │   ├── home/MainActivity.java

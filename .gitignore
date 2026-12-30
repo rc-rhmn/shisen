@@ -20,3 +20,5 @@ android/keystore.properties
 *.pyc
 __pycache__/
 *.db
+.pytest_cache/
+.freebuff/

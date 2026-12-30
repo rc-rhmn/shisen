@@ -8,7 +8,6 @@ import androidx.media3.common.PlaybackParameters;
 import androidx.media3.common.Player;
 import androidx.media3.common.Timeline;
 import androidx.media3.common.VideoSize;
-import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.analytics.AnalyticsListener;
 
 import id.shisen.app.BuildConfig;
@@ -24,16 +23,12 @@ public final class PerfLogger {
     private static volatile long episodeTapMs = 0L;
     private static volatile boolean firstFrameLogged = false;
     private static volatile long totalNetworkBytes = 0L;
-    private static volatile long peakMemoryBytes = 0L;
     private static volatile long rebufferEventCount = 0L;
     private static volatile long rebufferTotalMs = 0L;
     private static volatile long rebufferStartMs = 0L;
     private static volatile long droppedFrames = 0L;
     private static volatile boolean fullyDrawnLogged = false;
 
-    // --- AniList request counters (DEBUG-ONLY) ---
-    private static volatile int anilistRequestCount = 0;
-    private static volatile int anilistRequestCacheHit = 0;
     private PerfLogger() { }
 
     private static boolean enabled() {
@@ -59,41 +54,6 @@ public final class PerfLogger {
             firstFrameLogged = false;
             Log.i(TAG, "episode_tap");
         }
-    }
-
-    /** Catat request AniList (DEBUG-ONLY). */
-    public static void anilistRequest() {
-        if (!enabled()) return;
-        anilistRequestCount++;
-    }
-
-    /** Catat cache hit AniList (DEBUG-ONLY). */
-    public static void anilistCacheHit() {
-        if (!enabled()) return;
-        anilistRequestCacheHit++;
-    }
-
-    /** Reset counter request (DEBUG). */
-    public static void resetAnilistCount() {
-        if (!enabled()) return;
-        anilistRequestCount = 0;
-        anilistRequestCacheHit = 0;
-    }
-
-    /** Dapatkan jumlah request AniList (DEBUG). */
-    public static int getAnilistRequestCount() {
-        return anilistRequestCount;
-    }
-
-    /** Dapatkan jumlah cache hit AniList (DEBUG). */
-    public static int getAnilistCacheHitCount() {
-        return anilistRequestCacheHit;
-    }
-
-    /** Dapatkan ringkasan AniList (DEBUG). */
-    public static String anilistSummary() {
-        if (!enabled()) return "";
-        return "anilist_requests=" + anilistRequestCount + " cache_hits=" + anilistRequestCacheHit;
     }
 
     /** Listener untuk player: first frame, dropped frames, rebuffering, puncak memori terpantau via sampler. */
@@ -149,24 +109,5 @@ public final class PerfLogger {
     public static void addNetworkBytes(long requestBytes, long responseBytes) {
         if (!enabled()) return;
         totalNetworkBytes += requestBytes + responseBytes;
-    }
-
-    public static void logPlayerSummary(ExoPlayer player) {
-        if (!enabled()) return;
-        long runtimeMs = SystemClock.uptimeMillis() - appStartMs;
-        Log.i(TAG, "summary dropped=" + droppedFrames
-                + " rebuffer_events=" + rebufferEventCount
-                + " rebuffer_ms=" + rebufferTotalMs
-                + " network_bytes=" + totalNetworkBytes
-                + " peak_memory_kb=" + (peakMemoryBytes / 1024)
-                + " session_ms=" + runtimeMs
-                + " " + anilistSummary());
-    }
-
-    /** Sampel memory saat ini; interval aman akses thread. */
-    public static void sampleMemory(Runtime rt) {
-        if (!enabled()) return;
-        long used = rt.totalMemory() - rt.freeMemory();
-        if (used > peakMemoryBytes) peakMemoryBytes = used;
     }
 }

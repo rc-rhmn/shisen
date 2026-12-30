@@ -1,8 +1,6 @@
 package id.shisen.app.ui.player;
 
 import android.app.AlertDialog;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.Button;
@@ -28,7 +26,7 @@ import id.shisen.app.data.subtitle.AnimeToshoClient;
 import id.shisen.app.data.subtitle.KitsunekkoClient;
 import id.shisen.app.data.subtitle.OpenSubtitlesClient;
 import id.shisen.app.data.subtitle.SubtitleCue;
-import id.shisen.app.ui.dialog.SettingsDialog;
+import id.shisen.app.ui.AiSubtitleUiHelper;
 import id.shisen.app.util.HapticHelper;
 import id.shisen.app.util.SystemUiHelper;
 import id.shisen.app.util.TvFocusHelper;
@@ -437,53 +435,8 @@ class PlayerSubSourceDialogs {
         Button btnClear = dialogView.findViewById(R.id.btn_clear_ai_key);
         ImageButton btnClose = dialogView.findViewById(R.id.btn_close_ai_dialog);
 
-        String currentKey = AiSubtitleService.getKey(activity);
-        if (currentKey != null && !currentKey.isEmpty()) {
-            etKey.setText(currentKey);
-            AiSubtitleService.Provider p = AiSubtitleService.Provider.detect(currentKey);
-            tvBadge.setText(activity.getString(R.string.settings_ai_badge_active, p.displayName));
-        }
-
-        AiSubtitleService.Provider activeProv = AiSubtitleService.getActiveProvider(activity);
-        String savedModel = AiSubtitleService.getModel(activity);
-        String effectiveModel = AiSubtitleService.getEffectiveModel(activeProv, savedModel);
-        if (etModel != null) {
-            etModel.setText(effectiveModel);
-        }
-
-        SettingsDialog.populateModelChips(layoutChips, activity, activeProv, etModel);
-
-        if (etCustomPrompt != null) {
-            etCustomPrompt.setText(AiSubtitleService.getCustomPrompt(activity));
-        }
-
-        if (btnResetPrompt != null && etCustomPrompt != null) {
-            btnResetPrompt.setOnClickListener(v -> {
-                HapticHelper.performClick(v);
-                etCustomPrompt.setText("");
-                AiSubtitleService.clearCustomPrompt(activity);
-                Toast.makeText(activity, R.string.settings_toast_prompt_reset, Toast.LENGTH_SHORT).show();
-            });
-        }
-
-        etKey.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-            @Override
-            public void afterTextChanged(Editable s) {
-                String input = s != null ? s.toString().trim() : "";
-                AiSubtitleService.Provider p = AiSubtitleService.Provider.detect(input);
-                if (!input.isEmpty()) {
-                    tvBadge.setText(activity.getString(R.string.settings_ai_badge_detected, p.displayName));
-                } else {
-                    tvBadge.setText(R.string.settings_ai_badge_none);
-                }
-                SettingsDialog.populateModelChips(layoutChips, activity, p, etModel);
-                if (etModel != null && etModel.getText().toString().trim().isEmpty()) {
-                    etModel.setText(AiSubtitleService.getDefaultModel(p));
-                }
-            }
-        });
+        AiSubtitleUiHelper.bindAiSettingsForm(
+                activity, etKey, etModel, etCustomPrompt, tvBadge, layoutChips, btnResetPrompt);
 
         final Runnable autoSaveTask = () -> {
             String newKey = etKey.getText().toString().trim();
@@ -522,19 +475,8 @@ class PlayerSubSourceDialogs {
 
         btnClear.setOnClickListener(v -> {
             cleared[0] = true;
-            AiSubtitleService.clearKey(activity);
-            AiSubtitleService.clearCustomPrompt(activity);
-            AiSubtitleService.clearModel(activity);
-            etKey.setText("");
-            if (etModel != null) {
-                etModel.setText(AiSubtitleService.getDefaultModel(AiSubtitleService.Provider.GEMINI));
-            }
-            SettingsDialog.populateModelChips(layoutChips, activity, AiSubtitleService.Provider.GEMINI, etModel);
-            if (etCustomPrompt != null) {
-                etCustomPrompt.setText("");
-            }
-            tvBadge.setText(R.string.settings_ai_badge_none);
-            Toast.makeText(activity, R.string.settings_toast_ai_cleared, Toast.LENGTH_SHORT).show();
+            AiSubtitleUiHelper.clearAiSettings(
+                    activity, etKey, etModel, etCustomPrompt, tvBadge, layoutChips);
         });
 
         btnClose.setOnClickListener(v -> {

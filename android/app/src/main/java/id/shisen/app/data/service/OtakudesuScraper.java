@@ -38,45 +38,6 @@ public class OtakudesuScraper {
         void onError(Throwable t);
     }
 
-    public static void getOngoing(Callback<List<Anime>> callback) {
-        HttpClientProvider.execute(() -> {
-            try {
-                String url = BASE_URL + "/ongoing-anime/";
-                Document doc = fetchDoc(url, BASE_URL + "/");
-                List<Anime> results = new ArrayList<>();
-                Elements items = doc.select(".venz ul li, .rapi ul li");
-                for (Element el : items) {
-                    Element titleEl = el.selectFirst(".jdlfl, h2");
-                    Element linkEl = el.selectFirst("a");
-                    if (linkEl == null) continue;
-                    String title = titleEl != null ? titleEl.text() : linkEl.text();
-                    if (isHentai(title)) continue;
-                    String link = linkEl.attr("href");
-                    String slug = extractSlug(link);
-                    String poster = "";
-                    Element imgEl = el.selectFirst("img");
-                    if (imgEl != null) {
-                        poster = imgEl.attr("src");
-                    }
-                    Element epEl = el.selectFirst(".epz, .epztipe");
-                    String eps = epEl != null ? epEl.text() : "Ongoing";
-
-                    Anime a = new Anime();
-                    a.title = title;
-                    a.slug = slug;
-                    a.poster = poster;
-                    a.epsCounter = eps;
-                    a.format = "TV";
-                    a.status = "RELEASING";
-                    results.add(a);
-                }
-                callback.onSuccess(results);
-            } catch (Throwable e) {
-                callback.onError(e);
-            }
-        });
-    }
-
     public static void searchAnime(String query, Callback<List<Anime>> callback) {
         if (query == null || query.trim().isEmpty()) {
             callback.onSuccess(Collections.emptyList());

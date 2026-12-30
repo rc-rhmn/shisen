@@ -40,7 +40,6 @@ import id.shisen.app.data.subtitle.AnimeToshoClient;
 import id.shisen.app.data.subtitle.AudioSpeechSyncEngine;
 import id.shisen.app.data.subtitle.KitsunekkoClient;
 import id.shisen.app.data.subtitle.OpenSubtitlesClient;
-import id.shisen.app.ui.dialog.SettingsDialog;
 import id.shisen.app.util.AnimeThemeManager;
 import id.shisen.app.util.AppSettings;
 import id.shisen.app.util.HapticHelper;

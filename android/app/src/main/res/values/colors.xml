@@ -5,49 +5,26 @@
     <color name="frost_surface">#10162A</color>
     <color name="frost_elevated">#161F38</color>
     <color name="frost_border">#233252</color>
-    <color name="frost_border_subtle">#1A253E</color>
 
     <!-- ANIME ATMOSPHERIC CANVAS & SURFACES -->
-    <color name="anime_void_shinkai">#0A0D18</color>
-    <color name="anime_surface_shinkai">#10162A</color>
-    <color name="anime_elevated_shinkai">#161F38</color>
-    <color name="anime_border_shinkai">#233252</color>
     <color name="anime_border_glow">#334A78</color>
 
     <!-- ANIME PRESET PALETTES -->
     <!-- 1. Sakura Blossom Palette -->
-    <color name="anime_void_sakura">#120B18</color>
-    <color name="anime_surface_sakura">#1C1226</color>
-    <color name="anime_border_sakura">#381D47</color>
-    <color name="anime_sakura_pink">#FB7185</color>
-    <color name="anime_sakura_soft">#FDA4AF</color>
 
     <!-- 2. Cyber Neo-Tokyo Palette -->
-    <color name="anime_void_cyber">#080B14</color>
-    <color name="anime_surface_cyber">#0E1424</color>
-    <color name="anime_border_cyber">#1E2C4A</color>
     <color name="anime_cyan_neon">#00F0FF</color>
-    <color name="anime_purple_cyber">#A855F7</color>
 
     <!-- 3. Ghibli Forest Night Palette -->
-    <color name="anime_void_ghibli">#081412</color>
-    <color name="anime_surface_ghibli">#0E211E</color>
-    <color name="anime_border_ghibli">#1B3D37</color>
 
     <!-- ANIME SIGNATURE ACCENT COLORS -->
-    <color name="anime_cyan_glacial">#38BDF8</color>
     <color name="anime_iris_violet">#818CF8</color>
-    <color name="anime_mint_miku">#10B981</color>
-    <color name="anime_gold_star">#FBBF24</color>
-    <color name="anime_akira_red">#FF4757</color>
 
     <!-- Cool Spectrum Accents (Serene & Eye-Friendly Glow) -->
     <color name="accent_glacial">#38BDF8</color>
-    <color name="accent_glacial_deep">#0284C7</color>
     <color name="accent_azure">#38BDF8</color>
     <color name="accent_frost_iris">#818CF8</color>
     <color name="accent_mint">#34D399</color>
-    <color name="accent_danger">#F87171</color>
     <color name="star_gold">#FBBF24</color>
 
     <!-- Typography Scale (Soft Off-White, Anti-Glare) -->
@@ -57,17 +34,10 @@
 
     <!-- Frosted Surfaces & Overlays -->
     <color name="dock_background">#E60F1726</color>
-    <color name="hud_background">#D9090D16</color>
-    <color name="glass_button">#2638BDF8</color>
-    <color name="glass_card">#1A1E2D4A</color>
 
     <!-- Semantic Aliases for Player & Common Components -->
-    <color name="text_accent">#38BDF8</color>
     <color name="text_danger">#EF4444</color>
     <color name="text_primary">#F1F5F9</color>
     <color name="text_secondary">#94A3B8</color>
     <color name="text_muted">#64748B</color>
-    <color name="bg_root">#090D16</color>
-    <color name="bg_surface">#0F1726</color>
-    <color name="border_soft">#1F2E4A</color>
 </resources>

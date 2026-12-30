@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
+import android.util.Log;
 
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
@@ -26,6 +27,7 @@ import javax.crypto.spec.GCMParameterSpec;
  */
 public class SecureStore {
 
+    private static final String TAG = "SecureStore";
     private static final String PREFS_NAME = "menatap_secure_store";
     private static final String KEY_ALIAS = "menatap_keystore_alias_v1";
     private static final String ANDROID_KEYSTORE = "AndroidKeyStore";
@@ -273,7 +275,9 @@ public class SecureStore {
             if (legacyFallbackDecryptor != null) {
                 try {
                     plain = legacyFallbackDecryptor.decryptFallback(payload);
-                } catch (Throwable ignored) {}
+                } catch (Throwable e) {
+                    Log.w(TAG, "Gagal mendekripsi nilai fallback legacy", e);
+                }
             }
             if (plain != null && putString(key, plain)) {
                 return plain;

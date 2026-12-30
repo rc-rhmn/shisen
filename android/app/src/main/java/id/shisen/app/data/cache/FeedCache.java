@@ -1,6 +1,7 @@
 package id.shisen.app.data.cache;
 
 import android.content.Context;
+import android.util.Log;
 import androidx.collection.LruCache;
 
 import id.shisen.app.data.db.MenatapDatabase;
@@ -20,6 +21,7 @@ import java.util.concurrent.Executors;
 
 public class FeedCache {
 
+    private static final String TAG = "FeedCache";
     private static volatile FeedCache instance;
     private final Context context;
     private final LruCache<String, CachePayload> memoryCache = new LruCache<>(50);
@@ -200,7 +202,9 @@ public class FeedCache {
                     return payload;
                 }
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable e) {
+            Log.w(TAG, "Gagal membaca feed cache: " + key, e);
+        }
 
         return null;
     }
@@ -229,7 +233,9 @@ public class FeedCache {
                     long ttlMs = 14L * 24L * 3600L * 1000L; // 14 hari simpanan di SQLite
                     MenatapDatabase.getInstance(context).setCache(key, jsonStr, ttlMs);
                 }
-            } catch (Throwable ignored) {}
+            } catch (Throwable e) {
+                Log.w(TAG, "Gagal menyimpan feed cache: " + key, e);
+            }
         });
     }
 
@@ -245,7 +251,9 @@ public class FeedCache {
                 String jsonStr = a.toJson().toString();
                 long ttlMs = 30L * 24L * 3600L * 1000L;
                 MenatapDatabase.getInstance(context).setCache("anime_meta_" + a.slug, jsonStr, ttlMs);
-            } catch (Throwable ignored) {}
+            } catch (Throwable e) {
+                Log.w(TAG, "Gagal menyimpan metadata anime: " + a.slug, e);
+            }
         });
     }
 
@@ -261,7 +269,9 @@ public class FeedCache {
                         animeMetaMemory.put(target.slug, meta);
                     }
                 }
-            } catch (Throwable ignored) {}
+            } catch (Throwable e) {
+                Log.w(TAG, "Gagal menghidrasi metadata anime: " + target.slug, e);
+            }
         }
         if (meta != null) {
             syncAiringProgress(meta);
@@ -302,7 +312,9 @@ public class FeedCache {
                     return list;
                 }
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable e) {
+            Log.w(TAG, "Gagal membaca cache episode: " + slug, e);
+        }
         return null;
     }
 
@@ -318,7 +330,9 @@ public class FeedCache {
                     long ttlMs = 30L * 24L * 3600L * 1000L; // 30 hari di SQLite
                     MenatapDatabase.getInstance(context).setCache("detail_eps_v2_" + slug, jsonStr, ttlMs);
                 }
-            } catch (Throwable ignored) {}
+            } catch (Throwable e) {
+                Log.w(TAG, "Gagal menyimpan cache episode: " + slug, e);
+            }
         });
     }
 
@@ -338,7 +352,9 @@ public class FeedCache {
                     return rel;
                 }
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable e) {
+            Log.w(TAG, "Gagal membaca cache relasi: " + anilistId, e);
+        }
         return null;
     }
 
@@ -346,7 +362,8 @@ public class FeedCache {
         if (anilistId <= 0) return false;
         try {
             return MenatapDatabase.getInstance(context).getCache("detail_rel_" + anilistId) != null;
-        } catch (Throwable ignored) {
+        } catch (Throwable e) {
+            Log.d(TAG, "Gagal memeriksa kesegaran relasi: " + anilistId, e);
             return false;
         }
     }
@@ -362,7 +379,9 @@ public class FeedCache {
                     long ttlMs = 14L * 24L * 3600L * 1000L;
                     MenatapDatabase.getInstance(context).setCache("detail_rel_" + anilistId, jsonStr, ttlMs);
                 }
-            } catch (Throwable ignored) {}
+            } catch (Throwable e) {
+                Log.w(TAG, "Gagal menyimpan cache relasi: " + anilistId, e);
+            }
         });
     }
 
@@ -373,7 +392,9 @@ public class FeedCache {
             try {
                 long cutoff = System.currentTimeMillis() - (14L * 24L * 3600L * 1000L);
                 MenatapDatabase.getInstance(context).cleanupOldCache(cutoff);
-            } catch (Throwable ignored) {}
+            } catch (Throwable e) {
+                Log.w(TAG, "Gagal membersihkan cache lama", e);
+            }
         });
     }
 
@@ -389,16 +410,10 @@ public class FeedCache {
                 HttpClientProvider.evictDiskCache();
                 deleteDirContent(new File(context.getCacheDir(), "sub_cache"));
                 deleteDirContent(new File(context.getCacheDir(), "menatap_img_cache"));
-            } catch (Throwable ignored) {}
+            } catch (Throwable e) {
+                Log.w(TAG, "Gagal menghapus seluruh cache", e);
+            }
         });
-    }
-
-    public long calculateTotalCacheSizeBytes() {
-        long total = 0;
-        total += getDirSize(new File(context.getCacheDir(), "http_cache"));
-        total += getDirSize(new File(context.getCacheDir(), "sub_cache"));
-        total += getDirSize(new File(context.getCacheDir(), "menatap_img_cache"));
-        return total;
     }
 
     private static void deleteDirContent(File dir) {
@@ -410,19 +425,6 @@ public class FeedCache {
                 f.delete();
             }
         }
-    }
-
-    private static long getDirSize(File file) {
-        if (file == null || !file.exists()) return 0;
-        if (!file.isDirectory()) return file.length();
-        long size = 0;
-        File[] files = file.listFiles();
-        if (files != null) {
-            for (File f : files) {
-                size += getDirSize(f);
-            }
-        }
-        return size;
     }
 
     // --- JSON SERIALIZATION HELPERS ---

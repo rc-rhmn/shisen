@@ -31,7 +31,6 @@ import okhttp3.Response;
 public class AiSubtitleService {
 
     public static final String KEY_PREF_LLM = "byok_llm_api_key";
-    public static final String KEY_PREF_ENDPOINT = "byok_llm_custom_endpoint";
     public static final String KEY_PREF_CUSTOM_PROMPT = "byok_llm_custom_prompt";
     public static final String KEY_PREF_MODEL = "byok_llm_custom_model";
 
@@ -465,8 +464,6 @@ Output:
 [OUTPUT FORMAT]
 - Keluarkan SATU baris per input persis berformat: N|teks_indonesia_final untuk SEMUA nomor input N.
 - DILARANG mengulang teks English sumber, tanda ||, penomoran ganda, markdown, atau komentar tambahan.""";
-
-    public static final String TLC_REFINE_PROMPT_ID = EMBEDDED_INSTANT_AI_PROMPT_ID;
 
     private static final MediaType JSON_MEDIA_TYPE = MediaType.parse("application/json; charset=utf-8");
     private static final Pattern REASONING_LINE_PATTERN = Pattern.compile("^\\d+\\|", Pattern.MULTILINE);
@@ -1226,7 +1223,7 @@ Output:
         final String activeModel = (model != null && !model.trim().isEmpty())
                 ? model.trim() : getDefaultModel(provider);
 
-        new Thread(() -> {
+        HttpClientProvider.execute(() -> {
             try {
                 List<SubtitleCue> singleCue = new ArrayList<>();
                 singleCue.add(new SubtitleCue(0, 1000, text));
@@ -1240,6 +1237,6 @@ Output:
             } catch (Exception e) {
                 callback.onError(e);
             }
-        }).start();
+        });
     }
 }

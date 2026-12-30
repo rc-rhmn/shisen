@@ -65,17 +65,6 @@ public class MiruroClient {
         }
     }
 
-    /** Cari anime di Miruro berdasarkan AniList ID. */
-    public static void searchByAnilistId(int anilistId, Callback<List<Anime>> callback) {
-        HttpClientProvider.execute(() -> {
-            try {
-                callback.onSuccess(searchByAnilistIdSync(anilistId));
-            } catch (Throwable t) {
-                callback.onError(t);
-            }
-        });
-    }
-
     public static List<Anime> searchByAnilistIdSync(int anilistId) throws Exception {
         if (anilistId <= 0) {
             throw new IllegalArgumentException("AniList ID tidak valid");

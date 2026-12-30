@@ -125,7 +125,9 @@ public class MenatapDatabase extends SQLiteOpenHelper {
                 try {
                     db.execSQL("CREATE INDEX IF NOT EXISTS idx_bookmarks_anilist_id ON bookmarks (anilist_id)");
                     db.execSQL("CREATE INDEX IF NOT EXISTS idx_bookmarks_mal_id ON bookmarks (mal_id)");
-                } catch (Exception ignored) {}
+                } catch (Exception e) {
+                    android.util.Log.w(TAG, "Gagal membuat indeks bookmarks", e);
+                }
             }
             if (oldVersion < 3) {
                 try {
@@ -329,13 +331,6 @@ public class MenatapDatabase extends SQLiteOpenHelper {
         return 0;
     }
 
-    public boolean isEpisodeWatched(String slug, int ep) {
-        SQLiteDatabase db = getReadableDatabase();
-        try (Cursor c = db.rawQuery("SELECT 1 FROM watched_eps WHERE slug = ? AND ep = ?", new String[]{slug, String.valueOf(ep)})) {
-            return c != null && c.moveToFirst();
-        }
-    }
-
     public java.util.Set<Integer> getWatchedEpisodeNumbers(String slug) {
         java.util.Set<Integer> watched = new java.util.HashSet<>();
         if (slug == null || slug.isEmpty()) return watched;
@@ -344,7 +339,9 @@ public class MenatapDatabase extends SQLiteOpenHelper {
             while (c != null && c.moveToNext()) {
                 watched.add(c.getInt(0));
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            android.util.Log.w(TAG, "Gagal membaca episode ditonton: " + slug, e);
+        }
         return watched;
     }
 
@@ -463,45 +460,20 @@ public class MenatapDatabase extends SQLiteOpenHelper {
     public void cleanupOldCache(long cutoffMs) {
         try {
             getWritableDatabase().delete("cache_kv", "expires_at < ?", new String[]{String.valueOf(cutoffMs)});
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            android.util.Log.w(TAG, "Gagal membersihkan cache_kv lama", e);
+        }
     }
 
     public void clearCacheTable() {
         try {
             getWritableDatabase().delete("cache_kv", null, null);
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            android.util.Log.w(TAG, "Gagal mengosongkan tabel cache_kv", e);
+        }
     }
 
     // --- AniList Mapping Methods ---
-
-    /** Simpan mapping slug -> anilist_id dan mal_id (saat pertama berhasil dari AniList) */
-    public void saveAniListMapping(String slug, int anilistId, int malId) {
-        if (slug == null || slug.isEmpty()) return;
-        SQLiteDatabase db = getWritableDatabase();
-        db.beginTransaction();
-        try {
-            ContentValues insertCv = new ContentValues();
-            insertCv.put("slug", slug);
-            insertCv.put("title", ""); // placeholder title
-            insertCv.put("poster", "");
-            insertCv.put("score", 0.0);
-            insertCv.put("format", "TV");
-            insertCv.put("eps_counter", "-");
-            insertCv.put("created_at", System.currentTimeMillis());
-            insertCv.put("anilist_id", anilistId);
-            insertCv.put("mal_id", malId);
-            long rowId = db.insertWithOnConflict("bookmarks", null, insertCv, SQLiteDatabase.CONFLICT_IGNORE);
-            if (rowId == -1L) {
-                ContentValues cv = new ContentValues();
-                cv.put("anilist_id", anilistId);
-                cv.put("mal_id", malId);
-                db.update("bookmarks", cv, "slug = ?", new String[]{slug});
-            }
-            db.setTransactionSuccessful();
-        } finally {
-            db.endTransaction();
-        }
-    }
 
     /** Dapatkan anilist_id dari slug */
     public int getAniListId(String slug) {
@@ -523,11 +495,6 @@ public class MenatapDatabase extends SQLiteOpenHelper {
             }
         }
         return 0;
-    }
-
-    /** Cek apakah ada mapping AniList untuk slug */
-    public boolean hasAniListMapping(String slug) {
-        return getAniListId(slug) > 0;
     }
 
     // --- Offline Episode Downloads Methods ---

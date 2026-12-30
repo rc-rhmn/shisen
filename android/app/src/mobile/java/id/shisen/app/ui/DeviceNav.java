@@ -239,16 +239,8 @@ public final class DeviceNav {
         if (host == null || layoutSideRail != null) return;
         boolean useBottomDock = isUsingBottomDock();
         boolean isToku = host.isTokusatsuMode();
-        View[] menuViews = {
-                host.menuItemMusim, host.menuItemAiring, host.menuItemJadwal, host.menuItemRiwayat,
-                host.menuItemFavorit, host.menuItemKatalog, host.menuItemGenre, host.menuItemSettings
-        };
-        MainActivity.MainTab[] tabs = {
-                MainActivity.MainTab.MUSIM, MainActivity.MainTab.AIRING,
-                MainActivity.MainTab.JADWAL, MainActivity.MainTab.RIWAYAT,
-                MainActivity.MainTab.FAVORIT, MainActivity.MainTab.KATALOG,
-                MainActivity.MainTab.GENRE, MainActivity.MainTab.PENGATURAN
-        };
+        View[] menuViews = DeviceNavHelper.getMenuItems(host);
+        MainActivity.MainTab[] tabs = DeviceNavHelper.ALL_MENU_TABS;
         for (int i = 0; i < menuViews.length; i++) {
             if (menuViews[i] != null) {
                 boolean visible;
@@ -276,11 +268,7 @@ public final class DeviceNav {
             fabMenuTrigger.setVisibility((!useBottomDock && layoutSideRail == null) ? View.VISIBLE : View.GONE);
         }
         if (layoutSideRail != null) {
-            int animeOnlyVis = isToku ? View.GONE : View.VISIBLE;
-            if (host.menuItemMusim != null) host.menuItemMusim.setVisibility(animeOnlyVis);
-            if (host.menuItemAiring != null) host.menuItemAiring.setVisibility(animeOnlyVis);
-            if (host.menuItemJadwal != null) host.menuItemJadwal.setVisibility(animeOnlyVis);
-            if (host.menuItemGenre != null) host.menuItemGenre.setVisibility(animeOnlyVis);
+            DeviceNavHelper.setAnimeOnlyMenuVisibility(host, isToku);
             if (scrollSidebarMenu != null) {
                 scrollSidebarMenu.setPageCount(isToku ? 3 : 7);
             }
@@ -682,18 +670,12 @@ public final class DeviceNav {
         boolean isAero = id.shisen.app.util.AnimeThemeManager.isAeroTheme(host);
         float d = host.getResources().getDisplayMetrics().density;
 
+        DeviceNavHelper.applySideRailTheme(host, layoutSideRail, railDividerSettings);
         if (layoutSideRail != null) {
-            id.shisen.app.util.AnimeThemeManager.applyBackgroundPreservingPadding(
-                    layoutSideRail,
-                    id.shisen.app.util.AnimeThemeManager.createSaoSideRailDrawable(host));
             View tvLogo = host.findViewById(R.id.tv_app_logo);
             View tvKanji = host.findViewById(R.id.tv_app_logo_kanji);
             if (tvLogo != null) tvLogo.setVisibility(View.GONE);
             if (tvKanji != null) tvKanji.setVisibility(View.GONE);
-        }
-        if (railDividerSettings != null) {
-            railDividerSettings.setBackgroundColor(
-                    id.shisen.app.util.AnimeThemeManager.getBottomDockDividerColor(host));
         }
         if (layoutFoldedMenu != null) {
             android.graphics.drawable.Drawable panelBg =
@@ -741,8 +723,7 @@ public final class DeviceNav {
     }
 
     private void tintMenuIcon(View item, int accentColor, boolean isActive) {
-        if (!(item instanceof ViewGroup) || host == null) return;
-        ViewGroup vg = (ViewGroup) item;
+        if (host == null) return;
         boolean sao = id.shisen.app.util.AnimeThemeManager.isMobileSaoEnabled();
         boolean liquidGlass = id.shisen.app.util.AnimeThemeManager.isLiquidGlassTheme(host);
         boolean aero = id.shisen.app.util.AnimeThemeManager.isAeroTheme(host);
@@ -752,51 +733,45 @@ public final class DeviceNav {
         int iconTint = (liquidGlass || aero)
                 ? (isActive ? accentColor : 0xFFEAF6FF)
                 : ((sao && !isActive) ? 0xFFD4D4D8 : accentColor);
-        for (int i = 0; i < vg.getChildCount(); i++) {
-            View child = vg.getChildAt(i);
-            if (child instanceof ImageView) {
-                ImageView iv = (ImageView) child;
-                iv.setImageTintList(android.content.res.ColorStateList.valueOf(iconTint));
-                float d = host.getResources().getDisplayMetrics().density;
-                if (sao || liquidGlass || aero || modernBox) {
-                    int badgeSize = Math.round(24f * d);
-                    ViewGroup.LayoutParams lp = iv.getLayoutParams();
-                    if (lp != null && lp.width != badgeSize) {
-                        lp.width = badgeSize;
-                        lp.height = badgeSize;
-                        iv.setLayoutParams(lp);
-                    }
-                    int pad = Math.round(4f * d);
-                    iv.setPadding(pad, pad, pad, pad);
-                    if (liquidGlass || aero) {
-                        int fill = isActive ? (aero ? 0x6622D3EE : 0x4D67E8F9) : (aero ? 0x33E0F7FF : 0x26FFFFFF);
-                        int stroke = isActive ? 0xD9FFFFFF : (aero ? 0x80E0F7FF : 0x4DFFFFFF);
-                        iv.setBackground(id.shisen.app.util.AnimeThemeManager.createPillDrawable(
-                                host, fill, stroke, 1f, 12f));
-                    } else if (modernBox) {
-                        int fill = isActive
-                                ? id.shisen.app.util.AnimeThemeManager.withAlpha(accentColor, 0x26)
-                                : id.shisen.app.util.AnimeThemeManager.getSurfaceColor(host);
-                        int stroke = isActive ? accentColor : id.shisen.app.util.AnimeThemeManager.getBottomDockDividerColor(host);
-                        iv.setBackground(id.shisen.app.util.AnimeThemeManager.createPillDrawable(
-                                host, fill, stroke, 1f,
-                                id.shisen.app.util.AnimeThemeManager.getThemeCornerRadiusDp(host, 6f)));
-                    } else {
-                        int fill = isActive
-                                ? id.shisen.app.util.AnimeThemeManager.withAlpha(accentColor, 0x24)
-                                : id.shisen.app.util.AnimeThemeManager.getSaoElevatedColor();
-                        int stroke = isActive
-                                ? accentColor
-                                : id.shisen.app.util.AnimeThemeManager.getSaoHairlineColor();
-                        iv.setBackground(id.shisen.app.util.AnimeThemeManager.createSaoSquareBadgeDrawable(
-                                host, fill, stroke, 1f));
-                    }
-                } else {
-                    iv.setPadding(0, 0, 0, 0);
-                    iv.setBackground(null);
-                }
-                break;
+        ImageView iv = DeviceNavHelper.tintFirstIcon(item, iconTint);
+        if (iv == null) return;
+        float d = host.getResources().getDisplayMetrics().density;
+        if (sao || liquidGlass || aero || modernBox) {
+            int badgeSize = Math.round(24f * d);
+            ViewGroup.LayoutParams lp = iv.getLayoutParams();
+            if (lp != null && lp.width != badgeSize) {
+                lp.width = badgeSize;
+                lp.height = badgeSize;
+                iv.setLayoutParams(lp);
             }
+            int pad = Math.round(4f * d);
+            iv.setPadding(pad, pad, pad, pad);
+            if (liquidGlass || aero) {
+                int fill = isActive ? (aero ? 0x6622D3EE : 0x4D67E8F9) : (aero ? 0x33E0F7FF : 0x26FFFFFF);
+                int stroke = isActive ? 0xD9FFFFFF : (aero ? 0x80E0F7FF : 0x4DFFFFFF);
+                iv.setBackground(id.shisen.app.util.AnimeThemeManager.createPillDrawable(
+                        host, fill, stroke, 1f, 12f));
+            } else if (modernBox) {
+                int fill = isActive
+                        ? id.shisen.app.util.AnimeThemeManager.withAlpha(accentColor, 0x26)
+                        : id.shisen.app.util.AnimeThemeManager.getSurfaceColor(host);
+                int stroke = isActive ? accentColor : id.shisen.app.util.AnimeThemeManager.getBottomDockDividerColor(host);
+                iv.setBackground(id.shisen.app.util.AnimeThemeManager.createPillDrawable(
+                        host, fill, stroke, 1f,
+                        id.shisen.app.util.AnimeThemeManager.getThemeCornerRadiusDp(host, 6f)));
+            } else {
+                int fill = isActive
+                        ? id.shisen.app.util.AnimeThemeManager.withAlpha(accentColor, 0x24)
+                        : id.shisen.app.util.AnimeThemeManager.getSaoElevatedColor();
+                int stroke = isActive
+                        ? accentColor
+                        : id.shisen.app.util.AnimeThemeManager.getSaoHairlineColor();
+                iv.setBackground(id.shisen.app.util.AnimeThemeManager.createSaoSquareBadgeDrawable(
+                        host, fill, stroke, 1f));
+            }
+        } else {
+            iv.setPadding(0, 0, 0, 0);
+            iv.setBackground(null);
         }
     }
 
@@ -806,21 +781,9 @@ public final class DeviceNav {
 
     private void updateFoldedMenuHighlight(MainActivity.MainTab currentTab, boolean forceAlign) {
         if (host == null) return;
-        View[] items = {
-                host.menuItemMusim, host.menuItemAiring, host.menuItemJadwal,
-                host.menuItemRiwayat, host.menuItemFavorit, host.menuItemKatalog, host.menuItemGenre,
-                host.menuItemSettings
-        };
-        TextView[] titles = {
-                host.tvMenuMusim, host.tvMenuAiring, host.tvMenuJadwal,
-                host.tvMenuRiwayat, host.tvMenuFavorit, host.tvMenuKatalog, host.tvMenuGenre,
-                host.tvMenuSettings
-        };
-        MainActivity.MainTab[] tabEnums = {
-                MainActivity.MainTab.MUSIM, MainActivity.MainTab.AIRING, MainActivity.MainTab.JADWAL,
-                MainActivity.MainTab.RIWAYAT, MainActivity.MainTab.FAVORIT, MainActivity.MainTab.KATALOG, MainActivity.MainTab.GENRE,
-                MainActivity.MainTab.PENGATURAN
-        };
+        View[] items = DeviceNavHelper.getMenuItems(host);
+        TextView[] titles = DeviceNavHelper.getMenuTitles(host);
+        MainActivity.MainTab[] tabEnums = DeviceNavHelper.ALL_MENU_TABS;
 
         int activeColor = id.shisen.app.util.AnimeThemeManager.getPrimaryAccentColor(host);
         int activeTextColor = (id.shisen.app.util.AnimeThemeManager.isAeroTheme(host)
@@ -834,22 +797,11 @@ public final class DeviceNav {
         int padH = Math.round(4f * d);
         int padV = Math.round(8f * d);
         int activePageIndex = -1;
-
-        boolean isToku = host.isTokusatsuMode();
-        MainActivity.TokuTab tokuTab = host.getCurrentTokuTab();
         int visiblePageIdx = 0;
 
         for (int i = 0; i < items.length; i++) {
             if (items[i] == null || titles[i] == null) continue;
-            boolean isActive;
-            if (isToku) {
-                isActive = (tokuTab == MainActivity.TokuTab.RIWAYAT && tabEnums[i] == MainActivity.MainTab.RIWAYAT)
-                        || (tokuTab == MainActivity.TokuTab.FAVORIT && tabEnums[i] == MainActivity.MainTab.FAVORIT)
-                        || (tokuTab == MainActivity.TokuTab.KATALOG && tabEnums[i] == MainActivity.MainTab.KATALOG)
-                        || (tokuTab == MainActivity.TokuTab.PENGATURAN && tabEnums[i] == MainActivity.MainTab.PENGATURAN);
-            } else {
-                isActive = (tabEnums[i] == currentTab);
-            }
+            boolean isActive = DeviceNavHelper.isMenuTabActive(host, tabEnums[i], currentTab);
 
             if (collapsedSidebar) {
                 boolean isScrollItem = (items[i] != host.menuItemSettings);

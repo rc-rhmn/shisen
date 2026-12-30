@@ -11,6 +11,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.util.Log;
 import android.view.View;
 import android.view.Window;
 import android.widget.ImageButton;
@@ -45,6 +46,8 @@ import okhttp3.Response;
  * - Memicu instalasi APK otomatis melalui FileProvider + REQUEST_INSTALL_PACKAGES.
  */
 public class AppUpdateManager {
+
+    private static final String TAG = "AppUpdateManager";
 
     public static final int REQUEST_CODE_INSTALL_PERMISSION = 7129;
 
@@ -109,7 +112,9 @@ public class AppUpdateManager {
                 if (pInfo != null && pInfo.versionName != null && !pInfo.versionName.trim().isEmpty()) {
                     return pInfo.versionName.trim().replaceFirst("^v", "");
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                Log.d(TAG, "Gagal membaca versi terpasang", e);
+            }
         }
         return id.shisen.app.BuildConfig.VERSION_NAME;
     }
@@ -197,7 +202,9 @@ public class AppUpdateManager {
                 JSONObject rel = new JSONObject(trimmed);
                 return parseCandidate(rel, installedVersion, isTvFlavor);
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Gagal mem-parsing respons rilis update", e);
+        }
         return null;
     }
 
@@ -587,7 +594,9 @@ public class AppUpdateManager {
                             try {
                                 Intent fallback = new Intent(Settings.ACTION_SECURITY_SETTINGS);
                                 activity.startActivity(fallback);
-                            } catch (Exception ignored) {}
+                            } catch (Exception ex) {
+                                Log.w(TAG, "Gagal membuka pengaturan izin instalasi", ex);
+                            }
                         }
                     })
                     .setNegativeButton(R.string.dialog_cancel, null)
@@ -612,7 +621,9 @@ public class AppUpdateManager {
             try {
                 File cacheDir = activity.getExternalCacheDir() != null ? activity.getExternalCacheDir() : activity.getCacheDir();
                 UpdateApkStore.deleteOldApks(cacheDir, apkFile);
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                Log.d(TAG, "Gagal membersihkan APK lama", e);
+            }
         } catch (Exception e) {
             Toast.makeText(activity, "Gagal meluncurkan penginstal paket: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
@@ -645,7 +656,9 @@ public class AppUpdateManager {
         try {
             File cacheDir = context.getExternalCacheDir() != null ? context.getExternalCacheDir() : context.getCacheDir();
             new Thread(() -> UpdateApkStore.deleteOldApks(cacheDir, null)).start();
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.d(TAG, "Gagal membersihkan APK sisa saat start", e);
+        }
     }
 
     static boolean isNewerVersion(String remote, String installed) {
@@ -673,7 +686,8 @@ public class AppUpdateManager {
             int rBeta = rSem[3] < 0 ? Integer.MAX_VALUE : rSem[3];
             int iBeta = iSem[3] < 0 ? Integer.MAX_VALUE : iSem[3];
             return rBeta > iBeta;
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            Log.d(TAG, "Gagal membandingkan semver: " + remote + " vs " + installed, e);
             return !remote.equalsIgnoreCase(installed);
         }
     }

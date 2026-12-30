@@ -5,6 +5,7 @@ import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
+import android.util.Log;
 import android.view.View;
 import android.widget.Toast;
 
@@ -47,6 +48,8 @@ import okhttp3.OkHttpClient;
 
 /** Mengelola resolusi stream online/offline, server switching, auto-retry failover, serta persiapan ExoPlayer MediaSource. */
 class PlayerStreamSourceController {
+
+    private static final String TAG = "PlayerStreamSource";
 
     private final PlayerActivity activity;
     private int streamRetryAttempts = 0;
@@ -440,7 +443,9 @@ class PlayerStreamSourceController {
                         }
                     });
                 }
-            } catch (Throwable ignored) {}
+            } catch (Throwable e) {
+                Log.w(TAG, "Gagal memuat subtitle tambahan", e);
+            }
         }).start();
     }
 
@@ -538,7 +543,8 @@ class PlayerStreamSourceController {
             if (active == null) return false;
             NetworkCapabilities caps = cm.getNetworkCapabilities(active);
             return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
-        } catch (Throwable ignored) {
+        } catch (Throwable e) {
+            Log.d(TAG, "Gagal memeriksa status jaringan", e);
             return true;
         }
     }
@@ -599,7 +605,9 @@ class PlayerStreamSourceController {
                     Uri u = Uri.parse(source.url);
                     host = u.getHost() != null ? u.getHost().toLowerCase(Locale.US) : "";
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                Log.d(TAG, "Gagal mem-parsing host stream", e);
+            }
 
             boolean isTokuplay = isTokuplaySource(source);
             String referer = headers.get("Referer");

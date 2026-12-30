@@ -179,14 +179,6 @@ public final class ThemeDialogStyler {
     private static void remapDialogChildren(View view, Context context, int accent, int surface, int border, int elevated, int voidColor) {
         if (view == null) return;
         int id = view.getId();
-        // Jangan ubah swatch pratinjau warna kartu tema di dialog pengaturan
-        if (id == R.id.swatch_theme_neon_blue
-                || id == R.id.swatch_theme_classic
-                || id == R.id.swatch_theme_tensura || id == R.id.swatch_theme_liquid_glass
-                || id == R.id.swatch_theme_aero || id == R.id.swatch_theme_yorha
-                || id == R.id.swatch_theme_magi || id == R.id.swatch_theme_sakura) {
-            return;
-        }
 
         boolean sao = ThemePaletteRegistry.isMobileSaoEnabled();
         String layoutMode = AppSettings.getUiLayoutMode(context);
@@ -283,13 +275,7 @@ public final class ThemeDialogStyler {
             pb.setProgressTintList(ColorStateList.valueOf(accent));
             pb.setProgressBackgroundTintList(ColorStateList.valueOf(border));
         } else if (view instanceof ViewGroup && (view.getBackground() instanceof GradientDrawable || view.getBackground() instanceof StateListDrawable)) {
-            if (id != R.id.card_theme_neon_blue
-                    && id != R.id.card_theme_classic && id != R.id.card_theme_tensura
-                    && id != R.id.card_theme_liquid_glass && id != R.id.card_theme_aero
-                    && id != R.id.card_theme_yorha && id != R.id.card_theme_magi
-                    && id != R.id.card_theme_sakura) {
-                applyBackgroundPreservingPadding(view, ThemeDrawableFactory.createModalItemSurfaceDrawable(context, view.isSelected(), layoutMode));
-            }
+            applyBackgroundPreservingPadding(view, ThemeDrawableFactory.createModalItemSurfaceDrawable(context, view.isSelected(), layoutMode));
         } else if (view.getBackground() instanceof android.graphics.drawable.ColorDrawable) {
             int bgColor = ((android.graphics.drawable.ColorDrawable) view.getBackground()).getColor();
             if (isAnyThemeBorder(bgColor)) {

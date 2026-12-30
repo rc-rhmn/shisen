@@ -33,39 +33,13 @@ public class AniSkipClient {
         void onError(Throwable t);
     }
 
-    /** Dapatkan skip times dengan fallback mapping slug→malId.
-     *  Cek mapping lokal dulu, jika tidak ada return empty SkipResult (bukan error). */
-    public static void getSkipTimesWithFallback(android.content.Context context, String slug, int malIdHint, int episodeNum, double durationSec, Callback callback) {
-        if (malIdHint > 0) {
-            getSkipTimes(malIdHint, episodeNum, durationSec, callback);
-            return;
-        }
-        if (slug == null || slug.isEmpty() || context == null) {
-            callback.onSuccess(new SkipResult());
-            return;
-        }
-        final android.content.Context appCtx = context.getApplicationContext();
-        HttpClientProvider.execute(() -> {
-            int malId = 0;
-            try {
-                malId = MenatapDatabase.getInstance(appCtx).getMalId(slug);
-            } catch (Exception ignored) {}
-            if (malId > 0) {
-                getSkipTimes(malId, episodeNum, durationSec, callback);
-            } else {
-                // Tidak ada malId -> return empty (tanpa skip times, bukan error)
-                callback.onSuccess(new SkipResult());
-            }
-        });
-    }
-
     public static void getSkipTimes(int malId, int episodeNum, double durationSec, Callback callback) {
         if (malId <= 0 || episodeNum <= 0) {
             callback.onSuccess(new SkipResult());
             return;
         }
 
-        new Thread(() -> {
+        HttpClientProvider.execute(() -> {
             try {
                 String url = String.format(java.util.Locale.US, "https://api.aniskip.com/v2/skip-times/%d/%d?types=op&types=ed&episodeLength=%.0f",
                         malId, episodeNum, durationSec > 0 ? durationSec : 0);
@@ -107,6 +81,6 @@ public class AniSkipClient {
             } catch (Exception e) {
                 callback.onError(e);
             }
-        }).start();
+        });
     }
 }

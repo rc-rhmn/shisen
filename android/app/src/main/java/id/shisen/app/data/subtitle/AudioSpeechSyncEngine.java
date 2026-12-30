@@ -100,10 +100,6 @@ public class AudioSpeechSyncEngine {
         return lastCorrelation;
     }
 
-    public int getLastBurstCount() {
-        return lastBurstCount;
-    }
-
     public void configureFormat(int sampleRate, int channelCount, int pcmEncoding) {
         synchronized (filterLock) {
             this.sampleRate = Math.max(8000, sampleRate);

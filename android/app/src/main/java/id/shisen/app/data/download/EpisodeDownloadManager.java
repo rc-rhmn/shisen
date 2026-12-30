@@ -265,7 +265,9 @@ public class EpisodeDownloadManager {
             for (DownloadListener l : listeners) {
                 try {
                     l.onDownloadsChanged();
-                } catch (Throwable ignored) {}
+                } catch (Throwable e) {
+                    Log.w(TAG, "Listener unduhan melempar error", e);
+                }
             }
         });
     }
@@ -1044,7 +1046,9 @@ public class EpisodeDownloadManager {
                     map.put(k, obj.optString(k, ""));
                 }
                 hostHeadersMap.put(host.toLowerCase(Locale.US), map);
-            } catch (Throwable ignored) {}
+            } catch (Throwable e) {
+                Log.d(TAG, "Gagal mem-parsing header host unduhan", e);
+            }
         }
     }
 

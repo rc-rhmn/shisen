@@ -78,7 +78,9 @@ public class ShisenApplication extends Application {
                 pw.println();
                 pw.flush();
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable e) {
+            Log.w(TAG, "Gagal menulis laporan crash", e);
+        }
     }
 
     @Override
