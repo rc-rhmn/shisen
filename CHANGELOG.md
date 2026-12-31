@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.7.1] - 2026-12-31
+
+### Diambil Selektif dari Upstream v1.6.6 (stable `14acbf4`)
+- **Lisensi:** menambahkan `LICENSE` GNU GPL-3.0 dari upstream (fork adalah turunan kode upstream).
+- **Hardening in-app update (`AppUpdateManager.java`):**
+  - Body respons API wajib diawali JSON valid (`[`/`{`) dan di-trim sebelum di-parse; header `Accept` menerima `application/vnd.github.v3+json, application/json`.
+  - Guard `html_url` serta `browser_download_url` dari nilai null/kosong/`"null"`; fallback ke URL rilis GitHub fork.
+  - Validasi URL unduhan lewat `isSupportedDownloadUrl()` (http/https `.apk` atau host Google Drive) dan tolak respons unduhan ber-`Content-Type: text/html` agar halaman error tidak tersimpan sebagai APK.
+  - Perbaikan progress dialog unduhan: mode indeterminate/persen di-reset dengan benar saat total ukuran belum diketahui.
+  - Test `AppUpdateManagerTest` diambil + diadaptasi ke `GITHUB_OWNER = "rc-rhmn"` (10 tes lulus).
+- **Sengaja tidak diikuti:** endpoint fallback `https://asfaraguest.github.io/shisen-site/updates.json` dan aturan upload GDrive/`shisen-site` upstream — isinya APK upstream dengan signature official berbeda (`CN=Tatap`) dan versi upstream, berisiko menawarkan build upstream ke pengguna fork (gagal install-over). README/VERSION/AGENTS upstream juga tidak diambil.
+
 ## [1.7.0] - 2026-12-30
 
 ### Disinkronkan & Digabung
