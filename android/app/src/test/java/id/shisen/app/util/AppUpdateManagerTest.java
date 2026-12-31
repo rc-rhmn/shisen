@@ -51,6 +51,62 @@ public class AppUpdateManagerTest {
         assertTrue(AppUpdateManager.GITHUB_API_LATEST_RELEASE.contains("rc-rhmn/shisen"));
         assertTrue(AppUpdateManager.GITHUB_API_RELEASES.contains("rc-rhmn/shisen"));
         assertFalse(AppUpdateManager.GITHUB_RELEASES_URL.contains("asfara/shisen"));
+        assertEquals(2, AppUpdateManager.UPDATE_URLS.length);
+        assertEquals(AppUpdateManager.GITHUB_API_RELEASES, AppUpdateManager.UPDATE_URLS[0]);
+        assertEquals(AppUpdateManager.GITHUB_API_LATEST_RELEASE, AppUpdateManager.UPDATE_URLS[1]);
+    }
+
+    @Test
+    public void testFindNewerReleaseFromUpdatesJsonWithGdriveUrls() {
+        String updatesJson = "[\n" +
+                "  {\n" +
+                "    \"tag_name\": \"v1.2.0\",\n" +
+                "    \"prerelease\": false,\n" +
+                "    \"body\": \"Rilis stabil dengan mirror Google Drive\",\n" +
+                "    \"assets\": [\n" +
+                "      {\n" +
+                "        \"name\": \"shisen-release-v1.2.0.apk\",\n" +
+                "        \"size\": 45000000,\n" +
+                "        \"browser_download_url\": \"https://drive.usercontent.google.com/download?id=1MobileFileId&export=download&confirm=t\"\n" +
+                "      },\n" +
+                "      {\n" +
+                "        \"name\": \"shisen-tv-release-v1.2.0.apk\",\n" +
+                "        \"size\": 46000000,\n" +
+                "        \"browser_download_url\": \"https://drive.usercontent.google.com/download?id=1TvFileId&export=download&confirm=t\"\n" +
+                "      }\n" +
+                "    ]\n" +
+                "  }\n" +
+                "]";
+
+        AppUpdateManager.UpdateCandidate mobile = AppUpdateManager.findNewerRelease(updatesJson, "1.1.0", false);
+        assertNotNull(mobile);
+        assertEquals("1.2.0", mobile.version);
+        assertEquals("https://drive.usercontent.google.com/download?id=1MobileFileId&export=download&confirm=t", mobile.downloadUrl);
+        assertEquals(45000000L, mobile.sizeBytes);
+        assertEquals(AppUpdateManager.GITHUB_RELEASES_URL, mobile.htmlUrl);
+        assertTrue(AppUpdateManager.isSupportedDownloadUrl(mobile.downloadUrl));
+
+        AppUpdateManager.UpdateCandidate tv = AppUpdateManager.findNewerRelease(updatesJson, "1.1.0", true);
+        assertNotNull(tv);
+        assertEquals("1.2.0", tv.version);
+        assertEquals("https://drive.usercontent.google.com/download?id=1TvFileId&export=download&confirm=t", tv.downloadUrl);
+        assertEquals(46000000L, tv.sizeBytes);
+        assertTrue(AppUpdateManager.isSupportedDownloadUrl(tv.downloadUrl));
+    }
+
+    @Test
+    public void testDownloadUrlAndHtmlContentTypeGuards() {
+        assertTrue(AppUpdateManager.isSupportedDownloadUrl("https://github.com/rc-rhmn/shisen/releases/download/v1.0.0/shisen-release-v1.0.0.apk"));
+        assertTrue(AppUpdateManager.isSupportedDownloadUrl("https://drive.usercontent.google.com/download?id=abc&export=download&confirm=t"));
+        assertFalse(AppUpdateManager.isSupportedDownloadUrl("https://github.com/rc-rhmn/shisen/releases/tag/v1.0.0"));
+        assertFalse(AppUpdateManager.isSupportedDownloadUrl(""));
+        assertFalse(AppUpdateManager.isSupportedDownloadUrl(null));
+
+        assertTrue(AppUpdateManager.isHtmlContentType("text/html; charset=utf-8"));
+        assertTrue(AppUpdateManager.isHtmlContentType("TEXT/HTML"));
+        assertFalse(AppUpdateManager.isHtmlContentType("application/vnd.android.package-archive"));
+        assertFalse(AppUpdateManager.isHtmlContentType("application/octet-stream"));
+        assertFalse(AppUpdateManager.isHtmlContentType(null));
     }
 
     @Test
@@ -73,11 +129,11 @@ public class AppUpdateManagerTest {
                 "    \"assets\": [\n" +
                 "      {\n" +
                 "        \"name\": \"shisen-release-v1.1.0.apk\",\n" +
-                "        \"browser_download_url\": \"https://github.com/asfaraguest/shisen/releases/download/v1.1.0/shisen-release-v1.1.0.apk\"\n" +
+                "        \"browser_download_url\": \"https://github.com/rc-rhmn/shisen/releases/download/v1.1.0/shisen-release-v1.1.0.apk\"\n" +
                 "      },\n" +
                 "      {\n" +
                 "        \"name\": \"shisen-tv-release-v1.1.0.apk\",\n" +
-                "        \"browser_download_url\": \"https://github.com/asfaraguest/shisen/releases/download/v1.1.0/shisen-tv-release-v1.1.0.apk\"\n" +
+                "        \"browser_download_url\": \"https://github.com/rc-rhmn/shisen/releases/download/v1.1.0/shisen-tv-release-v1.1.0.apk\"\n" +
                 "      }\n" +
                 "    ]\n" +
                 "  }\n" +

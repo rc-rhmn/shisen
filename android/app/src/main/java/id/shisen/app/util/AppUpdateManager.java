@@ -57,7 +57,7 @@ public class AppUpdateManager {
     public static final String GITHUB_API_RELEASES = "https://api.github.com/repos/" + GITHUB_OWNER + "/" + GITHUB_REPO + "/releases?per_page=10";
     public static final String GITHUB_API_LATEST_RELEASE = "https://api.github.com/repos/" + GITHUB_OWNER + "/" + GITHUB_REPO + "/releases/latest";
 
-    private static final String[] UPDATE_URLS = {
+    static final String[] UPDATE_URLS = {
             GITHUB_API_RELEASES,
             GITHUB_API_LATEST_RELEASE
     };
@@ -147,15 +147,20 @@ public class AppUpdateManager {
                     try {
                         Request req = new Request.Builder()
                                 .url(endpoint)
-                                .header("Accept", "application/vnd.github.v3+json")
+                                .header("Accept", "application/vnd.github.v3+json, application/json")
                                 .header("User-Agent", "Shisen-Android")
                                 .build();
 
                         try (Response resp = client.newCall(req).execute()) {
                             if (resp.isSuccessful() && resp.body() != null) {
                                 String json = resp.body().string();
+                                String trimmedJson = json != null ? json.trim() : "";
+                                if (!trimmedJson.startsWith("[") && !trimmedJson.startsWith("{")) {
+                                    lastError = "Respons bukan JSON valid";
+                                    continue;
+                                }
                                 connected = true;
-                                candidate = findNewerRelease(json, cleanInstalled, isTvFlavor);
+                                candidate = findNewerRelease(trimmedJson, cleanInstalled, isTvFlavor);
                                 break;
                             } else {
                                 lastError = "HTTP " + resp.code();
@@ -226,7 +231,10 @@ public class AppUpdateManager {
         }
 
         String bodyNotes = releaseObj.optString("body", "Pembaruan kestabilan dan fitur terbaru Shisen (視線).");
-        String htmlUrl = releaseObj.optString("html_url", GITHUB_RELEASES_URL);
+        String rawHtmlUrl = releaseObj.optString("html_url", "");
+        String htmlUrl = (rawHtmlUrl.trim().isEmpty() || "null".equalsIgnoreCase(rawHtmlUrl.trim()))
+                ? GITHUB_RELEASES_URL
+                : rawHtmlUrl.trim();
 
         // Cari file APK resmi dari assets
         String downloadUrl = null;
@@ -238,15 +246,21 @@ public class AppUpdateManager {
                 if (a == null) continue;
                 String name = a.optString("name", "");
                 if (name.endsWith(".apk")) {
+                    String candidateUrl = a.optString("browser_download_url", "");
+                    if (candidateUrl.trim().isEmpty() || "null".equalsIgnoreCase(candidateUrl.trim())) {
+                        candidateUrl = null;
+                    } else {
+                        candidateUrl = candidateUrl.trim();
+                    }
                     if (isTvFlavor) {
                         if (name.contains("shisen-tv-release") || name.toLowerCase().contains("tv")) {
-                            downloadUrl = a.optString("browser_download_url", null);
+                            downloadUrl = candidateUrl;
                             apkSize = a.optLong("size", 0);
                             break;
                         }
                     } else {
                         if (name.contains("shisen-release") && !name.toLowerCase().contains("tv")) {
-                            downloadUrl = a.optString("browser_download_url", null);
+                            downloadUrl = candidateUrl;
                             apkSize = a.optLong("size", 0);
                             break;
                         }
@@ -334,8 +348,8 @@ public class AppUpdateManager {
             btnNow.setOnClickListener(v -> {
                 HapticHelper.performClick(v);
                 dialog.dismiss();
-                if (downloadUrl != null && downloadUrl.trim().endsWith(".apk")) {
-                    startStreamingDownload(activity, latestVer, downloadUrl, sizeBytes, htmlUrl);
+                if (isSupportedDownloadUrl(downloadUrl)) {
+                    startStreamingDownload(activity, latestVer, downloadUrl.trim(), sizeBytes, htmlUrl);
                 } else {
                     Toast.makeText(activity, "File APK belum tersedia untuk rilis ini, membuka browser...", Toast.LENGTH_SHORT).show();
                     openReleaseInBrowser(activity, htmlUrl != null ? htmlUrl : GITHUB_RELEASES_URL);
@@ -468,6 +482,9 @@ public class AppUpdateManager {
                     if (!resp.isSuccessful() || resp.body() == null) {
                         throw new Exception("HTTP " + resp.code());
                     }
+                    if (isHtmlContentType(resp.header("Content-Type"))) {
+                        throw new Exception("Respons server berupa halaman HTML, bukan berkas APK");
+                    }
 
                     long totalBytes = resp.body().contentLength();
                     if (totalBytes <= 0) totalBytes = expectedSize;
@@ -502,7 +519,10 @@ public class AppUpdateManager {
                                     if (downloadJobSeq.get() == jobId && isActivityAlive(activity) && downloadDialog.isShowing()) {
                                         if (tot > 0) {
                                             int pct = (int) Math.min(100, (cur * 100L) / tot);
-                                            if (pbHorizontal != null) pbHorizontal.setProgress(pct);
+                                            if (pbHorizontal != null) {
+                                                if (pbHorizontal.isIndeterminate()) pbHorizontal.setIndeterminate(false);
+                                                pbHorizontal.setProgress(pct);
+                                            }
                                             if (tvPercent != null) tvPercent.setText(pct + "%");
                                             double curMB = cur / (1024.0 * 1024.0);
                                             double totMB = tot / (1024.0 * 1024.0);
@@ -510,7 +530,10 @@ public class AppUpdateManager {
                                                 tvStatus.setText(String.format(Locale.US, "%.1f MB / %.1f MB", curMB, totMB));
                                             }
                                         } else {
-                                            if (pbHorizontal != null) pbHorizontal.setIndeterminate(true);
+                                            if (pbHorizontal != null && !pbHorizontal.isIndeterminate()) {
+                                                pbHorizontal.setIndeterminate(true);
+                                            }
+                                            if (tvPercent != null) tvPercent.setText("");
                                             double curMB = cur / (1024.0 * 1024.0);
                                             if (tvStatus != null) {
                                                 tvStatus.setText(String.format(Locale.US, "Mengunduh %.1f MB...", curMB));
@@ -659,6 +682,21 @@ public class AppUpdateManager {
         } catch (Exception e) {
             Log.d(TAG, "Gagal membersihkan APK sisa saat start", e);
         }
+    }
+
+    static boolean isSupportedDownloadUrl(String url) {
+        if (url == null) return false;
+        String trimmed = url.trim();
+        if (trimmed.isEmpty()) return false;
+        String lower = trimmed.toLowerCase(Locale.US);
+        if (!lower.startsWith("https://") && !lower.startsWith("http://")) return false;
+        return lower.endsWith(".apk")
+                || lower.contains("drive.usercontent.google.com/")
+                || lower.contains("drive.google.com/");
+    }
+
+    static boolean isHtmlContentType(String contentType) {
+        return contentType != null && contentType.toLowerCase(Locale.US).contains("text/html");
     }
 
     static boolean isNewerVersion(String remote, String installed) {
