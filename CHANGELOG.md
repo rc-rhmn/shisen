@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.7.3] - 2026-12-31
+
+### Diperbaiki
+- **Spinner swipe-refresh tertinggal (delay):** `HomeFeedRenderHelper` kini menghentikan spinner `swipe_refresh` (bulatan di tengah-atas) dan spinner header segera setelah data cache memori/disk dirender, lalu revalidasi jaringan tetap berjalan di latar belakang. Sebelumnya, saat pull-to-refresh pada feed ber-cache (Jadwal/Katalog), konten cache sudah tampil tetapi bulatan refresh terus berputar sampai respons jaringan selesai; jalur pencarian juga disamakan.
+- Verifikasi: compile mobile + TV hijau, 54 kelas / 293 unit test lulus.
+
 ## [1.7.2] - 2026-12-31
 
 ### Dibersihkan

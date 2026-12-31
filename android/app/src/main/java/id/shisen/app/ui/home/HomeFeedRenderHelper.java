@@ -94,11 +94,10 @@ class HomeFeedRenderHelper {
             if (cached != null && !cached.items.isEmpty()) {
                 renderFeedList(cached.items, cached.hasNextPage, host.currentTab == MainActivity.MainTab.MUSIM ? 35 : 40);
                 boolean needsRevalidate = host.swipeRefresh.isRefreshing() || FeedCache.isRevalidationNeeded(cached);
-                if (!needsRevalidate) {
-                    host.setLoading(false);
-                    host.swipeRefresh.setRefreshing(false);
-                    return;
-                }
+                // Data cache sudah tampil: hentikan spinner sekarang, revalidasi jalan di latar belakang.
+                host.setLoading(false);
+                host.swipeRefresh.setRefreshing(false);
+                if (!needsRevalidate) return;
                 dispatchCurrentTabFeed(reqSeq, cacheKey, true);
                 return;
             }
@@ -109,10 +108,9 @@ class HomeFeedRenderHelper {
                 if (diskPayload != null && !diskPayload.items.isEmpty()) {
                     renderFeedList(diskPayload.items, diskPayload.hasNextPage, host.currentTab == MainActivity.MainTab.MUSIM ? 35 : 40);
                     boolean needsRevalidate = isRefresh || FeedCache.isRevalidationNeeded(diskPayload);
-                    if (!needsRevalidate) {
-                        host.setLoading(false);
-                        return;
-                    }
+                    // Sama seperti cache memori: tampilkan data cache dulu, spinner langsung berhenti.
+                    host.setLoading(false);
+                    if (!needsRevalidate) return;
                     dispatchCurrentTabFeed(reqSeq, cacheKey, true);
                 } else {
                     dispatchCurrentTabFeed(reqSeq, cacheKey, false);
@@ -344,11 +342,10 @@ class HomeFeedRenderHelper {
         FeedCache.CachePayload cached = FeedCache.getInstance(host).getMemoryImmediate(cacheKey);
         if (cached != null && !cached.items.isEmpty()) {
             renderFeedList(cached.items, cached.hasNextPage, 40);
-            if (!host.swipeRefresh.isRefreshing() && !FeedCache.isRevalidationNeeded(cached)) {
-                host.setLoading(false);
-                host.swipeRefresh.setRefreshing(false);
-                return;
-            }
+            boolean needsRevalidate = host.swipeRefresh.isRefreshing() || FeedCache.isRevalidationNeeded(cached);
+            host.setLoading(false);
+            host.swipeRefresh.setRefreshing(false);
+            if (!needsRevalidate) return;
             dispatchSearchNetwork(query, page, cacheKey, true, reqSeq);
             return;
         }
@@ -359,10 +356,9 @@ class HomeFeedRenderHelper {
             if (reqSeq != host.feedLoadSeq || host.isFinishing() || host.isDestroyed()) return;
             if (diskPayload != null && !diskPayload.items.isEmpty()) {
                 renderFeedList(diskPayload.items, diskPayload.hasNextPage, 40);
-                if (!isRefresh && !FeedCache.isRevalidationNeeded(diskPayload)) {
-                    host.setLoading(false);
-                    return;
-                }
+                boolean needsRevalidate = isRefresh || FeedCache.isRevalidationNeeded(diskPayload);
+                host.setLoading(false);
+                if (!needsRevalidate) return;
                 dispatchSearchNetwork(query, page, cacheKey, true, reqSeq);
             } else {
                 dispatchSearchNetwork(query, page, cacheKey, false, reqSeq);
