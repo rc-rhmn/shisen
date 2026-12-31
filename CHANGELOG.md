@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.7.2] - 2026-12-31
+
+### Dibersihkan
+- **String yatim:** menghapus 10 string resource tanpa pemakaian dari 4 locale (`download_quality_picker_title`, `settings_ai_model_desc`, `settings_safemode_title`, `settings_safemode_desc`, `settings_section_safety`, `settings_section_system`, `settings_section_theme`, `settings_subtitle`, `settings_title`, `update_open_github`); `audit_strings.py` kini 568 kunci per locale, 0 dobel, 0 tanpa pemakaian.
+- **Lookup dinamis (`PlayerDialogsHelper`):** `getIdentifier("player_server_miruro_item")` diganti referensi langsung `R.string.player_server_miruro_item` (string tetap dipertahankan karena memang dipakai).
+- **Ikon lama:** `drawable/ic_sword_cross.xml` dihapus; `iv_header_emblem` di `activity_main.xml` memakai `@drawable/ic_shisen_emblem` sesuai upstream (runtime `applyCurrentTheme()` sudah menimpa ke emblem Shisen).
+- Verifikasi: compile mobile + TV hijau, 54 kelas / 293 unit test lulus.
+
 ## [1.7.1] - 2026-12-31
 
 ### Diambil Selektif dari Upstream v1.6.6 (stable `14acbf4`)
