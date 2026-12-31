@@ -244,8 +244,7 @@ class PlayerDialogsHelper {
     }
 
     void showServerSelectorDialog() {
-        int miruroResId = activity.getResources().getIdentifier("player_server_miruro_item", "string", activity.getPackageName());
-        CharSequence miruroLabel = miruroResId != 0 ? activity.getString(miruroResId) : "Miruro (Auto)";
+        CharSequence miruroLabel = activity.getString(R.string.player_server_miruro_item);
         CharSequence[] servers = {
                 miruroLabel,
                 activity.getString(R.string.player_server_hianime_item),

@@ -120,9 +120,6 @@
     <string name="action_reset_prompt">Reiniciar</string>
 
     <!-- Settings Dialog -->
-    <string name="settings_title">Ajustes</string>
-    <string name="settings_subtitle">Tema, idioma, modo seguro, tactil, ajustes IA</string>
-    <string name="settings_section_theme">Ajustes de Tema</string>
     <string name="settings_group_appearance">PANTALLA E IDIOMA</string>
     <string name="settings_group_playback_sub">REPRODUCCIÓN Y SUBTÍTULOS</string>
     <string name="settings_group_storage">DESCARGAS Y ALMACENAMIENTO</string>
@@ -159,15 +156,11 @@
     <string name="settings_sub_lang_id">🇮🇩 Indonesio (Smart Merge)</string>
     <string name="settings_sub_lang_en">🇬🇧 Inglés (Original)</string>
     <string name="settings_sub_lang_off">⛔ Desactivado (Off)</string>
-    <string name="settings_section_safety">Seguridad y Táctil</string>
-    <string name="settings_safemode_title">🛡️ Modo Seguro Shisen</string>
-    <string name="settings_safemode_desc">Excluir contenido adulto/excesivo del catálogo y búsqueda. (Hentai siempre bloqueado).</string>
     <string name="settings_haptic_title">📳 Vibración Táctil</string>
     <string name="settings_haptic_desc">Vibración sutil al operar menús, páginas, seek.</string>
     <string name="settings_motion_transitions_title">Transiciones de Movimiento</string>
     <string name="settings_motion_transitions_desc">Animaciones fluidas para diálogos, pestañas, detalles del anime y el reproductor.</string>
     <string name="settings_section_ai">IA Subtítulos (BYOK)</string>
-    <string name="settings_section_system">Información del Sistema</string>
     <string name="settings_check_update">🔄 Comprobar actualización</string>
     <string name="settings_clear_cache">🗑️ Limpiar caché de la app</string>
     <string name="settings_support_trakteer">Apoyar al desarrollador en Trakteer</string>
@@ -197,7 +190,6 @@
     <string name="settings_ai_key_label">API Key / Endpoint URL</string>
     <string name="settings_ai_key_hint">AIzaSy... / gsk_... / nvapi-... / sk-or-... / sk-...</string>
     <string name="settings_ai_model_label">Seleccionar Modelo</string>
-    <string name="settings_ai_model_desc">Elige un modelo recomendado o ingresa un nombre personalizado:</string>
     <string name="settings_ai_model_hint">Nombre del modelo (ej: gemini-3.1-flash-lite)</string>
     <string name="settings_ai_prompt_label">Prompt Adicional (Opcional)</string>
     <string name="settings_ai_prompt_hint">Ej.: Mantener habilidades RPG en inglés, usar tono juvenil...</string>
@@ -363,7 +355,6 @@
     <string name="update_loading_notes">Cargando notas de la versión...</string>
     <string name="update_later">Más tarde</string>
     <string name="update_now">Actualizar ahora</string>
-    <string name="update_open_github">Ver la versión en GitHub</string>
     <string name="settings_open_releases">Ver la última versión en GitHub</string>
     <string name="update_downloading_title">Descargando actualización de Shisen</string>
     <string name="update_connecting">Conectando a GitHub...</string>
@@ -516,7 +507,6 @@
     <string name="download_failed_episodes">Descarga fallida: %1$s (%2$s). Toca el elemento en Descargas para reintentar.</string>
     <string name="download_resolve_timeout">se agotó el tiempo buscando el stream</string>
     <string name="download_wifi_required">El modo Solo Wi-Fi está activo, pero la red actual es de uso medido (datos móviles/punto de acceso). Conéctate a una Wi-Fi normal primero.</string>
-    <string name="download_quality_picker_title">Seleccionar Resolución</string>
     <string name="download_quality_single_title">Descargar Episodio %1$d</string>
     <string name="download_batch_title">Descarga por Lotes</string>
     <string name="download_batch_scope_label">Rango de Episodios</string>

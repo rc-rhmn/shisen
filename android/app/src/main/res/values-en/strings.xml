@@ -120,9 +120,6 @@
     <string name="action_reset_prompt">Reset Prompt</string>
 
     <!-- Settings Dialog -->
-    <string name="settings_title">SETTINGS</string>
-    <string name="settings_subtitle">Configure Theme, Language, Safe Mode, Haptics, &amp; AI</string>
-    <string name="settings_section_theme">DISPLAY &amp; THEME</string>
     <string name="settings_group_appearance">DISPLAY &amp; LANGUAGE</string>
     <string name="settings_group_playback_sub">PLAYBACK &amp; SUBTITLE</string>
     <string name="settings_group_storage">DOWNLOADS &amp; STORAGE</string>
@@ -159,15 +156,11 @@
     <string name="settings_sub_lang_id">🇮🇩 Indonesian (Smart Merge)</string>
     <string name="settings_sub_lang_en">🇬🇧 English (Original)</string>
     <string name="settings_sub_lang_off">⛔ Disabled (Off)</string>
-    <string name="settings_section_safety">SAFETY &amp; HAPTICS</string>
-    <string name="settings_safemode_title">🛡️ Safe Mode Shisen</string>
-    <string name="settings_safemode_desc">Filter ecchi &amp; erotica anime from catalog and search results. (Hentai genre is always 100% blocked).</string>
     <string name="settings_haptic_title">📳 Haptic Feedback</string>
     <string name="settings_haptic_desc">Subtle tactile vibration when navigating menus, pagination, and player gestures.</string>
     <string name="settings_motion_transitions_title">Motion Transitions</string>
     <string name="settings_motion_transitions_desc">Smooth animations for dialogs, tab switching, anime detail zoom, and video player transitions.</string>
     <string name="settings_section_ai">AI SUBTITLE (BYOK)</string>
-    <string name="settings_section_system">SYSTEM &amp; UPDATES</string>
     <string name="settings_check_update">🔄 Check for Updates</string>
     <string name="settings_clear_cache">🗑️ Clear App Cache</string>
     <string name="settings_support_trakteer">Support Developer on Trakteer</string>
@@ -197,7 +190,6 @@
     <string name="settings_ai_key_label">API Key / Endpoint URL</string>
     <string name="settings_ai_key_hint">AIzaSy... / gsk_... / nvapi-... / sk-or-... / sk-...</string>
     <string name="settings_ai_model_label">Model Selector</string>
-    <string name="settings_ai_model_desc">Pick a recommended model or type a custom model name:</string>
     <string name="settings_ai_model_hint">Model name (e.g. gemini-3.1-flash-lite)</string>
     <string name="settings_ai_prompt_label">Optional Custom Prompt</string>
     <string name="settings_ai_prompt_hint">Example: Keep RPG skills untranslated, use casual school dialogue...</string>
@@ -363,7 +355,6 @@
     <string name="update_loading_notes">Loading release notes...</string>
     <string name="update_later">Later</string>
     <string name="update_now">Download Update</string>
-    <string name="update_open_github">View release on GitHub</string>
     <string name="settings_open_releases">View latest release on GitHub</string>
     <string name="update_downloading_title">Downloading Shisen Update</string>
     <string name="update_connecting">Connecting to GitHub...</string>
@@ -516,7 +507,6 @@
     <string name="download_failed_episodes">Download failed: %1$s (%2$s). Tap the item in Downloads to retry.</string>
     <string name="download_resolve_timeout">timed out while finding a stream</string>
     <string name="download_wifi_required">Wi-Fi-only mode is on, but the current network is metered (mobile data/hotspot). Connect to a regular Wi-Fi first.</string>
-    <string name="download_quality_picker_title">Select Download Resolution</string>
     <string name="download_quality_single_title">Download Episode %1$d</string>
     <string name="download_batch_title">Batch Download Episodes</string>
     <string name="download_batch_scope_label">Episode Scope</string>
